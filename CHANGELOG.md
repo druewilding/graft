@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/druewilding/graft/compare/v1.0.0...v1.0.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* Keep long branch names and lots of tags inside the commit row ([#19](https://github.com/druewilding/graft/issues/19)) ([a8c6007](https://github.com/druewilding/graft/commit/a8c6007c0ba3018e59cc20ebc782cd9dc9f0f5213932a7b9586d38f5bad2dd23))
+
 ## 1.0.0 (2026-12-14)
 
 
