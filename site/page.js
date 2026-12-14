@@ -280,7 +280,9 @@ function download() {
 function siteFooter() {
   return footer({ class: "site-footer" }, [
     p([
-      "Graft is made by Drue Wilding with ",
+      "Graft is made by ",
+      a({ href: "https://www.druewilding.com/" }, "Drue Wilding"),
+      " with ",
       a({ href: "https://www.druewilding.com/klods/" }, "klods"),
       ". It's free and open source, under the ",
       a({ href: `${github}/blob/main/LICENSE` }, "MIT licence"),
