@@ -565,11 +565,19 @@ async fn update_branch(
     })
 }
 
-/// Fetches from every remote, and forgets remote branches that have been
-/// deleted there
+/// Fetches from one remote, or from every remote when `remote` is empty, and
+/// forgets remote branches that have been deleted there
 #[tauri::command]
-async fn fetch(repo: String) -> Result<(), String> {
-    git(&repo, &["fetch", "--all", "--prune"]).map(|_| ())
+async fn fetch(repo: String, remote: String) -> Result<(), String> {
+    if remote.is_empty() {
+        return git(&repo, &["fetch", "--all", "--prune"]).map(|_| ());
+    }
+    // A remote's name can't start with a dash, and this keeps it from being
+    // read as an option
+    if remote.starts_with('-') {
+        return Err(format!("There's no remote called {remote}."));
+    }
+    git(&repo, &["fetch", "--prune", &remote]).map(|_| ())
 }
 
 /// Pulls into the current branch. `mode` is "default" for the person's own

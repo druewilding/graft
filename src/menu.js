@@ -12,7 +12,6 @@ import {
   chooseRepo,
   closeTab,
   currentBranch,
-  fetchAll,
   moveTab,
   openInNewTab,
   pull,
@@ -24,6 +23,7 @@ import {
   tabList,
 } from "./app.js";
 import { isMac } from "./keys.js";
+import { openFetch } from "./views/fetch.js";
 import { openNewBranch } from "./views/new-branch.js";
 
 const separator = { item: "Separator" };
@@ -91,7 +91,7 @@ async function build() {
     items: [
       { text: "New branch…", accelerator: "CmdOrCtrl+Shift+B", enabled: repo, action: () => openNewBranch() },
       separator,
-      { text: "Fetch", accelerator: "CmdOrCtrl+Shift+F", enabled: repo, action: () => fetchAll() },
+      { text: "Fetch…", accelerator: "CmdOrCtrl+Shift+F", enabled: repo, action: () => openFetch() },
       { text: "Pull", accelerator: "CmdOrCtrl+Shift+L", enabled: branch, action: () => pull() },
       { text: "Push", accelerator: "CmdOrCtrl+Shift+P", enabled: branch, action: () => push(currentBranch()) },
       {

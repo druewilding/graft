@@ -10,7 +10,6 @@ import {
   closeTab,
   commit,
   currentBranch,
-  fetchAll,
   moveCommitFile,
   moveFileCursor,
   moveSelection,
@@ -37,6 +36,7 @@ import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
+import { openFetch } from "./views/fetch.js";
 import { historyView } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
@@ -81,8 +81,8 @@ function actions() {
       toolbarButton({
         icon: fetchIcon,
         label: "Fetch",
-        title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
-        onclick: fetchAll,
+        title: `Fetch (${shortcutLabel("F", { shift: true })})`,
+        onclick: () => openFetch(),
         disabled: busy,
       }),
       toolbarButton({
@@ -278,7 +278,7 @@ listen([
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
   { key: "p", shift: true, run: () => push(currentBranch()) },
-  { key: "f", shift: true, run: fetchAll },
+  { key: "f", shift: true, run: openFetch },
   { key: "l", shift: true, run: () => pull() },
   { key: "Backspace", run: deleteSelectedBranch },
   {
