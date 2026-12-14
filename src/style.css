@@ -1,18 +1,343 @@
 /* Graft's own styles. Anything that could be useful elsewhere belongs in klods */
 
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.graft-app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.graft-main {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.graft-scroll {
+  overflow: auto;
+  min-height: 0;
+}
+
+.graft-empty {
+  margin: var(--klods-space-6) auto;
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
+/* Header */
+
+.graft-header.klods-header {
+  grid-area: auto;
+  justify-content: space-between;
+  gap: var(--klods-space-4);
+}
+
+.graft-header__repo,
+.graft-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-3);
+  min-width: 0;
+}
+
 .graft-title {
   margin: 0;
-  font-size: var(--klods-font-size-lg, 1.25rem);
+  font-size: var(--klods-font-size-lg);
 }
 
-.graft-log {
-  width: 100%;
-}
-
-.graft-refs {
-  gap: var(--klods-space-2);
-}
-
-.graft-date {
+.graft-branch {
+  color: var(--klods-color-muted);
   white-space: nowrap;
+}
+
+.graft-branch::before {
+  content: "⎇ ";
+}
+
+/* History */
+
+.graft-history {
+  flex: 1;
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-commit {
+  display: grid;
+  grid-template-columns: var(--graft-graph-width) minmax(0, 1fr) 10rem 11rem 6rem;
+  align-items: center;
+  gap: var(--klods-space-3);
+  height: 28px;
+  padding-inline: var(--klods-space-3);
+  cursor: default;
+  user-select: none;
+}
+
+.graft-commit:hover {
+  background: var(--klods-color-surface);
+}
+
+.graft-commit--selected,
+.graft-commit--selected:hover {
+  background: color-mix(in srgb, var(--klods-color-accent) 22%, transparent);
+}
+
+.graft-commit__graph {
+  height: 28px;
+}
+
+.graft-graph {
+  display: block;
+  overflow: visible;
+}
+
+.graft-graph path {
+  fill: none;
+  stroke: var(--graft-lane);
+  stroke-width: 2;
+}
+
+.graft-node {
+  fill: var(--graft-lane);
+  stroke: var(--klods-color-bg);
+  stroke-width: 1.5;
+}
+
+.graft-node--merge {
+  fill: var(--klods-color-bg);
+  stroke: var(--graft-lane);
+  stroke-width: 2;
+}
+
+.graft-node--current {
+  stroke: var(--klods-color-fg);
+  stroke-width: 2;
+}
+
+.graft-lane-0 {
+  --graft-lane: light-dark(oklch(55% 0.18 285), oklch(72% 0.15 285));
+}
+.graft-lane-1 {
+  --graft-lane: light-dark(oklch(58% 0.16 155), oklch(76% 0.15 155));
+}
+.graft-lane-2 {
+  --graft-lane: light-dark(oklch(60% 0.17 50), oklch(76% 0.15 50));
+}
+.graft-lane-3 {
+  --graft-lane: light-dark(oklch(55% 0.17 240), oklch(72% 0.14 240));
+}
+.graft-lane-4 {
+  --graft-lane: light-dark(oklch(57% 0.2 350), oklch(72% 0.17 350));
+}
+.graft-lane-5 {
+  --graft-lane: light-dark(oklch(60% 0.13 195), oklch(78% 0.12 195));
+}
+.graft-lane-6 {
+  --graft-lane: light-dark(oklch(62% 0.15 95), oklch(82% 0.15 95));
+}
+.graft-lane-7 {
+  --graft-lane: light-dark(oklch(55% 0.18 320), oklch(72% 0.15 320));
+}
+
+.graft-commit__subject {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.graft-commit__subject > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graft-ref {
+  flex: none;
+}
+
+.graft-ref--current::before {
+  content: "● ";
+}
+
+.graft-commit__author,
+.graft-commit__date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--klods-color-muted);
+}
+
+/* Changes */
+
+.graft-changes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+}
+
+.graft-changes__side {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  min-height: 0;
+  border-right: 1px solid var(--klods-color-border);
+}
+
+.graft-files {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-bottom: 1px solid var(--klods-color-border);
+}
+
+.graft-files__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--klods-space-2) var(--klods-space-3);
+}
+
+.graft-files__title {
+  margin: 0;
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-files__list {
+  flex: 1;
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-files__empty {
+  margin: var(--klods-space-2) var(--klods-space-3);
+  color: var(--klods-color-muted);
+}
+
+.graft-file {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-2);
+  min-height: 28px;
+  padding-inline: var(--klods-space-3);
+  cursor: default;
+  user-select: none;
+}
+
+.graft-file:hover {
+  background: var(--klods-color-surface);
+}
+
+.graft-file--selected,
+.graft-file--selected:hover {
+  background: color-mix(in srgb, var(--klods-color-accent) 22%, transparent);
+}
+
+.graft-file__status {
+  flex: none;
+  min-width: 1.6em;
+  justify-content: center;
+}
+
+.graft-file__path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.graft-file__dir {
+  color: var(--klods-color-muted);
+}
+
+.graft-file__action {
+  visibility: hidden;
+  padding-block: 0;
+}
+
+.graft-file:hover .graft-file__action,
+.graft-file--selected .graft-file__action {
+  visibility: visible;
+}
+
+.graft-commit-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-2);
+  padding: var(--klods-space-3);
+}
+
+.graft-commit-box__message {
+  resize: vertical;
+  font-family: var(--klods-font-mono);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-changes__diff {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.graft-changes__path {
+  padding: var(--klods-space-2) var(--klods-space-3);
+  border-bottom: 1px solid var(--klods-color-border);
+  font-family: var(--klods-font-mono);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-diff {
+  flex: 1;
+  font-family: var(--klods-font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.graft-diff__line {
+  display: grid;
+  grid-template-columns: 4em 4em 1fr;
+  min-width: max-content;
+}
+
+.graft-diff__number {
+  padding-inline: var(--klods-space-2);
+  color: var(--klods-color-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.graft-diff__text {
+  padding-inline: var(--klods-space-3);
+  white-space: pre;
+}
+
+.graft-diff__line--add {
+  background: color-mix(in srgb, var(--klods-color-success) 16%, transparent);
+}
+
+.graft-diff__line--delete {
+  background: color-mix(in srgb, var(--klods-color-danger) 16%, transparent);
+}
+
+.graft-diff__line--hunk {
+  color: var(--klods-color-muted);
+  background: var(--klods-color-surface);
+}
+
+.graft-diff__line--hunk .graft-diff__text {
+  grid-column: 1 / -1;
+}
+
+.graft-diff__line--note {
+  color: var(--klods-color-muted);
+  font-style: italic;
 }

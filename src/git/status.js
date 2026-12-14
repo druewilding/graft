@@ -1,0 +1,58 @@
+// Reads `git status --porcelain=v2 --branch -z` (the Rust `status` command).
+// Records are separated by NUL. A renamed file's record is followed by a
+// record of its own with the old path.
+
+export const STATUS_NAMES = {
+  M: "Modified",
+  T: "Type changed",
+  A: "Added",
+  D: "Deleted",
+  R: "Renamed",
+  C: "Copied",
+  U: "Conflicted",
+  "?": "New",
+};
+
+export function parseStatus(output) {
+  const records = output.split("\0");
+  const branch = { head: null, oid: null, upstream: null, ahead: 0, behind: 0 };
+  const staged = [];
+  const unstaged = [];
+  const conflicted = [];
+
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    if (record === "") continue;
+
+    if (record.startsWith("# ")) {
+      const [key, ...value] = record.slice(2).split(" ");
+      if (key === "branch.head") branch.head = value[0] === "(detached)" ? null : value.join(" ");
+      if (key === "branch.oid") branch.oid = value[0] === "(initial)" ? null : value[0];
+      if (key === "branch.upstream") branch.upstream = value.join(" ");
+      if (key === "branch.ab") {
+        branch.ahead = Number(value[0]);
+        branch.behind = -Number(value[1]);
+      }
+      continue;
+    }
+
+    const kind = record[0];
+    if (kind === "?") {
+      unstaged.push({ path: record.slice(2), status: "?" });
+    } else if (kind === "1" || kind === "2") {
+      // 1 XY sub mH mI mW hH hI path, and 2 has a rename score before the path
+      const fields = kind === "1" ? 8 : 9;
+      const parts = record.split(" ");
+      const xy = parts[1];
+      const path = parts.slice(fields).join(" ");
+      const origPath = kind === "2" ? records[++i] : undefined;
+      if (xy[0] !== ".") staged.push({ path, status: xy[0], ...(origPath && { origPath }) });
+      if (xy[1] !== ".") unstaged.push({ path, status: xy[1] });
+    } else if (kind === "u") {
+      // u XY sub m1 m2 m3 mW h1 h2 h3 path
+      conflicted.push({ path: record.split(" ").slice(10).join(" "), status: "U" });
+    }
+  }
+
+  return { branch, staged, unstaged, conflicted };
+}

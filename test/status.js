@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { parseStatus } from "../src/git/status.js";
+
+const zero = "0".repeat(64);
+const blob = "9".repeat(64);
+
+test("reads the branch and which files are staged, unstaged and new", () => {
+  const output = [
+    `# branch.oid ${"a".repeat(64)}`,
+    "# branch.head main",
+    "# branch.upstream origin/main",
+    "# branch.ab +2 -1",
+    `1 AM N... 000000 100644 100644 ${zero} ${blob} a.txt`,
+    `1 .D N... 100644 100644 000000 ${blob} ${blob} gone.txt`,
+    `2 R. N... 100644 100644 100644 ${blob} ${blob} R100 new name.txt`,
+    "old name.txt",
+    "? with space.txt",
+    "",
+  ].join("\0");
+  const { branch, staged, unstaged, conflicted } = parseStatus(output);
+  assert.deepEqual(branch, { head: "main", oid: "a".repeat(64), upstream: "origin/main", ahead: 2, behind: 1 });
+  assert.deepEqual(staged, [
+    { path: "a.txt", status: "A" },
+    { path: "new name.txt", status: "R", origPath: "old name.txt" },
+  ]);
+  assert.deepEqual(unstaged, [
+    { path: "a.txt", status: "M" },
+    { path: "gone.txt", status: "D" },
+    { path: "with space.txt", status: "?" },
+  ]);
+  assert.deepEqual(conflicted, []);
+});
+
+test("a new repository has no commit yet, and a detached HEAD has no branch", () => {
+  assert.equal(parseStatus("# branch.oid (initial)\0# branch.head main\0").branch.oid, null);
+  assert.equal(parseStatus(`# branch.oid ${"a".repeat(64)}\0# branch.head (detached)\0`).branch.head, null);
+});
+
+test("reads conflicts", () => {
+  const output = `u UU N... 100644 100644 100644 100644 ${blob} ${blob} ${blob} both changed.txt\0`;
+  assert.deepEqual(parseStatus(output).conflicted, [{ path: "both changed.txt", status: "U" }]);
+});

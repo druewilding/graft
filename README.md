@@ -2,7 +2,27 @@
 
 A git client that draws your branches, merges and tags, for macOS, Windows and Linux. It works with SHA-256 repositories as well as SHA-1 ones, and this repository is one.
 
-It's early days: Graft can open a repository and list its commits, with their branches and tags.
+It's early days, but Graft can already:
+
+- draw the history as a graph, with every branch and tag
+- make branches, and switch between them
+- stage and unstage files, show what's changed in them, and commit
+
+## Shortcuts
+
+On Windows and Linux, use Ctrl for ⌘.
+
+| Shortcut | What it does                                              |
+| -------- | --------------------------------------------------------- |
+| ⌘1       | History                                                   |
+| ⌘2       | Changes                                                   |
+| ⇧⌘B      | New branch, from the selected commit (or the current one) |
+| ⌘↩       | Commit                                                    |
+| ⌘R       | Refresh                                                   |
+| ⌘O       | Open a repository                                         |
+| ↑ ↓      | Move through the commits                                  |
+
+Double-click a branch to switch to it, or a file to stage or unstage it.
 
 ## How it works
 

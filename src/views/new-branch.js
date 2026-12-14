@@ -1,0 +1,59 @@
+// The dialog for making a branch, at the selected commit or at HEAD
+
+import {
+  button,
+  checkbox,
+  closeModal,
+  code,
+  field,
+  form,
+  input,
+  modal,
+  modalActions,
+  modalBody,
+  modalClose,
+  modalDismiss,
+  modalHeader,
+  modalPanel,
+  modalTitle,
+  openModal,
+  p,
+} from "klods-js";
+
+import { createBranch, headCommit, state } from "../app.js";
+
+export function openNewBranch() {
+  if (!state.repo || document.querySelector(".graft-new-branch")) return;
+  const start = state.selectedCommit ?? headCommit();
+  if (!start) return;
+  const commit = state.commits.find((c) => c.hash === start);
+
+  const dialog = modal({ class: "graft-new-branch", onclose: (event) => event.target.remove() }, [
+    modalPanel(
+      form(
+        {
+          onsubmit: async (event) => {
+            event.preventDefault();
+            const data = new FormData(event.target);
+            const name = String(data.get("name")).trim();
+            if (name === "") return;
+            if (await createBranch(name, start, data.get("switch") === "on")) closeModal(event.target);
+          },
+        },
+        [
+          modalHeader([modalTitle("New branch"), modalClose()]),
+          modalBody([
+            p(["From ", code(commit?.shortHash ?? start), commit ? ` ${commit.subject}` : ""]),
+            field({ label: "Name" }, (id) =>
+              input({ id, name: "name", autofocus: true, autocomplete: "off", spellcheck: "false", required: true })
+            ),
+            checkbox({ label: "Switch to it", name: "switch", checked: true }),
+          ]),
+          modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Make the branch")]),
+        ]
+      )
+    ),
+  ]).render(document.body);
+  openModal(dialog);
+  dialog.querySelector("input[name=name]").focus();
+}
