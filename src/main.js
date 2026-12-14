@@ -45,8 +45,11 @@ function branchInfo() {
   const branch = state.status?.branch;
   if (!branch) return null;
   return span(
-    { class: "graft-branch", title: branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch" },
-    [branchIcon({ size: 14 }), branch.head ?? "No branch (detached HEAD)"]
+    {
+      class: "graft-branch",
+      title: `${branch.head ?? "No branch"}\n${branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch"}`,
+    },
+    [branchIcon({ size: 14 }), span({ class: "graft-branch__name" }, branch.head ?? "No branch (detached HEAD)")]
   );
 }
 

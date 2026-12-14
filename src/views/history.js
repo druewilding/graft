@@ -30,15 +30,41 @@ const refTitles = {
 
 function refBadge(ref) {
   const switchable = ref.type === "branch" || ref.type === "remote";
+  const about = ref.current ? "The current branch" : refTitles[ref.type];
   return badge(
     {
       variant: refVariants[ref.type],
-      class: ["graft-ref", ref.current && "graft-ref--current"],
-      title: ref.current ? "The current branch" : refTitles[ref.type],
+      // Short names like main stay whole, so the long ones shrink instead
+      class: ["graft-ref", ref.current && "graft-ref--current", ref.name.length <= 16 && "graft-ref--short"],
+      // A long name is cut short, so it's in full here
+      title: about ? `${ref.name}\n${about}` : ref.name,
       ondblclick: switchable ? () => switchBranch(ref) : undefined,
     },
-    ref.name
+    span({ class: "graft-ref__name" }, ref.name)
   );
+}
+
+// More tags than this on one commit, as a monorepo might release together,
+// become one badge, in place of the first
+const MANY_TAGS = 3;
+const TAGS_LISTED = 20;
+
+function tagsBadge(tags) {
+  const names = tags.slice(0, TAGS_LISTED).map((tag) => tag.name);
+  if (tags.length > TAGS_LISTED) names.push(`and ${tags.length - TAGS_LISTED} more`);
+  return badge(
+    { variant: refVariants.tag, class: ["graft-ref", "graft-ref--short"], title: names.join("\n") },
+    span({ class: "graft-ref__name" }, `${tags.length} tags`)
+  );
+}
+
+export function refBadges(refs) {
+  const tags = refs.filter((ref) => ref.type === "tag");
+  if (tags.length < MANY_TAGS) return refs.map(refBadge);
+  return refs.flatMap((ref) => {
+    if (ref.type !== "tag") return [refBadge(ref)];
+    return ref === tags[0] ? [tagsBadge(tags)] : [];
+  });
 }
 
 function commitMenu(event, commit) {
@@ -82,7 +108,10 @@ function commitRow(commit, row) {
           drawRow(row, state.graph.lanes, { current: commit.hash === headCommit(), merge: commit.parents.length > 1 })
         )
       ),
-      div({ class: "graft-commit__subject" }, [...commit.refs.map(refBadge), span(commit.subject)]),
+      div({ class: "graft-commit__subject" }, [
+        commit.refs.length > 0 ? span({ class: "graft-commit__refs" }, refBadges(commit.refs)) : null,
+        span({ class: "graft-commit__message" }, commit.subject),
+      ]),
       div({ class: "graft-commit__author", title: commit.email }, commit.author),
       div({ class: "graft-commit__date" }, dateFormat.format(commit.date)),
       div({ class: "graft-commit__hash" }, code({ title: commit.hash }, commit.shortHash)),
