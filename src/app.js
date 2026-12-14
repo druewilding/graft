@@ -409,7 +409,7 @@ export async function switchBranch(ref) {
       `Switching to ${local}…`,
       "switch_branch",
       { name: ref.name, remote: true },
-      () => `Made ${local}, tracking ${ref.name}`
+      (carried) => `Made ${local}, tracking ${ref.name}${broughtAlong(carried)}`
     );
   }
   return act(
@@ -417,9 +417,12 @@ export async function switchBranch(ref) {
     `Switching to ${ref.name}…`,
     "switch_branch",
     { name: ref.name, remote: false },
-    () => `Switched to ${ref.name}`
+    (carried) => `Switched to ${ref.name}${broughtAlong(carried)}`
   );
 }
+
+// The Rust says whether there were uncommitted changes to bring along
+const broughtAlong = (carried) => (carried ? ", and brought your changes along" : "");
 
 // Deletes a local branch. Resolves to "deleted", "not-merged" when git
 // refuses because the branch has commits it can't find anywhere else (which
@@ -461,7 +464,7 @@ export function updateBranch(local, remote, how) {
     `Updating ${local}…`,
     "update_branch",
     { branch: local, remoteBranch: remote, how, switch: switchTo },
-    () => UPDATED[how](local, remote)
+    (carried) => UPDATED[how](local, remote) + broughtAlong(carried)
   );
 }
 
