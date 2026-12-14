@@ -30,10 +30,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # Tauri's Linux build needs the WebKit web view and its friends
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      # Tauri's Linux build needs the WebKit web view and its friends. They're
+      # cached, because downloading them from Ubuntu can take minutes.
+      - uses: awalsh128/cache-apt-pkgs-action@v2
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          version: 1
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
