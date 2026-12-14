@@ -42,7 +42,7 @@ function refBadge(ref) {
 
 function commitMenu(event, commit) {
   selectCommit(commit.hash);
-  const items = [{ label: "New branch from here…", run: openNewBranch }];
+  const items = [{ label: "New branch from here…", run: () => openNewBranch(commit.hash) }];
   for (const ref of commit.refs) {
     if (ref.type === "branch") {
       items.push(

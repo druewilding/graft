@@ -15,24 +15,24 @@ It's early days, but Graft can already:
 
 On Windows and Linux, use Ctrl for ⌘.
 
-| Shortcut   | What it does                                              |
-| ---------- | --------------------------------------------------------- |
-| ⌘1         | History                                                   |
-| ⌘2         | Changes                                                   |
-| ⇧⌘B        | New branch, from the selected commit (or the current one) |
-| ⌘↩         | Commit                                                    |
-| ⇧⌘P        | Push the current branch                                   |
-| ⇧⌘L        | Pull into the current branch                              |
-| ⇧⌘F        | Fetch from every remote                                   |
-| ⌘R         | Refresh                                                   |
-| ⌘O         | Open a repository                                         |
-| ↑ ↓        | Move through the commits, or the changed files            |
-| ← →        | In the history, move between the commits and their files  |
-| ⇧↑ ⇧↓      | Select more changed files                                 |
-| ⌘A         | Select every file in the list                             |
-| ↩ or Space | Stage or unstage the selected files                       |
+| Shortcut   | What it does                                             |
+| ---------- | -------------------------------------------------------- |
+| ⌘1         | History                                                  |
+| ⌘2         | Changes                                                  |
+| ⇧⌘B        | New branch, from the commit you're on                    |
+| ⌘↩         | Commit                                                   |
+| ⇧⌘P        | Push the current branch                                  |
+| ⇧⌘L        | Pull into the current branch                             |
+| ⇧⌘F        | Fetch from every remote                                  |
+| ⌘R         | Refresh                                                  |
+| ⌘O         | Open a repository                                        |
+| ↑ ↓        | Move through the commits, or the changed files           |
+| ← →        | In the history, move between the commits and their files |
+| ⇧↑ ⇧↓      | Select more changed files                                |
+| ⌘A         | Select every file in the list                            |
+| ↩ or Space | Stage or unstage the selected files                      |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to make a branch from it, or to push one of its branches, with or without creating a pull request.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to make a branch from it instead, or to push one of its branches, with or without creating a pull request.
 
 ## How it works
 
