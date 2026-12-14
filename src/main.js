@@ -6,21 +6,26 @@ import { badge, button, buttonGroup, div, h1, header, p, span } from "klods-js";
 import {
   canCommit,
   chooseRepo,
+  closeTab,
   commit,
   currentBranch,
   fetchAll,
   moveCommitFile,
   moveFileCursor,
   moveSelection,
+  moveTab,
   onChange,
-  openLastRepo,
+  openInNewTab,
   pull,
   push,
   refresh,
+  restoreTabs,
   selectAllFiles,
   setHistoryFocus,
   setView,
   state,
+  switchTab,
+  tabList,
   toggleFiles,
 } from "./app.js";
 import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
@@ -136,6 +141,52 @@ function appHeader() {
   ]);
 }
 
+// One tab per open repository, and + to open another
+function tabBar() {
+  return div({ class: "graft-tabs", role: "tablist", "aria-label": "Repositories" }, [
+    ...tabList().map((tab, i) =>
+      div(
+        {
+          class: ["graft-tab", tab.active && "graft-tab--active"],
+          role: "tab",
+          "aria-selected": String(tab.active),
+          title: tab.path ?? "",
+          onclick: () => switchTab(i),
+          // A middle click closes it, as in a browser
+          onauxclick: (event) => event.button === 1 && closeTab(i),
+        },
+        [
+          span({ class: "graft-tab__name" }, tab.name),
+          tab.busy ? span({ class: "graft-tab__busy", title: tab.busy, "aria-label": tab.busy }) : null,
+          button(
+            {
+              variant: "ghost",
+              class: "graft-tab__close",
+              "aria-label": `Close ${tab.name}`,
+              title: tab.active ? `Close (${shortcutLabel("W")})` : "Close",
+              onclick: (event) => {
+                event.stopPropagation();
+                closeTab(i);
+              },
+            },
+            "×"
+          ),
+        ]
+      )
+    ),
+    button(
+      {
+        variant: "ghost",
+        class: "graft-tabs__new",
+        "aria-label": "Open a repository in a new tab",
+        title: `Open a repository in a new tab (${shortcutLabel("T")})`,
+        onclick: openInNewTab,
+      },
+      "+"
+    ),
+  ]);
+}
+
 function mainView() {
   if (!state.repo) return p({ class: "graft-empty" }, "Open a repository to see its history.");
   return state.view === "changes" ? changesView() : historyView();
@@ -150,7 +201,8 @@ function render() {
   );
   const focused = document.activeElement?.id;
   app.replaceChildren();
-  div({ class: "graft-app" }, [appHeader(), div({ class: "graft-main" }, mainView())]).render(app);
+  div({ class: "graft-app" }, [tabBar(), appHeader(), div({ class: "graft-main" }, mainView())]).render(app);
+  document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   if (focused) document.getElementById(focused)?.focus();
 }
@@ -174,7 +226,13 @@ async function arrow(step, shift = false) {
 
 listen([
   { key: "o", run: chooseRepo },
-  { key: "r", run: refresh },
+  { key: "t", run: openInNewTab },
+  { key: "w", run: () => closeTab() },
+  { key: "Tab", ctrl: true, mod: false, run: () => moveTab(1) },
+  { key: "Tab", ctrl: true, mod: false, shift: true, run: () => moveTab(-1) },
+  { key: "[", code: "BracketLeft", shift: true, run: () => moveTab(-1) },
+  { key: "]", code: "BracketRight", shift: true, run: () => moveTab(1) },
+  { key: "r", run: () => refresh() },
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
@@ -205,4 +263,4 @@ window.addEventListener("focus", () => refresh());
 
 onChange(render);
 render();
-openLastRepo();
+restoreTabs();

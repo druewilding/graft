@@ -9,16 +9,19 @@ export function shortcutLabel(key, { shift = false } = {}) {
   return `Ctrl+${shift ? "Shift+" : ""}${name}`;
 }
 
-// shortcuts: [{ key, shift, run, inText }]. A shortcut only fires while typing
-// in a text box if it says inText.
+// shortcuts: [{ key, shift, run, inText, ctrl, code }]. A shortcut only fires
+// while typing in a text box if it says inText. `ctrl` means the Control key
+// on every system (for ⌃Tab), and `code` matches the key's place on the
+// keyboard rather than what it types (for ⇧⌘[, which is ⌥ on some layouts).
 export function listen(shortcuts) {
   document.addEventListener("keydown", (event) => {
     const mod = isMac ? event.metaKey : event.ctrlKey;
     const typing = event.target.closest("input, textarea, select, [contenteditable]");
     for (const shortcut of shortcuts) {
-      if ((shortcut.mod ?? true) !== mod) continue;
+      if (shortcut.ctrl ? !event.ctrlKey || (isMac && event.metaKey) : (shortcut.mod ?? true) !== mod) continue;
       if (Boolean(shortcut.shift) !== event.shiftKey) continue;
-      if (event.key.toLowerCase() !== shortcut.key.toLowerCase()) continue;
+      if (shortcut.code ? event.code !== shortcut.code : event.key.toLowerCase() !== shortcut.key.toLowerCase())
+        continue;
       if (typing && !shortcut.inText) continue;
       event.preventDefault();
       shortcut.run(event);

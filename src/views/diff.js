@@ -2,7 +2,7 @@
 
 import { div, el, figcaption, figure, img, p, segmented, span } from "klods-js";
 
-import { setImageMode, state } from "../app.js";
+import { prefs, setImageMode } from "../app.js";
 
 const IMAGE_MODES = [
   { label: "Side by side", value: "side-by-side" },
@@ -53,7 +53,7 @@ function imageDiff({ before, after }) {
   if (!after) return div({ class: "graft-image-diff graft-scroll" }, picture(before, "Deleted"));
   if (!before) return div({ class: "graft-image-diff graft-scroll" }, picture(after, "New"));
 
-  const mode = state.imageMode;
+  const mode = prefs.imageMode;
   let view;
   if (mode === "swipe") {
     view = [stacked(before, after, "swipe"), slider("Swipe between before and after", "--graft-swipe", 50)];
