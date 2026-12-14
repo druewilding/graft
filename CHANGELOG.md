@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0](https://github.com/druewilding/graft/compare/v1.0.0...v1.1.0) (2026-12-14)
+
+
+### Features
+
+* Give each branch and tag its own submenu, and delete branches on a remote ([#22](https://github.com/druewilding/graft/issues/22)) ([be50aa6](https://github.com/druewilding/graft/commit/be50aa6587c2f487fb024d3f2275a7e0a5260b7891b12c388638d8191106c3b0))
+
+
+### Bug Fixes
+
+* Keep long branch names and lots of tags inside the commit row ([#19](https://github.com/druewilding/graft/issues/19)) ([a8c6007](https://github.com/druewilding/graft/commit/a8c6007c0ba3018e59cc20ebc782cd9dc9f0f5213932a7b9586d38f5bad2dd23))
+
+
+### Documentation
+
+* Mention stashing and choosing a remote to fetch in the README ([#21](https://github.com/druewilding/graft/issues/21)) ([6e906a3](https://github.com/druewilding/graft/commit/6e906a392ca8a7048ffebc5b8132dce400e5e6e1a641b0aa89389fc991334010))
+
 ## 1.0.0 (2026-12-14)
 
 
