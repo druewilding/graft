@@ -13,6 +13,8 @@ import { parseLog } from "./git/log.js";
 import { defaultRemote, parseRemotes, pullRequestUrl } from "./git/remotes.js";
 import { parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
+import { isMac } from "./keys.js";
+import * as selection from "./selection.js";
 
 const LAST_REPO = "graft.lastRepo";
 const IMAGE_MODE = "graft.imageMode";
@@ -27,7 +29,7 @@ export const state = {
   selectedCommit: null,
   details: null, // { hash, info, files, selectedFile, diff }
   // Changes
-  selectedFile: null, // { path, staged, untracked, origPath }
+  files: { staged: false, selection: selection.EMPTY },
   diff: null,
   message: "",
   // What git is busy doing, like "Pushing main…", or null
@@ -71,7 +73,8 @@ export async function openRepo(path) {
   try {
     state.repo = await invoke("open_repo", { path });
     localStorage.setItem(LAST_REPO, state.repo.root);
-    Object.assign(state, { selectedCommit: null, details: null, selectedFile: null, diff: null, message: "" });
+    Object.assign(state, { selectedCommit: null, details: null, diff: null, message: "" });
+    state.files = { staged: false, selection: selection.EMPTY };
     await refresh();
   } catch (error) {
     fail(error);
@@ -99,7 +102,7 @@ export async function refresh() {
       state.selectedCommit = null;
       state.details = null;
     }
-    if (state.selectedFile && !fileStillThere(state.selectedFile)) state.selectedFile = null;
+    state.files.selection = selection.prune(state.files.selection, listPaths(state.files.staged));
     await loadChangesDiff();
   } catch (error) {
     fail(error);
@@ -258,21 +261,36 @@ export function currentBranch() {
   return state.status?.branch.head ?? null;
 }
 
-// Changes
+// Changes. Each list (unstaged and staged) can have several files selected;
+// the diff shows the one the arrow keys are on.
 
-function fileStillThere({ path, staged }) {
+export function changeList(staged) {
   const { status } = state;
-  const list = staged ? status.staged : [...status.conflicted, ...status.unstaged];
-  return list.some((file) => file.path === path);
+  if (!status) return [];
+  return staged ? status.staged : [...status.conflicted, ...status.unstaged];
+}
+
+const listPaths = (staged) => changeList(staged).map((file) => file.path);
+
+export function isSelected(path, staged) {
+  return state.files.staged === staged && state.files.selection.paths.includes(path);
+}
+
+async function selectFiles(staged, chosen) {
+  state.files = { staged, selection: chosen };
+  await loadChangesDiff();
+  redraw();
 }
 
 async function loadChangesDiff() {
-  const file = state.selectedFile;
+  const { staged, selection: chosen } = state.files;
+  const file = changeList(staged).find((f) => f.path === chosen.cursor);
   if (!file) {
     state.diff = null;
     return;
   }
-  const { path, staged, untracked, origPath } = file;
+  const { path, origPath } = file;
+  const untracked = file.status === "?";
   state.diff = await loadFileDiff(
     "changes",
     path,
@@ -282,25 +300,67 @@ async function loadChangesDiff() {
   );
 }
 
-export async function selectFile(file, staged) {
-  state.selectedFile = { path: file.path, staged, untracked: file.status === "?", origPath: file.origPath };
-  await loadChangesDiff();
-  redraw();
+// A plain click on one of several selected files might be the first half of
+// a double-click on all of them, so it waits a moment before letting go of
+// the others
+let narrowing = null;
+
+export function clickFile(file, staged, event) {
+  if (event.detail > 1) return;
+  clearTimeout(narrowing);
+  const toggle = isMac ? event.metaKey : event.ctrlKey;
+  const current = state.files.staged === staged ? state.files.selection : selection.EMPTY;
+  if (!event.shiftKey && !toggle && current.paths.length > 1 && current.paths.includes(file.path)) {
+    narrowing = setTimeout(() => selectFiles(staged, selection.single(file.path)), 500);
+    return selectFiles(staged, { ...current, cursor: file.path });
+  }
+  return selectFiles(staged, selection.click(current, listPaths(staged), file.path, { shift: event.shiftKey, toggle }));
+}
+
+// The arrow keys. Off the end of one list, they carry on into the other.
+export function moveFileCursor(step, { shift = false } = {}) {
+  const { staged } = state.files;
+  const moved = selection.move(state.files.selection, listPaths(staged), step, { shift });
+  if (moved) return selectFiles(staged, moved);
+  if (shift) return;
+  // Down from the unstaged files goes into the staged ones, and up from the
+  // staged ones goes back
+  const other = listPaths(!staged);
+  if (other.length > 0 && step > 0 === !staged) {
+    return selectFiles(!staged, selection.single(step > 0 ? other[0] : other.at(-1)));
+  }
+}
+
+export function selectAllFiles() {
+  return selectFiles(state.files.staged, selection.all(listPaths(state.files.staged)));
+}
+
+// Stages or unstages the selected files, or just `path` if it isn't one of
+// them. The file after them is selected next, so you can keep going.
+export async function toggleFiles(path, staged) {
+  clearTimeout(narrowing);
+  const fromStaged = path ? staged : state.files.staged;
+  const chosen = path && !isSelected(path, staged) ? [path] : state.files.selection.paths;
+  if (chosen.length === 0) return;
+  const before = listPaths(fromStaged);
+  const done = await (fromStaged ? unstage(chosen) : stage(chosen));
+  if (!done) return;
+  const next = selection.afterRemoving(before, chosen, listPaths(fromStaged));
+  // When the list's empty, follow the files to the other list
+  if (next.paths.length === 0) {
+    await selectFiles(!fromStaged, selection.prune(selection.all(chosen), listPaths(!fromStaged)));
+  } else {
+    await selectFiles(fromStaged, next);
+  }
 }
 
 export function stage(paths) {
-  if (paths.length === 0) return;
-  if (state.selectedFile && paths.includes(state.selectedFile.path)) {
-    state.selectedFile = { ...state.selectedFile, staged: true, untracked: false };
-  }
+  if (paths.length === 0) return null;
   return act("Staging…", "stage", { paths });
 }
 
 export function unstage(paths) {
-  if (paths.length === 0) return;
-  if (state.selectedFile && paths.includes(state.selectedFile.path)) {
-    state.selectedFile = { ...state.selectedFile, staged: false };
-  }
+  if (paths.length === 0) return null;
   return act("Unstaging…", "unstage", { paths });
 }
 

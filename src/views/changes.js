@@ -3,7 +3,7 @@
 
 import { badge, button, div, h2, p, span, textarea } from "klods-js";
 
-import { canCommit, commit, selectFile, setMessage, stage, state, unstage } from "../app.js";
+import { canCommit, clickFile, commit, isSelected, setMessage, stage, state, toggleFiles, unstage } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { shortcutLabel } from "../keys.js";
 import { fileDiff } from "./diff.js";
@@ -20,14 +20,16 @@ const statusVariants = {
 };
 
 function fileRow(file, staged) {
-  const selected = state.selectedFile?.path === file.path && state.selectedFile.staged === staged;
+  const selected = isSelected(file.path, staged);
+  const current = selected && state.files.selection.cursor === file.path;
   const slash = file.path.lastIndexOf("/");
-  const toggle = () => (staged ? unstage([file.path]) : stage([file.path]));
+  // Stages or unstages every selected file, if this is one of them
+  const toggle = () => toggleFiles(file.path, staged);
   return div(
     {
-      class: ["graft-file", selected && "graft-file--selected"],
+      class: ["graft-file", selected && "graft-file--selected", current && "graft-file--current"],
       title: file.origPath ? `${file.origPath} → ${file.path}` : file.path,
-      onclick: () => selectFile(file, staged),
+      onclick: (event) => clickFile(file, staged, event),
       ondblclick: toggle,
     },
     [

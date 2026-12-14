@@ -185,6 +185,8 @@ body,
 
 .graft-changes__side {
   display: grid;
+  min-width: 0;
+  overflow: hidden;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
   min-height: 0;
   border-right: 1px solid var(--klods-color-border);
@@ -258,7 +260,12 @@ body,
   color: var(--klods-color-muted);
 }
 
+.graft-file--current {
+  box-shadow: inset 2px 0 var(--klods-color-accent);
+}
+
 .graft-file__action {
+  flex: none;
   visibility: hidden;
   padding-block: 0;
 }
@@ -367,6 +374,7 @@ body,
 }
 
 .graft-details__side {
+  min-width: 0;
   padding-block: var(--klods-space-3);
   border-right: 1px solid var(--klods-color-border);
   font-size: var(--klods-font-size-sm);
