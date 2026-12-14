@@ -16,6 +16,7 @@ import {
   moveSelection,
   moveTab,
   onChange,
+  openAskedFor,
   openInNewTab,
   openRecent,
   pull,
@@ -290,4 +291,5 @@ window.addEventListener("focus", () => refresh());
 
 onChange(render);
 render();
-restoreTabs();
+// The tabs from last time first, then any folder Graft was opened with
+restoreTabs().then(openAskedFor);
