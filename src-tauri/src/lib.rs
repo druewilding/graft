@@ -378,9 +378,10 @@ struct Pushed {
     remote_branch: String,
 }
 
-/// Pushes a local branch to the branch it tracks. A branch that doesn't track
-/// one yet goes to a branch of the same name on `remote` (empty if there's no
-/// obvious one), and tracks it from then on.
+/// Pushes a local branch to the branch of the same name that it tracks. A
+/// branch that doesn't track one yet, or tracks one with another name, goes to
+/// a branch of its own name, and tracks that from then on. `remote` is where a
+/// branch that doesn't track anything goes (empty if there's no obvious one).
 #[tauri::command]
 async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, String> {
     check_branch(&repo, &branch)?;
@@ -393,24 +394,31 @@ async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, St
         &["config", "--get", &format!("branch.{branch}.merge")],
     )?;
     let local = format!("refs/heads/{branch}");
+    // "." means it tracks another local branch, which isn't somewhere to push
+    let tracked_remote = tracked_remote.filter(|tracked| tracked != ".");
     let pushed = match (tracked_remote, tracked_branch) {
-        // "." means it tracks another local branch, which isn't somewhere to push
-        (Some(tracked_remote), Some(tracked_branch)) if tracked_remote != "." => {
+        // Only push to the tracked branch when it has the same name, as git's
+        // own push does. A branch made from origin/main tracks origin/main,
+        // and pushing it there would put its commits straight onto main.
+        (Some(tracked_remote), Some(tracked_branch)) if tracked_branch == local => {
             git(
                 &repo,
                 &[
                     "push",
                     "--porcelain",
                     &tracked_remote,
-                    &format!("{local}:{tracked_branch}"),
+                    &format!("{local}:{local}"),
                 ],
             )?;
             Pushed {
                 remote: tracked_remote,
-                remote_branch: tracked_branch,
+                remote_branch: local,
             }
         }
-        _ => {
+        // Otherwise, to a branch of its own name, which it tracks from then
+        // on: on the remote it already uses, or else the usual one
+        (tracked_remote, _) => {
+            let remote = tracked_remote.unwrap_or(remote);
             if remote.is_empty() {
                 return Err(format!(
                     "{branch} doesn't track a remote branch, and there's no remote called origin to push it to"

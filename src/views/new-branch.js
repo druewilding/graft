@@ -1,4 +1,5 @@
-// The dialog for making a branch, at the selected commit or at HEAD
+// The dialog for making a branch: at the commit you're on, or at another one
+// when it's asked for from the right-click menu
 
 import {
   button,
@@ -22,9 +23,10 @@ import {
 
 import { createBranch, headCommit, state } from "../app.js";
 
-export function openNewBranch() {
+export function openNewBranch(at = null) {
   if (!state.repo || document.querySelector(".graft-new-branch")) return;
-  const start = state.selectedCommit ?? headCommit();
+  // A click passes an event, which isn't a commit
+  const start = typeof at === "string" ? at : headCommit();
   if (!start) return;
   const commit = state.commits.find((c) => c.hash === start);
 
