@@ -2,8 +2,11 @@
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
-import { headCommit, selectCommit, state, switchBranch } from "../app.js";
+import { headCommit, push, selectCommit, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
+import { commitDetails } from "./details.js";
+import { showMenu } from "./menu.js";
+import { openNewBranch } from "./new-branch.js";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -16,7 +19,7 @@ const refVariants = {
   other: "default",
 };
 const refTitles = {
-  branch: "Branch: double-click to switch to it",
+  branch: "Branch: double-click to switch to it, or right-click to push it",
   remote: "Remote branch: double-click to switch to a local copy",
   tag: "Tag",
   head: "HEAD, with no branch",
@@ -37,6 +40,25 @@ function refBadge(ref) {
   );
 }
 
+function commitMenu(event, commit) {
+  selectCommit(commit.hash);
+  const items = [{ label: "New branch from here…", run: openNewBranch }];
+  for (const ref of commit.refs) {
+    if (ref.type === "branch") {
+      items.push(
+        "-",
+        { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
+        { label: `Push ${ref.name}`, run: () => push(ref.name) },
+        { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) }
+      );
+    } else if (ref.type === "remote") {
+      items.push("-", { label: `Switch to a local copy of ${ref.name}`, run: () => switchBranch(ref) });
+    }
+  }
+  items.push("-", { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) });
+  showMenu(event, items);
+}
+
 function commitRow(commit, row) {
   const selected = commit.hash === state.selectedCommit;
   return div(
@@ -46,6 +68,7 @@ function commitRow(commit, row) {
       "aria-selected": String(selected),
       "data-hash": commit.hash,
       onclick: () => selectCommit(commit.hash),
+      oncontextmenu: (event) => commitMenu(event, commit),
     },
     [
       div(
@@ -64,7 +87,7 @@ function commitRow(commit, row) {
 
 export function historyView() {
   if (state.commits.length === 0) return p({ class: "graft-empty" }, "There are no commits yet.");
-  return div(
+  const list = div(
     {
       class: "graft-history graft-scroll",
       role: "grid",
@@ -74,4 +97,6 @@ export function historyView() {
     },
     state.commits.map((commit, i) => commitRow(commit, state.graph.rows[i]))
   );
+  if (!state.selectedCommit) return list;
+  return div({ class: "graft-history-split" }, [list, commitDetails()]);
 }

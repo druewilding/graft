@@ -5,8 +5,11 @@ A git client that draws your branches, merges and tags, for macOS, Windows and L
 It's early days, but Graft can already:
 
 - draw the history as a graph, with every branch and tag
+- show a commit's details and the files it changed
 - make branches, and switch between them
 - stage and unstage files, show what's changed in them, and commit
+- push, and open a pull request on GitHub
+- compare pictures side by side, with a swipe, or as an onion skin
 
 ## Shortcuts
 
@@ -18,11 +21,12 @@ On Windows and Linux, use Ctrl for ⌘.
 | ⌘2       | Changes                                                   |
 | ⇧⌘B      | New branch, from the selected commit (or the current one) |
 | ⌘↩       | Commit                                                    |
+| ⇧⌘P      | Push the current branch                                   |
 | ⌘R       | Refresh                                                   |
 | ⌘O       | Open a repository                                         |
 | ↑ ↓      | Move through the commits                                  |
 
-Double-click a branch to switch to it, or a file to stage or unstage it.
+Double-click a branch to switch to it, or a file to stage or unstage it. Right-click a commit to make a branch from it, or to push one of its branches, with or without creating a pull request.
 
 ## How it works
 

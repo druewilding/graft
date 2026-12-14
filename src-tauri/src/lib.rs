@@ -6,15 +6,25 @@
 //! The window can only ask for the commands below, never run git with
 //! arguments of its own. Paths always come after `--`, with
 //! `--literal-pathspecs` so a file called `:(glob)*` is just a file, and
-//! branch names and commits are checked before they reach git.
+//! branch names, remotes and commits are checked before they reach git.
+
+mod shell_path;
 
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
+
+use tauri::ipc::Response;
 
 /// Runs git in `repo`, returning what it prints, or what it complained about.
 /// `input` is sent to git's standard input. Exit codes in `ok` count as
 /// success as well as 0.
-fn run(repo: &str, args: &[&str], input: Option<&str>, ok: &[i32]) -> Result<String, String> {
+fn run_bytes(
+    repo: &str,
+    args: &[&str],
+    input: Option<&str>,
+    ok: &[i32],
+) -> Result<Vec<u8>, String> {
     let mut child = Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -23,6 +33,9 @@ fn run(repo: &str, args: &[&str], input: Option<&str>, ok: &[i32]) -> Result<Str
         // Don't take locks just to read, so Graft never gets in the way of git
         // running in a terminal at the same time
         .env("GIT_OPTIONAL_LOCKS", "0")
+        // There's no terminal to ask for a password in, so fail rather than
+        // wait for an answer that can't come
+        .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(if input.is_some() {
             Stdio::piped()
         } else {
@@ -42,7 +55,7 @@ fn run(repo: &str, args: &[&str], input: Option<&str>, ok: &[i32]) -> Result<Str
         .map_err(|error| format!("Couldn't run git: {error}"))?;
     let code = output.status.code().unwrap_or(-1);
     if code == 0 || ok.contains(&code) {
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+        Ok(output.stdout)
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         Err(if stderr.is_empty() {
@@ -53,18 +66,49 @@ fn run(repo: &str, args: &[&str], input: Option<&str>, ok: &[i32]) -> Result<Str
     }
 }
 
+fn run(repo: &str, args: &[&str], input: Option<&str>, ok: &[i32]) -> Result<String, String> {
+    run_bytes(repo, args, input, ok).map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+}
+
 fn git(repo: &str, args: &[&str]) -> Result<String, String> {
     run(repo, args, None, &[])
 }
 
-/// Branch names and commits reach git as arguments, so one starting with a
+/// Like `git`, but for questions git answers with exit code 1 for "no", such
+/// as a config setting that isn't there
+fn git_maybe(repo: &str, args: &[&str]) -> Result<Option<String>, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|error| format!("Couldn't run git: {error}"))?;
+    match output.status.code() {
+        Some(0) => Ok(Some(
+            String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        )),
+        Some(1) => Ok(None),
+        _ => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+    }
+}
+
+/// Branch names and remotes reach git as arguments, so one starting with a
 /// dash could be taken for an option
 fn check_name(name: &str) -> Result<(), String> {
-    if name.is_empty() || name.starts_with('-') {
-        Err(format!("“{name}” isn't a branch name git can use"))
+    if name.is_empty() || name.starts_with('-') || name.contains(':') {
+        Err(format!("“{name}” isn't a name git can use"))
     } else {
         Ok(())
     }
+}
+
+fn check_branch(repo: &str, name: &str) -> Result<(), String> {
+    check_name(name)?;
+    git(repo, &["check-ref-format", "--branch", name])
+        .map(|_| ())
+        .map_err(|_| format!("“{name}” isn't a branch name git can use"))
 }
 
 fn check_commit(commit: &str) -> Result<(), String> {
@@ -133,7 +177,14 @@ async fn status(repo: String) -> Result<String, String> {
     )
 }
 
-/// One file's changes: staged ones, unstaged ones, or the whole of a new file
+/// The remotes and their addresses, which src/git/remotes.js reads
+#[tauri::command]
+async fn remotes(repo: String) -> Result<String, String> {
+    git(&repo, &["remote", "--verbose"])
+}
+
+/// One file's changes in the working tree: staged ones, unstaged ones, or the
+/// whole of a new file
 #[tauri::command]
 async fn diff(repo: String, path: String, staged: bool, untracked: bool) -> Result<String, String> {
     if untracked {
@@ -152,6 +203,118 @@ async fn diff(repo: String, path: String, staged: bool, untracked: bool) -> Resu
     }
     args.extend(["--", &path]);
     git(&repo, &args)
+}
+
+/// A commit's details, in the format src/git/commit.js reads
+#[tauri::command]
+async fn commit_info(repo: String, commit: String) -> Result<String, String> {
+    check_commit(&commit)?;
+    git(
+        &repo,
+        &[
+            "show",
+            "--no-patch",
+            "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%ce%x1f%ct%x1f%B",
+            &commit,
+        ],
+    )
+}
+
+/// The files a commit changed, compared with its first parent (or with nothing,
+/// for the first commit), as `--name-status -z`
+#[tauri::command]
+async fn commit_files(
+    repo: String,
+    commit: String,
+    parent: Option<String>,
+) -> Result<String, String> {
+    check_commit(&commit)?;
+    let mut args = vec!["diff-tree", "-r", "-z", "-M", "--name-status"];
+    match &parent {
+        Some(parent) => {
+            check_commit(parent)?;
+            args.extend([parent.as_str(), &commit]);
+        }
+        None => args.extend(["--root", "--no-commit-id", &commit]),
+    }
+    git(&repo, &args)
+}
+
+/// One file's changes in a commit. A renamed file needs its old path too, so
+/// git can match the two up.
+#[tauri::command]
+async fn commit_diff(
+    repo: String,
+    commit: String,
+    parent: Option<String>,
+    path: String,
+    old_path: Option<String>,
+) -> Result<String, String> {
+    check_commit(&commit)?;
+    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "-M"];
+    let root;
+    match &parent {
+        Some(parent) => {
+            check_commit(parent)?;
+            args.extend([parent.as_str(), &commit]);
+        }
+        None => {
+            // Compare the first commit with an empty tree, whose hash depends
+            // on whether the repository uses SHA-1 or SHA-256
+            root = run(
+                &repo,
+                &["hash-object", "-t", "tree", "--stdin"],
+                Some(""),
+                &[],
+            )?;
+            args.extend([root.trim(), &commit]);
+        }
+    }
+    args.push("--");
+    if let Some(old_path) = &old_path {
+        args.push(old_path);
+    }
+    args.push(&path);
+    git(&repo, &args)
+}
+
+/// A file's bytes, for showing images: from a commit, from the index (staged),
+/// or from the working tree
+#[tauri::command]
+async fn file_bytes(repo: String, source: String, path: String) -> Result<Response, String> {
+    let bytes = match source.as_str() {
+        "working" => {
+            let root = Path::new(&repo)
+                .canonicalize()
+                .map_err(|error| error.to_string())?;
+            let file = root
+                .join(&path)
+                .canonicalize()
+                .map_err(|error| error.to_string())?;
+            // Never read outside the repository
+            if !file.starts_with(&root) {
+                return Err(format!("{path} isn't in the repository"));
+            }
+            std::fs::read(file).map_err(|error| error.to_string())?
+        }
+        "index" => run_bytes(&repo, &["cat-file", "blob", &format!(":{path}")], None, &[])?,
+        "HEAD" => run_bytes(
+            &repo,
+            &["cat-file", "blob", &format!("HEAD:{path}")],
+            None,
+            &[],
+        )?,
+        commit => {
+            check_commit(commit)?;
+            run_bytes(
+                &repo,
+                &["cat-file", "blob", &format!("{commit}:{path}")],
+                None,
+                &[],
+            )?
+        }
+    };
+    Ok(Response::new(bytes))
 }
 
 #[tauri::command]
@@ -185,10 +348,8 @@ async fn create_branch(
     start: String,
     switch: bool,
 ) -> Result<(), String> {
-    check_name(&name)?;
+    check_branch(&repo, &name)?;
     check_commit(&start)?;
-    git(&repo, &["check-ref-format", "--branch", &name])
-        .map_err(|_| format!("“{name}” isn't a branch name git can use"))?;
     if switch {
         git(&repo, &["switch", "--create", &name, &start])
     } else {
@@ -209,20 +370,94 @@ async fn switch_branch(repo: String, name: String, remote: bool) -> Result<(), S
     .map(|_| ())
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Pushed {
+    remote: String,
+    /// The branch on the remote, like refs/heads/main
+    remote_branch: String,
+}
+
+/// Pushes a local branch to the branch it tracks. A branch that doesn't track
+/// one yet goes to a branch of the same name on `remote` (empty if there's no
+/// obvious one), and tracks it from then on.
+#[tauri::command]
+async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, String> {
+    check_branch(&repo, &branch)?;
+    let tracked_remote = git_maybe(
+        &repo,
+        &["config", "--get", &format!("branch.{branch}.remote")],
+    )?;
+    let tracked_branch = git_maybe(
+        &repo,
+        &["config", "--get", &format!("branch.{branch}.merge")],
+    )?;
+    let local = format!("refs/heads/{branch}");
+    let pushed = match (tracked_remote, tracked_branch) {
+        // "." means it tracks another local branch, which isn't somewhere to push
+        (Some(tracked_remote), Some(tracked_branch)) if tracked_remote != "." => {
+            git(
+                &repo,
+                &[
+                    "push",
+                    "--porcelain",
+                    &tracked_remote,
+                    &format!("{local}:{tracked_branch}"),
+                ],
+            )?;
+            Pushed {
+                remote: tracked_remote,
+                remote_branch: tracked_branch,
+            }
+        }
+        _ => {
+            if remote.is_empty() {
+                return Err(format!(
+                    "{branch} doesn't track a remote branch, and there's no remote called origin to push it to"
+                ));
+            }
+            check_name(&remote)?;
+            git(
+                &repo,
+                &[
+                    "push",
+                    "--porcelain",
+                    "--set-upstream",
+                    &remote,
+                    &format!("{local}:{local}"),
+                ],
+            )?;
+            Pushed {
+                remote,
+                remote_branch: local,
+            }
+        }
+    };
+    Ok(pushed)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_app() {
+    shell_path::use_login_shell_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             open_repo,
             log,
             status,
+            remotes,
             diff,
+            commit_info,
+            commit_files,
+            commit_diff,
+            file_bytes,
             stage,
             unstage,
             commit,
             create_branch,
-            switch_branch
+            switch_branch,
+            push
         ])
         .run(tauri::generate_context!())
         .expect("error while running Graft");

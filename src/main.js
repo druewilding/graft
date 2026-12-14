@@ -7,9 +7,11 @@ import {
   canCommit,
   chooseRepo,
   commit,
+  currentBranch,
   moveSelection,
   onChange,
   openLastRepo,
+  push,
   refresh,
   setView,
   state,
@@ -17,6 +19,7 @@ import {
 import { listen, shortcutLabel } from "./keys.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { historyView } from "./views/history.js";
+import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 
 function branchInfo() {
@@ -60,7 +63,23 @@ function appHeader() {
         ])
       : null,
     div({ class: "graft-header__actions" }, [
+      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : null,
       repo ? button({ onclick: openNewBranch, title: shortcutLabel("B", { shift: true }) }, "New branch…") : null,
+      repo
+        ? button(
+            {
+              onclick: () => push(currentBranch()),
+              oncontextmenu: (event) =>
+                showMenu(event, [
+                  { label: "Push", run: () => push(currentBranch()) },
+                  { label: "Push and create a pull request", run: () => push(currentBranch(), { pullRequest: true }) },
+                ]),
+              disabled: !currentBranch() || Boolean(state.busy),
+              title: `Push ${currentBranch() ?? ""} (${shortcutLabel("P", { shift: true })}). Right-click to create a pull request too.`,
+            },
+            "Push"
+          )
+        : null,
       button({ onclick: chooseRepo, title: shortcutLabel("O") }, "Open a repository…"),
     ]),
   ]);
@@ -95,6 +114,7 @@ listen([
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
+  { key: "p", shift: true, run: () => push(currentBranch()) },
   {
     key: "Enter",
     inText: true,
