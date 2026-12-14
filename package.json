@@ -1,6 +1,6 @@
 {
   "name": "graft",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "A git client that draws your branches, merges and tags, and works with SHA-256 repositories",
   "homepage": "https://github.com/druewilding/graft#readme",
   "bugs": {
