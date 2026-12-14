@@ -10,7 +10,7 @@ body,
 
 .graft-app {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   height: 100%;
 }
 
@@ -31,34 +31,290 @@ body,
   text-align: center;
 }
 
-/* Header */
+.graft-app--empty {
+  grid-template-rows: auto 1fr;
+}
+
+/* An empty tab */
+
+.graft-welcome {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: var(--klods-space-6) var(--klods-space-4);
+}
+
+.graft-welcome__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(28rem, 100%);
+  margin-block: auto;
+  text-align: center;
+}
+
+.graft-welcome__icon {
+  width: 112px;
+  height: 112px;
+}
+
+.graft-welcome__title {
+  margin: var(--klods-space-2) 0 0;
+  font-size: var(--klods-font-size-xl);
+}
+
+.graft-welcome__lead {
+  margin: var(--klods-space-1) 0 var(--klods-space-5);
+  color: var(--klods-color-muted);
+}
+
+.graft-welcome__open.klods-button {
+  gap: var(--klods-space-2);
+}
+
+.graft-welcome__recent {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin-top: var(--klods-space-6);
+  text-align: left;
+}
+
+.graft-welcome__heading {
+  margin: 0 0 var(--klods-space-2) var(--klods-space-3);
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 600;
+}
+
+.graft-recent.klods-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  padding: var(--klods-space-2) var(--klods-space-3);
+  border-radius: var(--klods-radius-md);
+  text-align: left;
+}
+
+.graft-recent__name {
+  font-weight: 600;
+}
+
+.graft-recent__path {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+}
+
+/* Tabs: one per open repository */
+
+.graft-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  min-height: 30px;
+  overflow-x: auto;
+  background: var(--klods-color-bg);
+  border-bottom: 1px solid var(--klods-color-border);
+  scrollbar-width: none;
+}
+
+.graft-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-1);
+  min-width: 6rem;
+  max-width: 14rem;
+  padding: 0 var(--klods-space-1) 0 var(--klods-space-3);
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  cursor: default;
+  user-select: none;
+  border-right: 1px solid var(--klods-color-border);
+}
+
+.graft-tab:hover {
+  color: var(--klods-color-fg);
+}
+
+.graft-tab--active {
+  color: var(--klods-color-fg);
+  background: var(--klods-color-surface);
+  box-shadow: inset 0 -2px var(--klods-color-accent);
+}
+
+.graft-tab__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A dot while git is working in that tab */
+.graft-tab__busy {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--klods-color-accent);
+  animation: graft-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes graft-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.graft-tab__close.klods-button,
+.graft-tabs__new.klods-button {
+  min-height: 0;
+  padding: 0 var(--klods-space-2);
+  line-height: 1;
+}
+
+.graft-tab__close.klods-button {
+  visibility: hidden;
+  font-size: var(--klods-font-size-base);
+}
+
+.graft-tab:hover .graft-tab__close,
+.graft-tab--active .graft-tab__close {
+  visibility: visible;
+}
+
+.graft-tabs__new.klods-button {
+  font-size: var(--klods-font-size-lg);
+}
+
+/* Header: the repository on the left, the views in the middle, and the
+   toolbar on the right */
 
 .graft-header.klods-header {
   grid-area: auto;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: var(--klods-space-4);
+  min-height: 0;
+  padding-block: var(--klods-space-1);
 }
 
-.graft-header__repo,
-.graft-header__actions {
+.graft-header__repo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.graft-header__name {
   display: flex;
   align-items: center;
-  gap: var(--klods-space-3);
+  gap: var(--klods-space-2);
   min-width: 0;
 }
 
 .graft-title {
   margin: 0;
+  overflow: hidden;
   font-size: var(--klods-font-size-lg);
-}
-
-.graft-branch {
-  color: var(--klods-color-muted);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.graft-branch::before {
-  content: "⎇ ";
+.graft-branch,
+.graft-busy {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-1);
+  overflow: hidden;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  white-space: nowrap;
+}
+
+.graft-header__views .klods-button {
+  padding-block: var(--klods-space-1);
+}
+
+/* Toolbar: icons with short labels, in groups */
+
+.graft-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--klods-space-2);
+}
+
+.graft-toolbar__group {
+  display: flex;
+  align-items: center;
+}
+
+.graft-toolbar__group + .graft-toolbar__group {
+  padding-left: var(--klods-space-2);
+  border-left: 1px solid var(--klods-color-border);
+}
+
+.graft-toolbar__button.klods-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 3.25rem;
+  padding: var(--klods-space-1) var(--klods-space-2);
+  border-radius: var(--klods-radius-md);
+}
+
+.graft-toolbar__icon {
+  position: relative;
+  display: flex;
+}
+
+.graft-toolbar__count {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  border-radius: var(--klods-radius-pill);
+  background: var(--klods-color-accent);
+  color: var(--klods-color-accent-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.graft-toolbar__label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.graft-toolbar__split {
+  display: flex;
+  align-items: stretch;
+}
+
+.graft-toolbar__split .graft-toolbar__button.klods-button {
+  padding-right: var(--klods-space-1);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.graft-toolbar__more.klods-button {
+  padding: 0 4px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  color: var(--klods-color-muted);
 }
 
 /* History */

@@ -1,49 +1,51 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, header, p, span } from "klods-js";
+import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
 
+import iconUrl from "../assets/icon.svg";
 import {
   canCommit,
   chooseRepo,
+  closeTab,
   commit,
   currentBranch,
   fetchAll,
   moveCommitFile,
   moveFileCursor,
   moveSelection,
+  moveTab,
   onChange,
-  openLastRepo,
+  openInNewTab,
+  openRecent,
   pull,
   push,
+  recentRepos,
   refresh,
+  restoreTabs,
   selectAllFiles,
   setHistoryFocus,
   setView,
   state,
+  switchTab,
+  tabList,
   toggleFiles,
 } from "./app.js";
+import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
+import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { historyView } from "./views/history.js";
-import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
+import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
 function branchInfo() {
   const branch = state.status?.branch;
   if (!branch) return null;
-  const sync = [branch.ahead ? `↑${branch.ahead}` : "", branch.behind ? `↓${branch.behind}` : ""]
-    .filter(Boolean)
-    .join(" ");
   return span(
     { class: "graft-branch", title: branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch" },
-    [branch.head ?? "No branch (detached HEAD)", sync ? span({ class: "graft-branch__sync" }, ` ${sync}`) : null]
+    [branchIcon({ size: 14 }), branch.head ?? "No branch (detached HEAD)"]
   );
-}
-
-// "Pull ↓2", or just "Pull" when there's nothing to bring in
-function countLabel(label, arrow, count) {
-  return count ? `${label} ${arrow}${count}` : label;
 }
 
 function viewButton(view, label, key) {
@@ -59,74 +61,156 @@ function viewButton(view, label, key) {
   );
 }
 
+function actions() {
+  const branch = currentBranch();
+  const busy = Boolean(state.busy);
+  const { ahead = 0, behind = 0 } = state.status?.branch ?? {};
+  return toolbar([
+    toolbarGroup([
+      toolbarButton({
+        icon: newBranchIcon,
+        label: "Branch",
+        title: `New branch, from the commit you're on (${shortcutLabel("B", { shift: true })})`,
+        onclick: () => openNewBranch(),
+        disabled: busy,
+      }),
+    ]),
+    toolbarGroup([
+      toolbarButton({
+        icon: fetchIcon,
+        label: "Fetch",
+        title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
+        onclick: fetchAll,
+        disabled: busy,
+      }),
+      toolbarButton({
+        icon: pullIcon,
+        label: "Pull",
+        title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
+        onclick: () => pull(),
+        disabled: !branch || busy,
+        count: behind,
+        menu: [
+          { label: "Pull", run: () => pull() },
+          "-",
+          { label: "Pull, fast-forward only", run: () => pull("ff-only") },
+          { label: "Pull with rebase", run: () => pull("rebase") },
+          { label: "Pull with a merge", run: () => pull("merge") },
+        ],
+      }),
+      toolbarButton({
+        icon: pushIcon,
+        label: "Push",
+        title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
+        onclick: () => push(branch),
+        disabled: !branch || busy,
+        count: ahead,
+        menu: [
+          { label: "Push", run: () => push(branch) },
+          { label: "Push and create a pull request", run: () => push(branch, { pullRequest: true }) },
+        ],
+      }),
+    ]),
+  ]);
+}
+
 function appHeader() {
   const { repo } = state;
   const changes = changeCount();
   return header({ class: "graft-header" }, [
     div({ class: "graft-header__repo" }, [
-      h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
-      repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
-      branchInfo(),
+      div({ class: "graft-header__name" }, [
+        h1({ class: "graft-title" }, repo.root.split(/[\\/]/).at(-1)),
+        badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()),
+      ]),
+      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : branchInfo(),
     ]),
-    repo
-      ? buttonGroup([
-          viewButton("history", "History", "1"),
-          viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
-        ])
-      : null,
-    div({ class: "graft-header__actions" }, [
-      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : null,
-      repo ? button({ onclick: openNewBranch, title: shortcutLabel("B", { shift: true }) }, "New branch…") : null,
-      repo
-        ? button(
+    buttonGroup({ class: "graft-header__views" }, [
+      viewButton("history", "History", "1"),
+      viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
+    ]),
+    actions(),
+  ]);
+}
+
+// One tab per open repository, and + to open another
+function tabBar() {
+  return div({ class: "graft-tabs", role: "tablist", "aria-label": "Repositories" }, [
+    ...tabList().map((tab, i) =>
+      div(
+        {
+          class: ["graft-tab", tab.active && "graft-tab--active"],
+          role: "tab",
+          "aria-selected": String(tab.active),
+          title: tab.path ?? "",
+          onclick: () => switchTab(i),
+          // A middle click closes it, as in a browser
+          onauxclick: (event) => event.button === 1 && closeTab(i),
+        },
+        [
+          span({ class: "graft-tab__name" }, tab.name),
+          tab.busy ? span({ class: "graft-tab__busy", title: tab.busy, "aria-label": tab.busy }) : null,
+          button(
             {
-              onclick: fetchAll,
-              disabled: Boolean(state.busy),
-              title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
+              variant: "ghost",
+              class: "graft-tab__close",
+              "aria-label": `Close ${tab.name}`,
+              title: tab.active ? `Close (${shortcutLabel("W")})` : "Close",
+              onclick: (event) => {
+                event.stopPropagation();
+                closeTab(i);
+              },
             },
-            "Fetch"
-          )
+            "×"
+          ),
+        ]
+      )
+    ),
+    button(
+      {
+        variant: "ghost",
+        class: "graft-tabs__new",
+        "aria-label": "Open a repository in a new tab",
+        title: `Open a repository in a new tab (${shortcutLabel("T")})`,
+        onclick: openInNewTab,
+      },
+      "+"
+    ),
+  ]);
+}
+
+// An empty tab: what Graft is, a way to open a repository, and the ones
+// opened recently
+function welcome() {
+  const open = new Set(tabList().map((tab) => tab.path));
+  const recent = recentRepos().filter((path) => !open.has(path));
+  return div({ class: "graft-welcome graft-scroll" }, [
+    div({ class: "graft-welcome__inner" }, [
+      img({ class: "graft-welcome__icon", src: iconUrl, alt: "" }),
+      h1({ class: "graft-welcome__title" }, "Graft"),
+      p({ class: "graft-welcome__lead" }, "Open a repository to see its branches, merges and tags."),
+      button({ variant: "primary", class: "graft-welcome__open", onclick: chooseRepo, title: shortcutLabel("O") }, [
+        folderIcon(),
+        "Open a repository…",
+      ]),
+      recent.length > 0
+        ? div({ class: "graft-welcome__recent" }, [
+            h2({ class: "graft-welcome__heading" }, "Recent"),
+            ...recent.map((path) => {
+              const parts = path.split(/[\\/]/);
+              return button({ variant: "ghost", class: "graft-recent", title: path, onclick: () => openRecent(path) }, [
+                span({ class: "graft-recent__name" }, parts.at(-1)),
+                span({ class: "graft-recent__path" }, parts.slice(0, -1).join("/")),
+              ]);
+            }),
+          ])
         : null,
-      repo
-        ? button(
-            {
-              onclick: () => pull(),
-              oncontextmenu: (event) =>
-                showMenu(event, [
-                  { label: "Pull", run: () => pull() },
-                  "-",
-                  { label: "Pull, fast-forward only", run: () => pull("ff-only") },
-                  { label: "Pull with rebase", run: () => pull("rebase") },
-                  { label: "Pull with a merge", run: () => pull("merge") },
-                ]),
-              disabled: !currentBranch() || Boolean(state.busy),
-              title: `Pull into ${currentBranch() ?? ""}, the way your git settings say (${shortcutLabel("L", { shift: true })}). Right-click to choose fast-forward only, rebase or merge.`,
-            },
-            countLabel("Pull", "↓", state.status?.branch.behind)
-          )
-        : null,
-      repo
-        ? button(
-            {
-              onclick: () => push(currentBranch()),
-              oncontextmenu: (event) =>
-                showMenu(event, [
-                  { label: "Push", run: () => push(currentBranch()) },
-                  { label: "Push and create a pull request", run: () => push(currentBranch(), { pullRequest: true }) },
-                ]),
-              disabled: !currentBranch() || Boolean(state.busy),
-              title: `Push ${currentBranch() ?? ""} (${shortcutLabel("P", { shift: true })}). Right-click to create a pull request too.`,
-            },
-            countLabel("Push", "↑", state.status?.branch.ahead)
-          )
-        : null,
-      button({ onclick: chooseRepo, title: shortcutLabel("O") }, "Open a repository…"),
     ]),
   ]);
 }
 
 function mainView() {
-  if (!state.repo) return p({ class: "graft-empty" }, "Open a repository to see its history.");
+  if (!state.repo) return welcome();
   return state.view === "changes" ? changesView() : historyView();
 }
 
@@ -139,7 +223,13 @@ function render() {
   );
   const focused = document.activeElement?.id;
   app.replaceChildren();
-  div({ class: "graft-app" }, [appHeader(), div({ class: "graft-main" }, mainView())]).render(app);
+  div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [
+    tabBar(),
+    state.repo ? appHeader() : null,
+    div({ class: "graft-main" }, mainView()),
+  ]).render(app);
+  updateMenu();
+  document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   if (focused) document.getElementById(focused)?.focus();
 }
@@ -163,7 +253,13 @@ async function arrow(step, shift = false) {
 
 listen([
   { key: "o", run: chooseRepo },
-  { key: "r", run: refresh },
+  { key: "t", run: openInNewTab },
+  { key: "w", run: () => closeTab() },
+  { key: "Tab", ctrl: true, mod: false, run: () => moveTab(1) },
+  { key: "Tab", ctrl: true, mod: false, shift: true, run: () => moveTab(-1) },
+  { key: "[", code: "BracketLeft", shift: true, run: () => moveTab(-1) },
+  { key: "]", code: "BracketRight", shift: true, run: () => moveTab(1) },
+  { key: "r", run: () => refresh() },
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
@@ -194,4 +290,4 @@ window.addEventListener("focus", () => refresh());
 
 onChange(render);
 render();
-openLastRepo();
+restoreTabs();

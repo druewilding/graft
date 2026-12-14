@@ -1,5 +1,10 @@
 // The app's state and everything that changes it. Views read `state` and call
 // these actions; each action asks git, then redraws.
+//
+// Each open repository is a tab with a state of its own. `state` is always the
+// active tab's. Actions take hold of their tab when they start (`const tab =
+// current()`) and only ever change that one, so git work that finishes after
+// you've switched tabs lands in the tab it started in.
 
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -17,26 +22,53 @@ import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
+const TABS = "graft.tabs";
 const LAST_REPO = "graft.lastRepo";
+const RECENT = "graft.recent";
+const MAX_RECENT = 10;
 const IMAGE_MODE = "graft.imageMode";
 
-export const state = {
-  repo: null,
-  view: "history",
-  commits: [],
-  graph: { rows: [], lanes: 0 },
-  status: null,
-  // History: the selected commit, and its details once they've loaded
-  selectedCommit: null,
-  details: null, // { hash, info, files, selectedFile, diff }
-  // Which side of the history the arrow keys move through: "commits" or "files"
-  historyFocus: "commits",
-  // Changes
-  files: { staged: false, selection: selection.EMPTY },
-  diff: null,
-  message: "",
-  // What git is busy doing, like "Pushing main…", or null
-  busy: null,
+function newTab() {
+  return {
+    repo: null,
+    view: "history",
+    commits: [],
+    graph: { rows: [], lanes: 0 },
+    status: null,
+    // History: the selected commit, and its details once they've loaded
+    selectedCommit: null,
+    details: null, // { hash, info, files, selectedFile, diff }
+    // Which side of the history the arrow keys move through: "commits" or "files"
+    historyFocus: "commits",
+    // Changes
+    files: { staged: false, selection: selection.EMPTY },
+    diff: null,
+    message: "",
+    // What git is busy doing, like "Pushing main…", or null
+    busy: null,
+    // The pictures' addresses, kept by the view showing them, so each can let
+    // go of its own when it moves on
+    imageUrls: { changes: new Set(), details: new Set() },
+  };
+}
+
+const tabs = [newTab()];
+let active = 0;
+const current = () => tabs[active];
+
+export const state = new Proxy(
+  {},
+  {
+    get: (_, key) => current()[key],
+    set: (_, key, value) => {
+      current()[key] = value;
+      return true;
+    },
+  }
+);
+
+// Settings for every tab
+export const prefs = {
   imageMode: localStorage.getItem(IMAGE_MODE) ?? "side-by-side",
 };
 
@@ -49,64 +81,171 @@ function fail(error) {
   showToast({ variant: "danger", duration: 10000 }, String(error));
 }
 
-function git(command, args = {}) {
-  return invoke(command, { repo: state.repo.root, ...args });
+const repoName = (tab) => (tab.repo ? tab.repo.root.split(/[\\/]/).at(-1) : null);
+
+// Runs a git command in a tab's repository
+function gitIn(tab) {
+  return (command, args = {}) => invoke(command, { repo: tab.repo.root, ...args });
 }
 
 // Runs a git action that changes something, then reloads. Resolves to
 // { result } when it worked, or null when it didn't (having said why).
-async function act(label, command, args, success) {
-  if (state.busy) return null;
-  state.busy = label;
+async function act(tab, label, command, args, success) {
+  if (tab.busy) return null;
+  tab.busy = label;
   redraw();
   try {
-    const result = await git(command, args);
+    const result = await gitIn(tab)(command, args);
     if (success) showToast({ variant: "success" }, success(result));
     return { result };
   } catch (error) {
     fail(error);
     return null;
   } finally {
-    state.busy = null;
-    await refresh();
+    tab.busy = null;
+    await refresh(tab);
   }
 }
 
-export async function openRepo(path) {
-  try {
-    state.repo = await invoke("open_repo", { path });
-    localStorage.setItem(LAST_REPO, state.repo.root);
-    Object.assign(state, { selectedCommit: null, details: null, diff: null, message: "" });
-    state.files = { staged: false, selection: selection.EMPTY };
-    await refresh();
-  } catch (error) {
-    fail(error);
-  }
+// Tabs
+
+function saveTabs() {
+  localStorage.setItem(TABS, JSON.stringify({ paths: tabs.map((tab) => tab.repo?.root ?? null), active }));
+}
+
+export function tabList() {
+  return tabs.map((tab, i) => ({
+    name: repoName(tab) ?? "New tab",
+    path: tab.repo?.root,
+    active: i === active,
+    busy: tab.busy,
+  }));
+}
+
+export function switchTab(index) {
+  if (index < 0 || index >= tabs.length || index === active) return;
+  clearTimeout(narrowing);
+  active = index;
+  saveTabs();
+  redraw();
+  // Pick up anything that changed while it was in the background
+  refresh(current());
+}
+
+export function moveTab(step) {
+  switchTab((active + step + tabs.length) % tabs.length);
+}
+
+export function closeTab(index = active) {
+  const [closed] = tabs.splice(index, 1);
+  for (const owner of Object.keys(closed.imageUrls)) forgetImages(closed, owner);
+  if (tabs.length === 0) tabs.push(newTab());
+  if (active >= index) active = Math.max(0, active - 1);
+  if (active >= tabs.length) active = tabs.length - 1;
+  saveTabs();
+  redraw();
+  if (current().repo) refresh(current());
+}
+
+// Opens a repository: in a new tab, or in the current one (replacing what's
+// there). A repository that's already open in a tab just switches to it.
+async function askForRepo() {
+  return open({ directory: true, title: "Open a repository" });
+}
+
+export async function openInNewTab() {
+  const path = await askForRepo();
+  if (!path) return;
+  if (!current().repo) return openRepo(path, current());
+  tabs.push(newTab());
+  active = tabs.length - 1;
+  redraw();
+  await openRepo(path, current());
 }
 
 export async function chooseRepo() {
-  const path = await open({ directory: true, title: "Open a repository" });
-  if (path) await openRepo(path);
+  const path = await askForRepo();
+  if (path) await openRepo(path, current());
 }
 
-export function openLastRepo() {
-  const path = localStorage.getItem(LAST_REPO);
-  if (path) openRepo(path);
+async function openRepo(path, tab) {
+  try {
+    const repo = await invoke("open_repo", { path });
+    const already = tabs.findIndex((other) => other !== tab && other.repo?.root === repo.root);
+    if (already !== -1) {
+      const target = tabs[already];
+      // Don't leave an empty tab behind
+      if (!tab.repo) closeTab(tabs.indexOf(tab));
+      return switchTab(tabs.indexOf(target));
+    }
+    Object.assign(tab, newTab(), { repo });
+    localStorage.setItem(LAST_REPO, repo.root);
+    remember(repo.root);
+    saveTabs();
+    await refresh(tab);
+  } catch (error) {
+    fail(error);
+    // It's no use offering it again if it's gone
+    forget(path);
+  }
 }
 
-export async function refresh() {
-  if (!state.repo) return redraw();
+// The repositories opened most recently, newest first, for the welcome page
+
+export function recentRepos() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(root) {
+  localStorage.setItem(RECENT, JSON.stringify([root, ...recentRepos().filter((r) => r !== root)].slice(0, MAX_RECENT)));
+}
+
+function forget(root) {
+  localStorage.setItem(RECENT, JSON.stringify(recentRepos().filter((r) => r !== root)));
+  redraw();
+}
+
+export function openRecent(path) {
+  return openRepo(path, current());
+}
+
+// Opens the tabs that were open last time
+export async function restoreTabs() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(TABS));
+  } catch {
+    saved = null;
+  }
+  const paths = saved?.paths?.filter(Boolean) ?? [localStorage.getItem(LAST_REPO)].filter(Boolean);
+  if (paths.length === 0) return;
+  tabs.splice(0, tabs.length, ...paths.map(() => newTab()));
+  active = Math.min(Math.max(0, saved?.active ?? 0), tabs.length - 1);
+  redraw();
+  await Promise.all(paths.map((path, i) => openRepo(path, tabs[i])));
+  // Drop any that couldn't be opened, such as a folder that's been moved
+  for (let i = tabs.length - 1; i >= 0; i--) if (!tabs[i].repo && tabs.length > 1) closeTab(i);
+}
+
+// Reloads a tab's history and status (the active tab's, unless told otherwise)
+export async function refresh(tab = current()) {
+  if (!tab.repo) return redraw();
+  const git = gitIn(tab);
   try {
     const [log, status] = await Promise.all([git("log"), git("status")]);
-    state.commits = parseLog(log);
-    state.graph = layoutGraph(state.commits);
-    state.status = parseStatus(status);
-    if (state.selectedCommit && !state.commits.some((c) => c.hash === state.selectedCommit)) {
-      state.selectedCommit = null;
-      state.details = null;
+    tab.commits = parseLog(log);
+    tab.graph = layoutGraph(tab.commits);
+    tab.status = parseStatus(status);
+    if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
+      tab.selectedCommit = null;
+      tab.details = null;
     }
-    state.files.selection = selection.prune(state.files.selection, listPaths(state.files.staged));
-    await loadChangesDiff();
+    tab.files.selection = selection.prune(tab.files.selection, listPaths(tab, tab.files.staged));
+    await loadChangesDiff(tab);
   } catch (error) {
     fail(error);
   }
@@ -114,28 +253,24 @@ export async function refresh() {
 }
 
 export function setView(view) {
-  state.view = view;
+  current().view = view;
   redraw();
 }
 
 // Diffs, shared by the history and changes views. Pictures are shown as
 // pictures, before and after, from wherever each side lives.
 
-// The pictures' addresses, kept by the view showing them, so each can let go
-// of its own when it moves on
-const imageUrls = { changes: new Set(), details: new Set() };
-
-function forgetImages(owner) {
-  for (const url of imageUrls[owner]) URL.revokeObjectURL(url);
-  imageUrls[owner].clear();
+function forgetImages(tab, owner) {
+  for (const url of tab.imageUrls[owner]) URL.revokeObjectURL(url);
+  tab.imageUrls[owner].clear();
 }
 
-async function loadImage(owner, type, side) {
+async function loadImage(tab, owner, type, side) {
   if (!side) return null;
   try {
-    const bytes = await git("file_bytes", side);
+    const bytes = await gitIn(tab)("file_bytes", side);
     const url = URL.createObjectURL(new Blob([bytes], { type }));
-    imageUrls[owner].add(url);
+    tab.imageUrls[owner].add(url);
     return url;
   } catch {
     // Not there on this side: the picture is new, or was deleted
@@ -145,12 +280,15 @@ async function loadImage(owner, type, side) {
 
 // before and after: { source, path }, where source is a commit, "HEAD",
 // "index" or "working"
-async function loadFileDiff(owner, path, loadText, before, after) {
+async function loadFileDiff(tab, owner, path, loadText, before, after) {
   const type = imageType(path);
   try {
     if (type) {
-      forgetImages(owner);
-      const [beforeUrl, afterUrl] = await Promise.all([loadImage(owner, type, before), loadImage(owner, type, after)]);
+      forgetImages(tab, owner);
+      const [beforeUrl, afterUrl] = await Promise.all([
+        loadImage(tab, owner, type, before),
+        loadImage(tab, owner, type, after),
+      ]);
       return { path, image: { before: beforeUrl, after: afterUrl }, lines: [] };
     }
     return { path, ...parseDiff(await loadText()) };
@@ -160,7 +298,7 @@ async function loadFileDiff(owner, path, loadText, before, after) {
 }
 
 export function setImageMode(mode) {
-  state.imageMode = mode;
+  prefs.imageMode = mode;
   localStorage.setItem(IMAGE_MODE, mode);
   redraw();
 }
@@ -168,73 +306,86 @@ export function setImageMode(mode) {
 // History
 
 export async function selectCommit(hash) {
-  if (state.selectedCommit === hash) return;
-  state.selectedCommit = hash;
+  const tab = current();
+  if (tab.selectedCommit === hash) return;
+  tab.selectedCommit = hash;
   redraw();
+  const git = gitIn(tab);
   try {
     const [info, files] = await Promise.all([
       git("commit_info", { commit: hash }).then(parseCommitInfo),
-      git("commit_files", { commit: hash, parent: parentOf(hash) }).then(parseNameStatus),
+      git("commit_files", { commit: hash, parent: parentOf(tab, hash) }).then(parseNameStatus),
     ]);
     // Someone may have moved on to another commit while these loaded
-    if (state.selectedCommit !== hash) return;
-    state.details = { hash, info, files, selectedFile: null, diff: null };
-    if (files.length > 0) await selectCommitFile(files[0]);
+    if (tab.selectedCommit !== hash) return;
+    tab.details = { hash, info, files, selectedFile: null, diff: null };
+    if (files.length > 0) await loadCommitFile(tab, files[0]);
   } catch (error) {
-    if (state.selectedCommit === hash) state.details = { hash, error: String(error) };
+    if (tab.selectedCommit === hash) tab.details = { hash, error: String(error) };
   }
   redraw();
 }
 
-function parentOf(hash) {
-  return state.commits.find((c) => c.hash === hash)?.parents[0] ?? null;
+function parentOf(tab, hash) {
+  return tab.commits.find((c) => c.hash === hash)?.parents[0] ?? null;
 }
 
-export async function selectCommitFile(file) {
-  const details = state.details;
+export function selectCommitFile(file) {
+  return loadCommitFile(current(), file);
+}
+
+async function loadCommitFile(tab, file) {
+  const details = tab.details;
   if (!details) return;
   const { hash } = details;
-  const parent = parentOf(hash);
+  const parent = parentOf(tab, hash);
   details.selectedFile = file;
   const diff = await loadFileDiff(
+    tab,
     "details",
     file.path,
-    () => git("commit_diff", { commit: hash, parent, path: file.path, oldPath: file.oldPath ?? null }),
+    () => gitIn(tab)("commit_diff", { commit: hash, parent, path: file.path, oldPath: file.oldPath ?? null }),
     parent && file.status !== "A" ? { source: parent, path: file.oldPath ?? file.path } : null,
     file.status === "D" ? null : { source: hash, path: file.path }
   );
-  if (state.details === details && details.selectedFile === file) details.diff = diff;
+  if (tab.details === details && details.selectedFile === file) details.diff = diff;
   redraw();
 }
 
 export function setHistoryFocus(focus) {
-  if (focus === "files" && !state.details?.files?.length) return;
-  state.historyFocus = focus;
+  const tab = current();
+  if (focus === "files" && !tab.details?.files?.length) return;
+  tab.historyFocus = focus;
   redraw();
 }
 
 export function moveCommitFile(step) {
-  const files = state.details?.files;
+  const tab = current();
+  const files = tab.details?.files;
   if (!files?.length) return;
-  const index = files.indexOf(state.details.selectedFile);
+  const index = files.indexOf(tab.details.selectedFile);
   const next = index === -1 ? 0 : Math.min(files.length - 1, Math.max(0, index + step));
-  if (next !== index) return selectCommitFile(files[next]);
+  if (next !== index) return loadCommitFile(tab, files[next]);
 }
 
 export function moveSelection(step) {
-  const { commits } = state;
+  const { commits, selectedCommit } = current();
   if (commits.length === 0) return;
-  const index = commits.findIndex((c) => c.hash === state.selectedCommit);
+  const index = commits.findIndex((c) => c.hash === selectedCommit);
   const next = index === -1 ? 0 : Math.min(commits.length - 1, Math.max(0, index + step));
   selectCommit(commits[next].hash);
 }
 
 export function headCommit() {
-  return state.status?.branch.oid ?? null;
+  return current().status?.branch.oid ?? null;
+}
+
+export function currentBranch() {
+  return current().status?.branch.head ?? null;
 }
 
 export function createBranch(name, start, switchTo) {
-  return act(`Making ${name}…`, "create_branch", { name, start, switch: switchTo }, () =>
+  return act(current(), `Making ${name}…`, "create_branch", { name, start, switch: switchTo }, () =>
     switchTo ? `Switched to the new branch ${name}` : `Made the branch ${name}`
   );
 }
@@ -242,17 +393,19 @@ export function createBranch(name, start, switchTo) {
 // Switches to a local branch. For a remote branch, makes a local branch that
 // tracks it, or if there already is one, offers to bring it up to date.
 export async function switchBranch(ref) {
+  const tab = current();
   if (ref.current) return;
   if (ref.type === "remote") {
     const local = ref.name.replace(/^[^/]+\//, "");
     let comparison;
     try {
-      comparison = await git("compare_branch", { branch: local, remoteBranch: ref.name });
+      comparison = await gitIn(tab)("compare_branch", { branch: local, remoteBranch: ref.name });
     } catch (error) {
       return fail(error);
     }
     if (comparison) return openUpdateBranch({ local, remote: ref.name, ...comparison });
     return act(
+      tab,
       `Switching to ${local}…`,
       "switch_branch",
       { name: ref.name, remote: true },
@@ -260,6 +413,7 @@ export async function switchBranch(ref) {
     );
   }
   return act(
+    tab,
     `Switching to ${ref.name}…`,
     "switch_branch",
     { name: ref.name, remote: false },
@@ -272,12 +426,13 @@ export async function switchBranch(ref) {
 // is normal after a squash merge), or null when it failed for another reason,
 // having said why.
 export async function deleteBranch(name, force = false) {
-  if (state.busy) return null;
-  state.busy = `Deleting ${name}…`;
+  const tab = current();
+  if (tab.busy) return null;
+  tab.busy = `Deleting ${name}…`;
   redraw();
   try {
     // Git says which commit it was on, so it could be made again
-    const message = await git("delete_branch", { name, force });
+    const message = await gitIn(tab)("delete_branch", { name, force });
     showToast({ variant: "success", duration: 10000 }, message.trim().replace(/\.$/, ""));
     return "deleted";
   } catch (error) {
@@ -285,8 +440,8 @@ export async function deleteBranch(name, force = false) {
     fail(error);
     return null;
   } finally {
-    state.busy = null;
-    await refresh();
+    tab.busy = null;
+    await refresh(tab);
   }
 }
 
@@ -302,6 +457,7 @@ const UPDATED = {
 export function updateBranch(local, remote, how) {
   const switchTo = currentBranch() !== local;
   return act(
+    current(),
     `Updating ${local}…`,
     "update_branch",
     { branch: local, remoteBranch: remote, how, switch: switchTo },
@@ -312,15 +468,17 @@ export function updateBranch(local, remote, how) {
 // Pushes a local branch, and opens GitHub's page for a new pull request from
 // it if asked
 export async function push(branch, { pullRequest = false } = {}) {
-  if (!state.repo || !branch) return;
+  const tab = current();
+  if (!tab.repo || !branch) return;
   let remotes;
   try {
-    remotes = parseRemotes(await git("remotes"));
+    remotes = parseRemotes(await gitIn(tab)("remotes"));
   } catch (error) {
     return fail(error);
   }
   if (remotes.length === 0) return fail("This repository has no remotes to push to.");
   const done = await act(
+    tab,
     `Pushing ${branch}…`,
     "push",
     { branch, remote: defaultRemote(remotes)?.name ?? "" },
@@ -338,8 +496,9 @@ export async function push(branch, { pullRequest = false } = {}) {
 }
 
 export function fetchAll() {
-  if (!state.repo) return;
-  return act("Fetching…", "fetch", {}, () => "Fetched from every remote");
+  const tab = current();
+  if (!tab.repo) return;
+  return act(tab, "Fetching…", "fetch", {}, () => `Fetched ${repoName(tab)} from every remote`);
 }
 
 const PULL_MODES = {
@@ -352,52 +511,55 @@ const PULL_MODES = {
 // Pulls into the current branch: `mode` is "default" (the person's own git
 // settings), "ff-only", "rebase" or "merge"
 export function pull(mode = "default") {
+  const tab = current();
   const branch = currentBranch();
   if (!branch) return;
-  if (!state.status.branch.upstream) {
+  if (!tab.status.branch.upstream) {
     return fail(`${branch} doesn't track a remote branch yet, so there's nowhere to pull from. Push it first.`);
   }
-  return act(`Pulling ${branch}${PULL_MODES[mode]}…`, "pull", { mode }, () => `Pulled ${branch}`);
-}
-
-export function currentBranch() {
-  return state.status?.branch.head ?? null;
+  return act(tab, `Pulling ${branch}${PULL_MODES[mode]}…`, "pull", { mode }, () => `Pulled ${branch}`);
 }
 
 // Changes. Each list (unstaged and staged) can have several files selected;
 // the diff shows the one the arrow keys are on.
 
-export function changeList(staged) {
-  const { status } = state;
+function filesIn(tab, staged) {
+  const { status } = tab;
   if (!status) return [];
   return staged ? status.staged : [...status.conflicted, ...status.unstaged];
 }
 
-const listPaths = (staged) => changeList(staged).map((file) => file.path);
-
-export function isSelected(path, staged) {
-  return state.files.staged === staged && state.files.selection.paths.includes(path);
+export function changeList(staged) {
+  return filesIn(current(), staged);
 }
 
-async function selectFiles(staged, chosen) {
-  state.files = { staged, selection: chosen };
-  await loadChangesDiff();
+const listPaths = (tab, staged) => filesIn(tab, staged).map((file) => file.path);
+
+export function isSelected(path, staged) {
+  const { files } = current();
+  return files.staged === staged && files.selection.paths.includes(path);
+}
+
+async function selectFiles(tab, staged, chosen) {
+  tab.files = { staged, selection: chosen };
+  await loadChangesDiff(tab);
   redraw();
 }
 
-async function loadChangesDiff() {
-  const { staged, selection: chosen } = state.files;
-  const file = changeList(staged).find((f) => f.path === chosen.cursor);
+async function loadChangesDiff(tab) {
+  const { staged, selection: chosen } = tab.files;
+  const file = filesIn(tab, staged).find((f) => f.path === chosen.cursor);
   if (!file) {
-    state.diff = null;
+    tab.diff = null;
     return;
   }
   const { path, origPath } = file;
   const untracked = file.status === "?";
-  state.diff = await loadFileDiff(
+  tab.diff = await loadFileDiff(
+    tab,
     "changes",
     path,
-    () => git("diff", { path, staged, untracked }),
+    () => gitIn(tab)("diff", { path, staged, untracked }),
     staged ? { source: "HEAD", path: origPath ?? path } : { source: "index", path },
     staged ? { source: "index", path } : { source: "working", path }
   );
@@ -409,76 +571,88 @@ async function loadChangesDiff() {
 let narrowing = null;
 
 export function clickFile(file, staged, event) {
+  const tab = current();
   if (event.detail > 1) return;
   clearTimeout(narrowing);
   const toggle = isMac ? event.metaKey : event.ctrlKey;
-  const current = state.files.staged === staged ? state.files.selection : selection.EMPTY;
-  if (!event.shiftKey && !toggle && current.paths.length > 1 && current.paths.includes(file.path)) {
-    narrowing = setTimeout(() => selectFiles(staged, selection.single(file.path)), 500);
-    return selectFiles(staged, { ...current, cursor: file.path });
+  const now = tab.files.staged === staged ? tab.files.selection : selection.EMPTY;
+  if (!event.shiftKey && !toggle && now.paths.length > 1 && now.paths.includes(file.path)) {
+    narrowing = setTimeout(() => selectFiles(tab, staged, selection.single(file.path)), 500);
+    return selectFiles(tab, staged, { ...now, cursor: file.path });
   }
-  return selectFiles(staged, selection.click(current, listPaths(staged), file.path, { shift: event.shiftKey, toggle }));
+  return selectFiles(
+    tab,
+    staged,
+    selection.click(now, listPaths(tab, staged), file.path, { shift: event.shiftKey, toggle })
+  );
 }
 
 // The arrow keys. Off the end of one list, they carry on into the other.
 export function moveFileCursor(step, { shift = false } = {}) {
-  const { staged } = state.files;
-  const moved = selection.move(state.files.selection, listPaths(staged), step, { shift });
-  if (moved) return selectFiles(staged, moved);
+  const tab = current();
+  const { staged } = tab.files;
+  const moved = selection.move(tab.files.selection, listPaths(tab, staged), step, { shift });
+  if (moved) return selectFiles(tab, staged, moved);
   if (shift) return;
   // Down from the unstaged files goes into the staged ones, and up from the
   // staged ones goes back
-  const other = listPaths(!staged);
+  const other = listPaths(tab, !staged);
   if (other.length > 0 && step > 0 === !staged) {
-    return selectFiles(!staged, selection.single(step > 0 ? other[0] : other.at(-1)));
+    return selectFiles(tab, !staged, selection.single(step > 0 ? other[0] : other.at(-1)));
   }
 }
 
 export function selectAllFiles() {
-  return selectFiles(state.files.staged, selection.all(listPaths(state.files.staged)));
+  const tab = current();
+  return selectFiles(tab, tab.files.staged, selection.all(listPaths(tab, tab.files.staged)));
 }
 
 // Stages or unstages the selected files, or just `path` if it isn't one of
 // them. The file after them is selected next, so you can keep going.
 export async function toggleFiles(path, staged) {
+  const tab = current();
   clearTimeout(narrowing);
-  const fromStaged = path ? staged : state.files.staged;
-  const chosen = path && !isSelected(path, staged) ? [path] : state.files.selection.paths;
+  const fromStaged = path ? staged : tab.files.staged;
+  const chosen = path && !isSelected(path, staged) ? [path] : tab.files.selection.paths;
   if (chosen.length === 0) return;
-  const before = listPaths(fromStaged);
-  const done = await (fromStaged ? unstage(chosen) : stage(chosen));
+  const before = listPaths(tab, fromStaged);
+  const done = await act(tab, fromStaged ? "Unstaging…" : "Staging…", fromStaged ? "unstage" : "stage", {
+    paths: chosen,
+  });
   if (!done) return;
-  const next = selection.afterRemoving(before, chosen, listPaths(fromStaged));
+  const next = selection.afterRemoving(before, chosen, listPaths(tab, fromStaged));
   // When the list's empty, follow the files to the other list
   if (next.paths.length === 0) {
-    await selectFiles(!fromStaged, selection.prune(selection.all(chosen), listPaths(!fromStaged)));
+    await selectFiles(tab, !fromStaged, selection.prune(selection.all(chosen), listPaths(tab, !fromStaged)));
   } else {
-    await selectFiles(fromStaged, next);
+    await selectFiles(tab, fromStaged, next);
   }
 }
 
 export function stage(paths) {
   if (paths.length === 0) return null;
-  return act("Staging…", "stage", { paths });
+  return act(current(), "Staging…", "stage", { paths });
 }
 
 export function unstage(paths) {
   if (paths.length === 0) return null;
-  return act("Unstaging…", "unstage", { paths });
+  return act(current(), "Unstaging…", "unstage", { paths });
 }
 
 export function setMessage(message) {
-  state.message = message;
+  current().message = message;
 }
 
 export function canCommit() {
-  return !state.busy && state.status?.staged.length > 0 && state.message.trim() !== "";
+  const tab = current();
+  return !tab.busy && tab.status?.staged.length > 0 && tab.message.trim() !== "";
 }
 
 export async function commit() {
+  const tab = current();
   if (!canCommit()) return;
-  const message = state.message;
-  const subject = message.trim().split("\n")[0];
-  if (await act("Committing…", "commit", { message }, () => `Committed “${subject}”`)) state.message = "";
+  const subject = tab.message.trim().split("\n")[0];
+  if (await act(tab, "Committing…", "commit", { message: tab.message }, () => `Committed “${subject}”`))
+    tab.message = "";
   redraw();
 }

@@ -4,6 +4,7 @@ A git client that draws your branches, merges and tags, for macOS, Windows and L
 
 It's early days, but Graft can already:
 
+- open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag
 - show a commit's details and the files it changed
 - make, switch between and delete branches
@@ -13,7 +14,7 @@ It's early days, but Graft can already:
 
 ## Shortcuts
 
-On Windows and Linux, use Ctrl for ⌘.
+On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, and the Window menu lists your tabs.
 
 | Shortcut   | What it does                                             |
 | ---------- | -------------------------------------------------------- |
@@ -25,7 +26,10 @@ On Windows and Linux, use Ctrl for ⌘.
 | ⇧⌘L        | Pull into the current branch                             |
 | ⇧⌘F        | Fetch from every remote                                  |
 | ⌘R         | Refresh                                                  |
-| ⌘O         | Open a repository                                        |
+| ⌘O         | Open a repository in this tab                            |
+| ⌘T         | Open a repository in a new tab                           |
+| ⌘W         | Close the tab                                            |
+| ⌃Tab ⌃⇧Tab | Next or previous tab (⇧⌘] and ⇧⌘[ work too)              |
 | ↑ ↓        | Move through the commits, or the changed files           |
 | ← →        | In the history, move between the commits and their files |
 | ⇧↑ ⇧↓      | Select more changed files                                |
