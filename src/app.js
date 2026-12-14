@@ -7,6 +7,7 @@
 // you've switched tabs lands in the tab it started in.
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
@@ -155,7 +156,10 @@ async function askForRepo() {
 
 export async function openInNewTab() {
   const path = await askForRepo();
-  if (!path) return;
+  if (path) await openInTab(path);
+}
+
+async function openInTab(path) {
   if (!current().repo) return openRepo(path, current());
   tabs.push(newTab());
   active = tabs.length - 1;
@@ -229,6 +233,18 @@ export async function restoreTabs() {
   await Promise.all(paths.map((path, i) => openRepo(path, tabs[i])));
   // Drop any that couldn't be opened, such as a folder that's been moved
   for (let i = tabs.length - 1; i >= 0; i--) if (!tabs[i].repo && tabs.length > 1) closeTab(i);
+}
+
+// Opens the folders Graft's been asked to open, each in a tab of its own: by
+// the `graft` command in a terminal (`open -a Graft .`) or by dropping one on
+// the Dock icon. Ones that arrived before the window loaded are waiting.
+export async function openAskedFor() {
+  await listen("opened", openWaiting);
+  await openWaiting();
+}
+
+async function openWaiting() {
+  for (const path of await invoke("opened_folders")) await openInTab(path);
 }
 
 // Reloads a tab's history and status (the active tab's, unless told otherwise)

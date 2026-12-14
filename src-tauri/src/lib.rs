@@ -13,8 +13,10 @@ mod shell_path;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 
 use tauri::ipc::Response;
+use tauri::{AppHandle, RunEvent};
 
 /// Runs git in `repo`, returning what it prints, or what it complained about.
 /// `input` is sent to git's standard input. Exit codes in `ok` count as
@@ -588,13 +590,44 @@ async fn pull(repo: String, mode: String) -> Result<String, String> {
     git(&repo, &args)
 }
 
+/// Folders Graft has been asked to open, by `open -a Graft <folder>` (the
+/// `graft` command in a terminal) or by dropping one on its Dock icon, kept
+/// until the window takes them. They can arrive before the window has loaded.
+#[derive(Default)]
+struct Opened(Mutex<Vec<String>>);
+
+/// Hands over the folders waiting to be opened, once each
+#[tauri::command]
+fn opened_folders(opened: tauri::State<Opened>) -> Vec<String> {
+    std::mem::take(&mut *opened.0.lock().unwrap())
+}
+
+#[cfg(target_os = "macos")]
+fn on_event(app: &AppHandle, event: RunEvent) {
+    use tauri::{Emitter, Manager};
+    if let RunEvent::Opened { urls } = event {
+        let paths = urls
+            .iter()
+            .filter_map(|url| url.to_file_path().ok())
+            .map(|path| path.to_string_lossy().into_owned());
+        app.state::<Opened>().0.lock().unwrap().extend(paths);
+        // Tells the window to come and get them
+        let _ = app.emit("opened", ());
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn on_event(_app: &AppHandle, _event: RunEvent) {}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_app() {
     shell_path::use_login_shell_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(Opened::default())
         .invoke_handler(tauri::generate_handler![
+            opened_folders,
             open_repo,
             log,
             status,
@@ -616,6 +649,7 @@ pub fn run_app() {
             update_branch,
             delete_branch
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Graft");
+        .build(tauri::generate_context!())
+        .expect("error while starting Graft")
+        .run(on_event);
 }

@@ -40,6 +40,16 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 
 Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to make a branch from it instead, or to push one of its branches (with or without creating a pull request) or delete it.
 
+## Opening Graft from a terminal
+
+On a Mac, add this to your `~/.zshrc`, then type `graft` in a repository to open it in Graft, or `graft some/folder`:
+
+```sh
+graft() { open -a Graft "${1:-.}"; }
+```
+
+You can also drop a folder on Graft's icon in the Dock.
+
 ## How it works
 
 Graft is a [Tauri](https://tauri.app) app. Its window is HTML, CSS and JS, built with [klods](https://www.druewilding.com/klods/), and a thin layer of Rust runs `git` for it. Because it uses git itself rather than a git library, it works with any repository your git can open, with your own config, SSH keys and credentials.
