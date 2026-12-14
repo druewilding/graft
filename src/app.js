@@ -267,6 +267,29 @@ export async function switchBranch(ref) {
   );
 }
 
+// Deletes a local branch. Resolves to "deleted", "not-merged" when git
+// refuses because the branch has commits it can't find anywhere else (which
+// is normal after a squash merge), or null when it failed for another reason,
+// having said why.
+export async function deleteBranch(name, force = false) {
+  if (state.busy) return null;
+  state.busy = `Deleting ${name}…`;
+  redraw();
+  try {
+    // Git says which commit it was on, so it could be made again
+    const message = await git("delete_branch", { name, force });
+    showToast({ variant: "success", duration: 10000 }, message.trim().replace(/\.$/, ""));
+    return "deleted";
+  } catch (error) {
+    if (/not fully merged/.test(String(error))) return "not-merged";
+    fail(error);
+    return null;
+  } finally {
+    state.busy = null;
+    await refresh();
+  }
+}
+
 const UPDATED = {
   "fast-forward": (local, remote) => `Fast-forwarded ${local} to ${remote}`,
   merge: (local, remote) => `Merged ${remote} into ${local}`,

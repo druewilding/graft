@@ -6,7 +6,7 @@ It's early days, but Graft can already:
 
 - draw the history as a graph, with every branch and tag
 - show a commit's details and the files it changed
-- make branches, and switch between them
+- make, switch between and delete branches
 - stage and unstage files, show what's changed in them, and commit
 - fetch, pull (fast-forward, rebase or merge) and push, and open a pull request on GitHub
 - compare pictures side by side, with a swipe, or as an onion skin
@@ -32,7 +32,7 @@ On Windows and Linux, use Ctrl for ⌘.
 | ⌘A         | Select every file in the list                            |
 | ↩ or Space | Stage or unstage the selected files                      |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to make a branch from it instead, or to push one of its branches, with or without creating a pull request.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to make a branch from it instead, or to push one of its branches (with or without creating a pull request) or delete it.
 
 ## How it works
 
