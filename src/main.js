@@ -8,13 +8,16 @@ import {
   chooseRepo,
   commit,
   currentBranch,
+  moveFileCursor,
   moveSelection,
   onChange,
   openLastRepo,
   push,
   refresh,
+  selectAllFiles,
   setView,
   state,
+  toggleFiles,
 } from "./app.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { changeCount, changesView } from "./views/changes.js";
@@ -104,8 +107,16 @@ function render() {
   if (focused) document.getElementById(focused)?.focus();
 }
 
-function scrollSelectedIntoView() {
-  document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+// Up and down move through the commits, or through the changed files
+async function arrow(step, shift = false) {
+  if (state.view === "history") {
+    if (shift) return;
+    moveSelection(step);
+    document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+  } else {
+    await moveFileCursor(step, { shift });
+    document.querySelector(".graft-file--current")?.scrollIntoView({ block: "nearest" });
+  }
 }
 
 listen([
@@ -122,24 +133,13 @@ listen([
       if (state.view === "changes" && canCommit()) commit();
     },
   },
-  {
-    key: "ArrowDown",
-    mod: false,
-    run: () => {
-      if (state.view !== "history") return;
-      moveSelection(1);
-      scrollSelectedIntoView();
-    },
-  },
-  {
-    key: "ArrowUp",
-    mod: false,
-    run: () => {
-      if (state.view !== "history") return;
-      moveSelection(-1);
-      scrollSelectedIntoView();
-    },
-  },
+  { key: "ArrowDown", mod: false, run: () => arrow(1) },
+  { key: "ArrowUp", mod: false, run: () => arrow(-1) },
+  { key: "ArrowDown", mod: false, shift: true, run: () => arrow(1, true) },
+  { key: "ArrowUp", mod: false, shift: true, run: () => arrow(-1, true) },
+  { key: "a", run: () => state.view === "changes" && selectAllFiles() },
+  { key: " ", mod: false, run: () => state.view === "changes" && toggleFiles() },
+  { key: "Enter", mod: false, run: () => state.view === "changes" && toggleFiles() },
 ]);
 
 // Pick up what's changed in a terminal or editor whenever Graft comes back
