@@ -27,6 +27,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⇧⌘P        | Push the current branch                                  |
 | ⇧⌘L        | Pull into the current branch                             |
 | ⇧⌘F        | Fetch from every remote                                  |
+| ⌘⌫         | Delete the selected commit's branch                      |
 | ⌘R         | Refresh                                                  |
 | ⌘O         | Open a repository in this tab                            |
 | ⌘T         | Open a repository in a new tab                           |
