@@ -519,6 +519,16 @@ body,
   text-align: left;
 }
 
+/* Paths are laid out right to left, so a long one loses its start rather than
+   its end. A left-to-right mark at each end keeps punctuation at either end,
+   such as the dot of .github/, where it belongs instead of at the other end. */
+.graft-file__path::before,
+.graft-file__path::after,
+.graft-recent__path::before,
+.graft-recent__path::after {
+  content: "\200E";
+}
+
 .graft-file__dir {
   color: var(--klods-color-muted);
 }
