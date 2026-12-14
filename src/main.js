@@ -23,27 +23,20 @@ import {
   state,
   toggleFiles,
 } from "./app.js";
+import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { historyView } from "./views/history.js";
-import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
+import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
 function branchInfo() {
   const branch = state.status?.branch;
   if (!branch) return null;
-  const sync = [branch.ahead ? `↑${branch.ahead}` : "", branch.behind ? `↓${branch.behind}` : ""]
-    .filter(Boolean)
-    .join(" ");
   return span(
     { class: "graft-branch", title: branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch" },
-    [branch.head ?? "No branch (detached HEAD)", sync ? span({ class: "graft-branch__sync" }, ` ${sync}`) : null]
+    [branchIcon({ size: 14 }), branch.head ?? "No branch (detached HEAD)"]
   );
-}
-
-// "Pull ↓2", or just "Pull" when there's nothing to bring in
-function countLabel(label, arrow, count) {
-  return count ? `${label} ${arrow}${count}` : label;
 }
 
 function viewButton(view, label, key) {
@@ -59,69 +52,87 @@ function viewButton(view, label, key) {
   );
 }
 
+function actions() {
+  const branch = currentBranch();
+  const busy = Boolean(state.busy);
+  const { ahead = 0, behind = 0 } = state.status?.branch ?? {};
+  return toolbar([
+    toolbarGroup([
+      toolbarButton({
+        icon: newBranchIcon,
+        label: "Branch",
+        title: `New branch, from the commit you're on (${shortcutLabel("B", { shift: true })})`,
+        onclick: () => openNewBranch(),
+        disabled: busy,
+      }),
+    ]),
+    toolbarGroup([
+      toolbarButton({
+        icon: fetchIcon,
+        label: "Fetch",
+        title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
+        onclick: fetchAll,
+        disabled: busy,
+      }),
+      toolbarButton({
+        icon: pullIcon,
+        label: "Pull",
+        title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
+        onclick: () => pull(),
+        disabled: !branch || busy,
+        count: behind,
+        menu: [
+          { label: "Pull", run: () => pull() },
+          "-",
+          { label: "Pull, fast-forward only", run: () => pull("ff-only") },
+          { label: "Pull with rebase", run: () => pull("rebase") },
+          { label: "Pull with a merge", run: () => pull("merge") },
+        ],
+      }),
+      toolbarButton({
+        icon: pushIcon,
+        label: "Push",
+        title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
+        onclick: () => push(branch),
+        disabled: !branch || busy,
+        count: ahead,
+        menu: [
+          { label: "Push", run: () => push(branch) },
+          { label: "Push and create a pull request", run: () => push(branch, { pullRequest: true }) },
+        ],
+      }),
+    ]),
+    toolbarGroup([
+      toolbarButton({
+        icon: folderIcon,
+        label: "Open",
+        title: `Open a repository (${shortcutLabel("O")})`,
+        onclick: chooseRepo,
+      }),
+    ]),
+  ]);
+}
+
 function appHeader() {
   const { repo } = state;
   const changes = changeCount();
   return header({ class: "graft-header" }, [
     div({ class: "graft-header__repo" }, [
-      h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
-      repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
-      branchInfo(),
+      div({ class: "graft-header__name" }, [
+        h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
+        repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
+      ]),
+      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : branchInfo(),
     ]),
     repo
-      ? buttonGroup([
+      ? buttonGroup({ class: "graft-header__views" }, [
           viewButton("history", "History", "1"),
           viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
         ])
       : null,
-    div({ class: "graft-header__actions" }, [
-      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : null,
-      repo ? button({ onclick: openNewBranch, title: shortcutLabel("B", { shift: true }) }, "New branch…") : null,
-      repo
-        ? button(
-            {
-              onclick: fetchAll,
-              disabled: Boolean(state.busy),
-              title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
-            },
-            "Fetch"
-          )
-        : null,
-      repo
-        ? button(
-            {
-              onclick: () => pull(),
-              oncontextmenu: (event) =>
-                showMenu(event, [
-                  { label: "Pull", run: () => pull() },
-                  "-",
-                  { label: "Pull, fast-forward only", run: () => pull("ff-only") },
-                  { label: "Pull with rebase", run: () => pull("rebase") },
-                  { label: "Pull with a merge", run: () => pull("merge") },
-                ]),
-              disabled: !currentBranch() || Boolean(state.busy),
-              title: `Pull into ${currentBranch() ?? ""}, the way your git settings say (${shortcutLabel("L", { shift: true })}). Right-click to choose fast-forward only, rebase or merge.`,
-            },
-            countLabel("Pull", "↓", state.status?.branch.behind)
-          )
-        : null,
-      repo
-        ? button(
-            {
-              onclick: () => push(currentBranch()),
-              oncontextmenu: (event) =>
-                showMenu(event, [
-                  { label: "Push", run: () => push(currentBranch()) },
-                  { label: "Push and create a pull request", run: () => push(currentBranch(), { pullRequest: true }) },
-                ]),
-              disabled: !currentBranch() || Boolean(state.busy),
-              title: `Push ${currentBranch() ?? ""} (${shortcutLabel("P", { shift: true })}). Right-click to create a pull request too.`,
-            },
-            countLabel("Push", "↑", state.status?.branch.ahead)
-          )
-        : null,
-      button({ onclick: chooseRepo, title: shortcutLabel("O") }, "Open a repository…"),
-    ]),
+    repo
+      ? actions()
+      : toolbar([toolbarButton({ icon: folderIcon, label: "Open", title: shortcutLabel("O"), onclick: chooseRepo })]),
   ]);
 }
 

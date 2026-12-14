@@ -31,11 +31,20 @@ export function showMenu(event, items) {
     )
   ).render(document.body);
 
-  // Keep it inside the window
+  // Under the button that opened it, or where the right-click was, and
+  // always inside the window
+  let x = event.clientX;
+  let y = event.clientY;
+  if (event.type !== "contextmenu") {
+    const opener = event.currentTarget.closest(".graft-toolbar__split") ?? event.currentTarget;
+    const rect = opener.getBoundingClientRect();
+    x = rect.left;
+    y = rect.bottom + 4;
+  }
   const { innerWidth, innerHeight } = window;
   const { width, height } = menu.getBoundingClientRect();
-  menu.style.left = `${Math.min(event.clientX, innerWidth - width - 4)}px`;
-  menu.style.top = `${Math.min(event.clientY, innerHeight - height - 4)}px`;
+  menu.style.left = `${Math.max(4, Math.min(x, innerWidth - width - 4))}px`;
+  menu.style.top = `${Math.max(4, Math.min(y, innerHeight - height - 4))}px`;
 
   const entries = () => [...menu.querySelectorAll(".graft-menu__item:not(:disabled)")];
   entries()[0]?.focus();

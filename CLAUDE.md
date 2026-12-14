@@ -32,6 +32,8 @@ The whole window is redrawn on every change, keeping scroll positions (`data-scr
 
 Use klods components for the UI. Anything that could be useful outside Graft (split panes, tree lists, keyboard shortcuts…) belongs in klods, but changes there are made separately, in the klods repo, when the user decides: don't change klods from here. Graft's own CSS classes start with `graft-`.
 
+Waiting to move into klods, when the user decides: the right-click menu (`src/views/menu.js`), the toolbar (`src/views/toolbar.js`) and the git icons (`src/icons.js`, drawn like klods' own).
+
 ## Commands
 
 Load Node first: `eval "$(fnm env)"`.
