@@ -48,10 +48,11 @@ function stacked(before, after, mode) {
   ]);
 }
 
-function imageDiff({ before, after }) {
+function imageDiff({ before, after, vector }) {
   if (!before && !after) return p({ class: "graft-empty" }, "Graft couldn't load this picture.");
-  if (!after) return div({ class: "graft-image-diff graft-scroll" }, picture(before, "Deleted"));
-  if (!before) return div({ class: "graft-image-diff graft-scroll" }, picture(after, "New"));
+  const single = ["graft-image-diff graft-scroll", vector && "graft-image-diff--vector"];
+  if (!after) return div({ class: single }, picture(before, "Deleted"));
+  if (!before) return div({ class: single }, picture(after, "New"));
 
   const mode = prefs.imageMode;
   let view;
@@ -63,16 +64,22 @@ function imageDiff({ before, after }) {
     view = div({ class: "graft-side-by-side" }, [picture(before, "Before"), picture(after, "After")]);
   }
 
-  return div({ class: "graft-image-diff graft-scroll", style: "--graft-swipe: 50%; --graft-onion: 50%" }, [
-    segmented({
-      name: "graft-image-mode",
-      label: "How to compare the pictures",
-      options: IMAGE_MODES,
-      value: mode,
-      onchange: (event) => setImageMode(event.target.value),
-    }),
-    view,
-  ]);
+  return div(
+    {
+      class: ["graft-image-diff graft-scroll", vector && "graft-image-diff--vector"],
+      style: "--graft-swipe: 50%; --graft-onion: 50%",
+    },
+    [
+      segmented({
+        name: "graft-image-mode",
+        label: "How to compare the pictures",
+        options: IMAGE_MODES,
+        value: mode,
+        onchange: (event) => setImageMode(event.target.value),
+      }),
+      view,
+    ]
+  );
 }
 
 export function fileDiff(diff, { scrollKey, empty }) {

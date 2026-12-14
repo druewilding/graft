@@ -1,3 +1,3 @@
 import config from "eslint-config-plus-prettier";
 
-export default [{ ignores: ["dist", "src-tauri"] }, ...config];
+export default [{ ignores: ["dist", "_site", "src-tauri"] }, ...config];

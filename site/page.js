@@ -1,0 +1,301 @@
+// The website, built from klods-js. It's rendered to HTML when the site is
+// built (vite.site.config.js), so the page is plain HTML that works without
+// JavaScript; site.js only adds a few touches in the browser.
+
+import { readFileSync } from "node:fs";
+
+import {
+  a,
+  badge,
+  button,
+  card,
+  cardBody,
+  cardTitle,
+  cluster,
+  code,
+  div,
+  el,
+  figcaption,
+  figure,
+  footer,
+  grid,
+  h1,
+  h2,
+  header,
+  img,
+  kbd,
+  li,
+  nav,
+  p,
+  raw,
+  section,
+  span,
+  strong,
+  ul,
+} from "klods-js";
+
+import { branchIcon, pullIcon, pushIcon } from "../src/icons.js";
+
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const github = "https://github.com/druewilding/graft";
+const latest = `${github}/releases/latest/download`;
+
+// A few more icons for the features, drawn like Graft's own
+const icon = (paths) =>
+  span(
+    { class: "klods-icon site-feature__icon", "aria-hidden": "true" },
+    raw(
+      `<svg width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
+    )
+  );
+const pictureIcon = () =>
+  icon(
+    '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/><circle cx="5" cy="6.5" r="1"/><path d="M2.5 12l3-3 2.5 2.5"/>'
+  );
+const keysIcon = () =>
+  icon(
+    '<rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5 9.5h6"/>'
+  );
+const tabsIcon = () =>
+  icon(
+    '<path d="M2 13V4.5c0-.55.45-1 1-1h3.5l1 1.5H13c.55 0 1 .45 1 1V13"/><path d="M1.5 13h13"/><path d="M8.5 3.5h3l1 1.5"/>'
+  );
+const hashIcon = () => icon('<path d="M6 2.5L4.5 13.5M11.5 2.5L10 13.5M2.5 6h11M2 10h11"/>');
+
+function shot(name, alt, caption) {
+  return figure({ class: "site-shot" }, [
+    div(
+      { class: "site-shot__frame" },
+      img({
+        src: `./screenshots/${name}.png`,
+        alt,
+        width: 1280,
+        height: 860,
+        loading: name === "history" ? "eager" : "lazy",
+      })
+    ),
+    caption ? figcaption(caption) : null,
+  ]);
+}
+
+function feature(iconNode, title, text) {
+  return card({ class: "site-feature" }, cardBody([iconNode, cardTitle(title), p(text)]));
+}
+
+function siteHeader() {
+  return header({ class: "site-header" }, [
+    a({ class: "site-brand", href: "./" }, [img({ src: "./icon.svg", alt: "", width: 32, height: 32 }), "Graft"]),
+    nav(
+      { class: "site-nav", "aria-label": "Graft" },
+      ul([
+        li(a({ href: "#features" }, "Features")),
+        li(a({ href: "#download" }, "Download")),
+        li(a({ href: github }, "GitHub")),
+      ])
+    ),
+  ]);
+}
+
+function hero() {
+  return section({ class: "site-hero" }, [
+    img({ class: "site-hero__icon", src: "./icon.svg", alt: "", width: 128, height: 128 }),
+    h1("Graft"),
+    p({ class: "site-hero__lead" }, "A friendly git client that draws your branches, merges and tags."),
+    p(
+      { class: "site-hero__sub" },
+      "For macOS, Windows and Linux. Free, open source, and ready for SHA-256 repositories."
+    ),
+    cluster({ class: "site-hero__actions" }, [
+      button({ variant: "primary", id: "download-yours", href: "#download" }, "Download Graft"),
+      button({ variant: "ghost", href: github }, "See it on GitHub"),
+    ]),
+    p({ class: "site-hero__version" }, ["Version ", span({ "data-version": "" }, version)]),
+    shot(
+      "history",
+      "Graft showing the history of a project as a graph of coloured branches, with one commit's details and changes below it"
+    ),
+  ]);
+}
+
+function features() {
+  return section({ id: "features", class: "site-section" }, [
+    h2("Everything you do every day, in one window"),
+    grid({ class: "site-features", gap: 5 }, [
+      feature(
+        span({ class: "site-feature__icon" }, branchIcon({ size: 28 })),
+        "Branches you can follow",
+        "Every branch gets its own lane and colour, and keeps it down to where it started. Tags and remote branches are badges on their commits."
+      ),
+      feature(keysIcon(), "Stage with the keyboard", [
+        "Move with ",
+        kbd("↑"),
+        " ",
+        kbd("↓"),
+        ", select with ",
+        kbd("⇧"),
+        " or ",
+        kbd("⌘A"),
+        ", and stage with ",
+        kbd("↩"),
+        ". Commit with ",
+        kbd("⌘↩"),
+        ".",
+      ]),
+      feature(
+        span({ class: "site-feature__icon" }, pushIcon({ size: 28 })),
+        "Push, and open a pull request",
+        "Push the branch you're on, or any other, and open GitHub's new pull request page in one go."
+      ),
+      feature(
+        span({ class: "site-feature__icon" }, pullIcon({ size: 28 })),
+        "Fetch and pull your way",
+        "Pull with your own git settings, or choose fast-forward, rebase or merge. Double-click a remote branch to bring yours up to date."
+      ),
+      feature(
+        pictureIcon(),
+        "Compare pictures",
+        "Changed images show as images: side by side, with a swipe between them, or as an onion skin."
+      ),
+      feature(
+        tabsIcon(),
+        "All your repositories in tabs",
+        "Open as many as you like. Graft opens them all again next time, with your recent ones a click away."
+      ),
+    ]),
+  ]);
+}
+
+function gallery() {
+  return section({ class: "site-section" }, [
+    grid({ class: "site-gallery", gap: 6 }, [
+      shot(
+        "changes",
+        "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
+        "Stage files one at a time, or a whole selection at once, and see exactly what's changed."
+      ),
+      shot(
+        "pictures",
+        "Graft comparing an old and a new logo with a swipe line between them",
+        "Swipe between the old and new versions of a picture."
+      ),
+    ]),
+  ]);
+}
+
+function sha256() {
+  return section({ class: "site-section site-sha" }, [
+    hashIcon(),
+    h2("Ready for SHA-256"),
+    p([
+      "Git is moving from SHA-1 to SHA-256, and GitHub now hosts SHA-256 repositories. Graft runs your own ",
+      code("git"),
+      ", so it works with both, along with your settings, SSH keys and hooks. Graft itself is built in a SHA-256 repository.",
+    ]),
+  ]);
+}
+
+function downloadCard(system, title, detail, main, others) {
+  return card({ class: "site-download", "data-system": system }, [
+    cardBody([
+      cardTitle(title),
+      p({ class: "site-download__detail" }, detail),
+      button({ variant: "primary", href: `${latest}/${main.file}` }, main.label),
+      others.length
+        ? p(
+            { class: "site-download__others" },
+            others.flatMap((other, i) => [i ? " · " : "", a({ href: `${latest}/${other.file}` }, other.label)])
+          )
+        : null,
+    ]),
+  ]);
+}
+
+function download() {
+  return section({ id: "download", class: "site-section" }, [
+    h2("Download"),
+    p({ class: "site-section__lead" }, [
+      "Version ",
+      span({ "data-version": "" }, version),
+      ". Graft needs git 2.30 or later.",
+    ]),
+    grid({ class: "site-downloads", gap: 5 }, [
+      downloadCard(
+        "mac",
+        "macOS",
+        "For Apple silicon and Intel Macs",
+        { label: "Download .dmg", file: "Graft-macOS.dmg" },
+        []
+      ),
+      downloadCard(
+        "windows",
+        "Windows",
+        "For Windows 10 and 11",
+        { label: "Download installer", file: "Graft-Windows-setup.exe" },
+        [{ label: ".msi", file: "Graft-Windows.msi" }]
+      ),
+      downloadCard(
+        "linux",
+        "Linux",
+        "For most distributions",
+        { label: "Download AppImage", file: "Graft-Linux.AppImage" },
+        [{ label: ".deb", file: "Graft-Linux.deb" }]
+      ),
+    ]),
+    card({ class: "site-unsigned" }, [
+      cardBody([
+        cardTitle("Opening Graft the first time"),
+        p("Graft isn't signed by Apple or Microsoft yet, so your computer will ask whether you trust it."),
+        ul([
+          li([
+            strong("macOS: "),
+            "open Graft once, then go to System Settings › Privacy & Security and choose ",
+            strong("Open anyway"),
+            ".",
+          ]),
+          li([
+            strong("Windows: "),
+            "if SmartScreen stops it, choose ",
+            strong("More info"),
+            ", then ",
+            strong("Run anyway"),
+            ".",
+          ]),
+          li([
+            strong("Linux: "),
+            "make the AppImage executable (",
+            code("chmod +x Graft-Linux.AppImage"),
+            ") and run it.",
+          ]),
+        ]),
+        p({ class: "site-unsigned__more" }, [
+          "Older versions are on ",
+          a({ href: `${github}/releases` }, "GitHub"),
+          ".",
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+function siteFooter() {
+  return footer({ class: "site-footer" }, [
+    p([
+      "Graft is made by Drue Wilding with ",
+      a({ href: "https://www.druewilding.com/klods/" }, "klods"),
+      ". It's free and open source, under the ",
+      a({ href: `${github}/blob/main/LICENSE` }, "MIT licence"),
+      ".",
+    ]),
+    p(cluster({ class: "site-footer__badges" }, [badge("SHA-256"), badge("macOS"), badge("Windows"), badge("Linux")])),
+  ]);
+}
+
+export function renderPage() {
+  return [
+    siteHeader(),
+    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), download()]),
+    siteFooter(),
+  ]
+    .map((node) => node.toString())
+    .join("\n");
+}

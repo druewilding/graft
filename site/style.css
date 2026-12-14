@@ -1,0 +1,343 @@
+/* Graft's website, on klods-css. The colours come from Graft's icon: forest
+   green, warm amber and cream. Like klods, it follows the visitor's light or
+   dark setting. */
+
+:root {
+  --site-green: #2f6b45;
+  --site-green-deep: #173823;
+  --site-amber: #f2b35a;
+  --site-cream: #f4ead5;
+  --site-width: 72rem;
+  --klods-color-accent: var(--site-green);
+  --klods-color-accent-fg: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --klods-color-bg: #0e1712;
+    --klods-color-surface: #15211a;
+    --klods-color-border: #24362b;
+    --klods-color-fg: #eef0e8;
+    --klods-color-muted: #a3b0a6;
+    --klods-color-accent: var(--site-amber);
+    --klods-color-accent-fg: #1a1406;
+    --klods-color-link: var(--site-amber);
+  }
+}
+
+body {
+  background:
+    radial-gradient(60rem 30rem at 50% -8rem, color-mix(in srgb, var(--site-green) 35%, transparent), transparent 70%),
+    var(--klods-color-bg);
+}
+
+/* Header */
+
+.site-header.klods-header {
+  justify-content: space-between;
+  max-width: var(--site-width);
+  margin-inline: auto;
+  background: transparent;
+  border: none;
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-2);
+  color: var(--klods-color-fg);
+  font-size: var(--klods-font-size-lg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: var(--klods-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  color: var(--klods-color-muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--klods-color-fg);
+}
+
+/* Sections */
+
+.site-main {
+  max-width: var(--site-width);
+  margin-inline: auto;
+  padding-inline: var(--klods-gutter);
+}
+
+.site-section {
+  padding-block: var(--klods-space-8);
+}
+
+.site-section h2 {
+  margin: 0 0 var(--klods-space-6);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.site-section__lead {
+  margin: calc(-1 * var(--klods-space-4)) 0 var(--klods-space-6);
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
+/* Hero */
+
+.site-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--klods-space-7);
+  text-align: center;
+}
+
+.site-hero__icon {
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.3));
+}
+
+.site-hero h1 {
+  margin: var(--klods-space-3) 0 0;
+  font-size: clamp(3rem, 9vw, 5rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.site-hero__lead {
+  margin: var(--klods-space-4) 0 0;
+  font-size: clamp(1.25rem, 2.6vw, 1.6rem);
+  text-wrap: balance;
+}
+
+.site-hero__sub {
+  margin: var(--klods-space-2) 0 0;
+  color: var(--klods-color-muted);
+  text-wrap: balance;
+}
+
+.site-hero__actions {
+  justify-content: center;
+  margin-top: var(--klods-space-6);
+}
+
+.site-hero__actions .klods-button {
+  padding: var(--klods-space-3) var(--klods-space-5);
+  font-size: var(--klods-font-size-lg);
+}
+
+.site-hero__version {
+  margin: var(--klods-space-3) 0 var(--klods-space-7);
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
+/* Screenshots, in a window frame */
+
+.site-shot {
+  width: 100%;
+  margin: 0;
+}
+
+.site-shot__frame {
+  position: relative;
+  overflow: hidden;
+  padding-top: 28px;
+  border: 1px solid color-mix(in srgb, var(--klods-color-fg) 14%, transparent);
+  border-radius: 12px;
+  background: #1b1e25;
+  box-shadow:
+    0 30px 80px -20px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+/* Three little window buttons */
+.site-shot__frame::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow:
+    16px 0 #febc2e,
+    32px 0 #28c840;
+}
+
+.site-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.site-hero .site-shot {
+  max-width: 64rem;
+}
+
+.site-shot figcaption {
+  margin-top: var(--klods-space-3);
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
+/* Features */
+
+.site-features.klods-grid,
+.site-downloads.klods-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+}
+
+.site-feature.klods-card {
+  height: 100%;
+}
+
+.site-feature h3 {
+  margin: var(--klods-space-3) 0 var(--klods-space-2);
+}
+
+.site-feature p {
+  margin: 0;
+  color: var(--klods-color-muted);
+}
+
+.site-feature__icon {
+  display: inline-flex;
+  color: var(--klods-color-accent);
+}
+
+.site-feature kbd {
+  font-size: 0.85em;
+}
+
+.site-gallery.klods-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+}
+
+/* SHA-256 */
+
+.site-sha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 44rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.site-sha .site-feature__icon svg {
+  width: 48px;
+  height: 48px;
+}
+
+.site-sha h2 {
+  margin-top: var(--klods-space-3);
+  margin-bottom: var(--klods-space-4);
+}
+
+.site-sha p {
+  margin: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-lg);
+}
+
+/* Downloads */
+
+.site-download.klods-card {
+  position: relative;
+  text-align: center;
+}
+
+.site-download h3 {
+  margin: 0;
+  font-size: var(--klods-font-size-xl);
+}
+
+.site-download__detail {
+  margin: var(--klods-space-1) 0 var(--klods-space-4);
+  color: var(--klods-color-muted);
+}
+
+.site-download__others {
+  margin: var(--klods-space-3) 0 0;
+  font-size: var(--klods-font-size-sm);
+}
+
+/* The download for the visitor's own system, once site.js knows it */
+.site-download--yours.klods-card {
+  border-color: var(--klods-color-accent);
+  box-shadow: 0 0 0 1px var(--klods-color-accent);
+}
+
+.site-download--yours::before {
+  content: "Your system";
+  position: absolute;
+  top: -0.75rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--klods-radius-pill);
+  background: var(--klods-color-accent);
+  color: var(--klods-color-accent-fg);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 600;
+}
+
+.site-unsigned.klods-card {
+  max-width: 44rem;
+  margin: var(--klods-space-6) auto 0;
+  background: transparent;
+}
+
+.site-unsigned h3 {
+  margin-top: 0;
+}
+
+.site-unsigned li {
+  margin-block: var(--klods-space-2);
+}
+
+.site-unsigned__more {
+  margin-bottom: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
+/* Footer */
+
+.site-footer.klods-footer {
+  margin-top: var(--klods-space-7);
+  padding-block: var(--klods-space-7);
+  background: transparent;
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0 0 var(--klods-space-3);
+}
+
+.site-footer__badges {
+  justify-content: center;
+}
+
+@media (max-width: 40rem) {
+  .site-nav ul {
+    gap: var(--klods-space-3);
+  }
+
+  .site-section {
+    padding-block: var(--klods-space-7);
+  }
+}

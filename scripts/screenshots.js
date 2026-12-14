@@ -1,0 +1,151 @@
+// Takes the website's screenshots of Graft, from made-up repositories
+// (scripts/sample-repo.js), into site/public/screenshots.
+//
+//   npm run screenshots
+//
+// It runs Graft's real page in Chromium, with Tauri's bridge replaced by one
+// that runs the same git commands as src-tauri/src/lib.rs, here in Node. Only
+// the commands the screenshots need are here; keep their arguments in step
+// with lib.rs.
+
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+import { makeSampleRepos } from "./sample-repo.js";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const out = join(root, "site/public/screenshots");
+
+function git(repo, args, { ok = [], bytes = false } = {}) {
+  try {
+    return execFileSync("git", ["-C", repo, "--literal-pathspecs", ...args], {
+      encoding: bytes ? "buffer" : "utf8",
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    if (ok.includes(error.status)) return bytes ? error.stdout : error.stdout.toString();
+    throw new Error(String(error.stderr).trim());
+  }
+}
+
+const LOG_FORMAT = "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s";
+const INFO_FORMAT = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%ce%x1f%ct%x1f%B";
+
+// The Rust commands, by name
+const commands = {
+  open_repo({ path }) {
+    const [root, objectFormat] = git(path, ["rev-parse", "--show-toplevel", "--show-object-format"]).trim().split("\n");
+    return { root, objectFormat };
+  },
+  log: ({ repo }) =>
+    git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=5000", "-z", LOG_FORMAT]),
+  status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
+  remotes: ({ repo }) => git(repo, ["remote", "--verbose"]),
+  diff({ repo, path, staged, untracked }) {
+    if (untracked) return git(repo, ["diff", "--no-color", "--no-index", "--", "/dev/null", path], { ok: [1] });
+    return git(repo, ["diff", "--no-color", "--no-ext-diff", ...(staged ? ["--cached"] : []), "--", path]);
+  },
+  commit_info: ({ repo, commit }) => git(repo, ["show", "--no-patch", INFO_FORMAT, commit]),
+  commit_files({ repo, commit, parent }) {
+    const range = parent ? [parent, commit] : ["--root", "--no-commit-id", commit];
+    return git(repo, ["diff-tree", "-r", "-z", "-M", "--name-status", ...range]);
+  },
+  commit_diff({ repo, commit, parent, path, oldPath }) {
+    const paths = oldPath ? [oldPath, path] : [path];
+    return git(repo, ["diff", "--no-color", "--no-ext-diff", "-M", parent, commit, "--", ...paths]);
+  },
+  file_bytes({ repo, source, path }) {
+    if (source === "working") return readFileSync(join(repo, path));
+    const spec = source === "index" ? `:${path}` : `${source}:${path}`;
+    return git(repo, ["cat-file", "blob", spec], { bytes: true });
+  },
+};
+
+async function answer(command, args) {
+  const run = commands[command];
+  // The menu bar and the like: the page carries on without them
+  if (!run) return { error: `${command} isn't available in screenshots` };
+  try {
+    const value = run(args);
+    return Buffer.isBuffer(value) ? { base64: value.toString("base64") } : { value };
+  } catch (error) {
+    return { error: error.message };
+  }
+}
+
+function bridge({ tabs }) {
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
+    transformCallback: () => 0,
+    async invoke(command, args = {}) {
+      const result = await window.graftAnswer(command, args);
+      if (result.error !== undefined) throw result.error;
+      if (result.base64 !== undefined) return Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0)).buffer;
+      return result.value;
+    },
+  };
+  localStorage.setItem("graft.tabs", JSON.stringify({ paths: tabs, active: 0 }));
+  localStorage.setItem("graft.imageMode", "swipe");
+}
+
+const repos = makeSampleRepos(join(tmpdir(), "graft-screenshots"));
+const server = await createServer({
+  configFile: join(root, "vite.config.js"),
+  server: { port: 1431, strictPort: false },
+  logLevel: "warn",
+});
+await server.listen();
+const browser = await chromium.launch();
+
+try {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 860 },
+    deviceScaleFactor: 2,
+    colorScheme: "dark",
+  });
+  const page = await context.newPage();
+  await page.exposeFunction("graftAnswer", answer);
+  await page.addInitScript(bridge, { tabs: [repos.lantern, repos.garden] });
+  await page.goto(server.resolvedUrls.local[0]);
+  mkdirSync(out, { recursive: true });
+
+  const commit = (subject) => page.locator(".graft-commit", { hasText: subject }).click();
+  const shot = async (name) => {
+    // Let pictures load and nothing be moving
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(out, `${name}.png`) });
+    console.log(`Took ${name}.png`);
+  };
+
+  // The history, with a commit from a merged branch open below it
+  await page.locator(".graft-commit").first().waitFor();
+  await commit("Make an RSS feed of the latest pages");
+  await page.locator(".graft-details .graft-diff").waitFor();
+  await shot("history");
+
+  // Comparing the old and new logo
+  await commit("Refresh the logo");
+  await page.locator(".graft-stack").waitFor();
+  await page.locator(".graft-slider").fill("46");
+  // Moving the slider scrolled it into view
+  await page.locator(".graft-image-diff").evaluate((el) => el.scrollTo(0, 0));
+  await shot("pictures");
+
+  // Changes: some staged, some not, and a commit message on the way
+  await page.locator(".graft-header__views button", { hasText: "Changes" }).click();
+  await page.locator(".graft-file", { hasText: "feed.js" }).click();
+  await page.locator(".graft-changes .graft-diff").waitFor();
+  await page.locator("#graft-message").fill("Put each page's excerpt in the feed");
+  await shot("changes");
+} finally {
+  await browser.close();
+  await server.close();
+}

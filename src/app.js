@@ -289,7 +289,8 @@ async function loadFileDiff(tab, owner, path, loadText, before, after) {
         loadImage(tab, owner, type, before),
         loadImage(tab, owner, type, after),
       ]);
-      return { path, image: { before: beforeUrl, after: afterUrl }, lines: [] };
+      // Vector pictures (SVG) may have no size of their own, so they're given one
+      return { path, image: { before: beforeUrl, after: afterUrl, vector: type === "image/svg+xml" }, lines: [] };
     }
     return { path, ...parseDiff(await loadText()) };
   } catch (error) {

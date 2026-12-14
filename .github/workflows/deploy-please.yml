@@ -1,0 +1,36 @@
+name: Deploy please
+
+# Puts Graft's website (site/) on GitHub Pages when a release is made, built
+# from that release. Run it by hand (Actions → Deploy please → Run workflow)
+# to deploy the latest release again, name another one, or name main to
+# deploy main without a release.
+#
+# Settings → Pages → Source must be GitHub Actions, and the github-pages
+# environment must allow the release tags (a tag rule for v*).
+#
+# The steps are shared: https://github.com/druewilding/workflows
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        description: Release to deploy, or main (leave empty for the latest release)
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy-please:
+    uses: druewilding/workflows/.github/workflows/deploy-please.yml@v1
+    with:
+      version: ${{ inputs.version }}
+      build: |
+        npm ci
+        npm run site:build
+      path: _site

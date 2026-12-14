@@ -1,0 +1,93 @@
+name: Build please
+
+# Builds Graft for macOS, Windows and Linux when a release is made, and adds
+# the apps to the release. They're named the same every time (Graft-macOS.dmg
+# and so on), so the website can always link to
+# releases/latest/download/<name>. Run it by hand (Actions → Build please →
+# Run workflow) to build a release again.
+#
+# The apps aren't signed yet: the website says how to open them anyway.
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        description: Release to build, like v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            runner: macos-latest
+            args: --target universal-apple-darwin
+          - system: Windows
+            runner: windows-latest
+            args: ""
+          - system: Linux
+            runner: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.runner }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # One Mac app for both Apple silicon and Intel
+          targets: ${{ matrix.system == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - if: matrix.system == 'Linux'
+        name: Install what Tauri needs on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build -- ${{ matrix.args }}
+
+      - name: Add the apps to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bundle=src-tauri/target/release/bundle
+          mkdir upload
+          case "${{ matrix.system }}" in
+            macOS)
+              cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg upload/Graft-macOS.dmg
+              ;;
+            Windows)
+              cp "$bundle"/nsis/*-setup.exe upload/Graft-Windows-setup.exe
+              cp "$bundle"/msi/*.msi upload/Graft-Windows.msi
+              ;;
+            Linux)
+              cp "$bundle"/appimage/*.AppImage upload/Graft-Linux.AppImage
+              cp "$bundle"/deb/*.deb upload/Graft-Linux.deb
+              ;;
+          esac
+          ls -l upload
+          gh release upload "$TAG" upload/* --clobber
