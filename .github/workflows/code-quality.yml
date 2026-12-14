@@ -1,7 +1,11 @@
 name: Code quality
 
+# It also runs on main, so the caches below are saved there. A pull request
+# can only use caches from its own runs or from main, never from another PR.
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 jobs:
@@ -42,6 +46,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # Only main saves, since each PR's own copy (360 MB) would push
+          # main's out of the 10 GB of cache space
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Rust code bundles the built page, so it has to exist to compile
       - run: npm ci && npm run web:build
         working-directory: .
