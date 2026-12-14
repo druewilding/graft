@@ -27,15 +27,24 @@ export function parseLog(output) {
 // Reads git's --decorate=full list, like
 // "HEAD -> refs/heads/main, refs/remotes/origin/main, tag: refs/tags/v1.0.0".
 // Full names are needed to tell a local branch called origin/x from a remote one.
+// A remote branch goes just before the local branch of the same name
+// (origin/main, then main), and the rest keep git's order.
 export function parseRefs(decoration) {
   if (decoration === "") return [];
-  return decoration.split(", ").flatMap((ref) => {
+  const refs = decoration.split(", ").flatMap((ref) => {
     if (ref === "HEAD") return [{ type: "head", name: "HEAD" }];
     if (ref.startsWith("HEAD -> ")) return [{ ...parseRef(ref.slice("HEAD -> ".length)), current: true }];
     if (ref.startsWith("tag: ")) return [parseRef(ref.slice("tag: ".length))];
     const parsed = parseRef(ref);
     // origin/HEAD only says which branch the remote thinks is the main one
     return parsed.type === "remote" && parsed.name.endsWith("/HEAD") ? [] : [parsed];
+  });
+  const local = (remote) => remote.name.slice(remote.name.indexOf("/") + 1);
+  const paired = (remote) => refs.some((ref) => ref.type === "branch" && ref.name === local(remote));
+  return refs.flatMap((ref) => {
+    if (ref.type === "remote") return paired(ref) ? [] : [ref];
+    if (ref.type !== "branch") return [ref];
+    return [...refs.filter((other) => other.type === "remote" && local(other) === ref.name), ref];
   });
 }
 
