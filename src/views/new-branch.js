@@ -34,6 +34,16 @@ export function openNewBranch(at = null) {
     modalPanel(
       form(
         {
+          // Branch names can't have spaces, so they're typed as hyphens. It
+          // listens here, on the form, because klods' input() drops an
+          // oninput given to a text box.
+          oninput: (event) => {
+            const box = event.target;
+            if (box.name !== "name" || !/\s/.test(box.value)) return;
+            const caret = box.selectionStart;
+            box.value = box.value.replace(/\s/g, "-");
+            box.setSelectionRange(caret, caret);
+          },
           onsubmit: async (event) => {
             event.preventDefault();
             const data = new FormData(event.target);
@@ -54,13 +64,6 @@ export function openNewBranch(at = null) {
                 autocomplete: "off",
                 spellcheck: "false",
                 required: true,
-                // Branch names can't have spaces, so type them as hyphens
-                oninput: (event) => {
-                  const box = event.target;
-                  const caret = box.selectionStart;
-                  box.value = box.value.replace(/\s/g, "-");
-                  box.setSelectionRange(caret, caret);
-                },
               })
             ),
             checkbox({ label: "Switch to it", name: "switch", checked: true }),
