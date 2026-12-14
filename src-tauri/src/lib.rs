@@ -372,16 +372,51 @@ async fn delete_branch(repo: String, name: String, force: bool) -> Result<String
     git(&repo, &args)
 }
 
-/// Switches to a local branch, or makes a local branch to track a remote one
-#[tauri::command]
-async fn switch_branch(repo: String, name: String, remote: bool) -> Result<(), String> {
-    check_name(&name)?;
-    if remote {
-        git(&repo, &["switch", "--track", &name])
-    } else {
-        git(&repo, &["switch", &name])
+/// Runs `steps` with any uncommitted changes put aside in a stash, then brings
+/// them back: so switching branches, or updating one, works whatever you're
+/// in the middle of. Resolves to whether there were changes to carry.
+///
+/// If the changes clash with what came in, git marks the clashes in the files
+/// and keeps the stash, so nothing is lost, and the error says so.
+fn carrying_changes(
+    repo: &str,
+    what: &str,
+    steps: impl FnOnce() -> Result<(), String>,
+) -> Result<bool, String> {
+    if git(repo, &["status", "--porcelain"])?.trim().is_empty() {
+        return steps().map(|_| false);
     }
-    .map(|_| ())
+    let name = format!("Graft: your changes, while {what}");
+    git(
+        repo,
+        &["stash", "push", "--include-untracked", "--message", &name],
+    )?;
+    // Bring them back whether or not the steps worked
+    let done = steps();
+    let back = git(repo, &["stash", "pop"]);
+    match (done, back) {
+        (Ok(()), Ok(_)) => Ok(true),
+        (Err(error), Ok(_)) => Err(error),
+        (done, Err(error)) => Err(format!(
+            "{}Some of your changes clash with what came in. Git has marked the clashes in the files, and kept a copy of your changes in the stash \"{name}\".\n\n{error}",
+            done.err().map(|e| format!("{e}\n\n")).unwrap_or_default()
+        )),
+    }
+}
+
+/// Switches to a local branch, or makes a local branch to track a remote one,
+/// bringing any uncommitted changes along
+#[tauri::command]
+async fn switch_branch(repo: String, name: String, remote: bool) -> Result<bool, String> {
+    check_name(&name)?;
+    carrying_changes(&repo, &format!("switching to {name}"), || {
+        if remote {
+            git(&repo, &["switch", "--track", &name])
+        } else {
+            git(&repo, &["switch", &name])
+        }
+        .map(|_| ())
+    })
 }
 
 #[derive(serde::Serialize)]
@@ -498,7 +533,7 @@ async fn compare_branch(
 
 /// Brings a local branch up to date with a remote branch. `how` is
 /// "fast-forward", "merge" or "rebase", after switching to the branch if
-/// `switch`; or "switch" to only switch to it.
+/// `switch`; or "switch" to only switch to it. Uncommitted changes come along.
 #[tauri::command]
 async fn update_branch(
     repo: String,
@@ -506,22 +541,26 @@ async fn update_branch(
     remote_branch: String,
     how: String,
     switch: bool,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     check_branch(&repo, &branch)?;
     check_name(&remote_branch)?;
+    if !["switch", "fast-forward", "merge", "rebase"].contains(&how.as_str()) {
+        return Err(format!("“{how}” isn't a way to update a branch"));
+    }
     let remote = format!("refs/remotes/{remote_branch}");
-    if switch || how == "switch" {
-        git(&repo, &["switch", &branch])?;
-    }
-    match how.as_str() {
-        "switch" => Ok(String::new()),
-        "fast-forward" => git(&repo, &["merge", "--ff-only", &remote]),
-        // There's no terminal to edit the merge message in, so use git's own
-        "merge" => git(&repo, &["merge", "--no-edit", &remote]),
-        "rebase" => git(&repo, &["rebase", &remote]),
-        _ => Err(format!("“{how}” isn't a way to update a branch")),
-    }
-    .map(|_| ())
+    carrying_changes(&repo, &format!("updating {branch}"), || {
+        if switch || how == "switch" {
+            git(&repo, &["switch", &branch])?;
+        }
+        match how.as_str() {
+            "fast-forward" => git(&repo, &["merge", "--ff-only", &remote]),
+            // There's no terminal to edit the merge message in, so use git's own
+            "merge" => git(&repo, &["merge", "--no-edit", &remote]),
+            "rebase" => git(&repo, &["rebase", &remote]),
+            _ => Ok(String::new()),
+        }
+        .map(|_| ())
+    })
 }
 
 /// Fetches from every remote, and forgets remote branches that have been
@@ -543,7 +582,8 @@ async fn pull(repo: String, mode: String) -> Result<String, String> {
         "merge" => &["--no-rebase", "--no-edit"],
         _ => return Err(format!("“{mode}” isn't a way to pull")),
     };
-    let mut args = vec!["pull"];
+    // Put uncommitted changes aside while pulling, and bring them back after
+    let mut args = vec!["pull", "--autostash"];
     args.extend(how);
     git(&repo, &args)
 }
