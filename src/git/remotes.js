@@ -28,3 +28,13 @@ export function pullRequestUrl(remoteUrl, branch) {
   const [, owner, repo] = match;
   return `https://github.com/${owner}/${repo}/pull/new/${branch.split("/").map(encodeURIComponent).join("/")}`;
 }
+
+// Reads which remote branch a local one tracks (branch_upstream in lib.rs),
+// like "origin\x1frefs/heads/main", as { remote, branch, name }; or null when
+// it doesn't track one, or tracks a branch of this repository
+export function parseUpstream(output) {
+  const [remote = "", ref = ""] = output.trim().split("\x1f");
+  if (!remote || remote === "." || !ref.startsWith("refs/heads/")) return null;
+  const branch = ref.slice("refs/heads/".length);
+  return { remote, branch, name: `${remote}/${branch}` };
+}

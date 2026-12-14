@@ -768,6 +768,22 @@ body,
   text-align: left;
 }
 
+.graft-menu__label {
+  flex: 1;
+}
+
+.graft-menu__shortcut,
+.graft-menu__arrow {
+  margin-left: var(--klods-space-4);
+  color: var(--klods-color-muted);
+  font-weight: 400;
+}
+
+/* The item whose submenu is open stays lit while you're in the submenu */
+.graft-menu__item--open.klods-button {
+  background: var(--klods-color-surface-2);
+}
+
 .graft-menu__separator {
   height: 1px;
   margin: var(--klods-space-1) 0;

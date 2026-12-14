@@ -38,6 +38,7 @@ import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView } from "./views/history.js";
+import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
@@ -256,17 +257,25 @@ async function arrow(step, shift = false) {
   }
 }
 
-// ⌘⌫ offers to delete the selected commit's branch, local or remote, and
-// asks which if there's more than one. The branch you're on can't be deleted.
+// ⌘⌫ offers to delete the selected commit's branch, local or remote. With
+// more than one, a menu by the commit asks which. The branch you're on can't
+// be deleted.
 function deleteSelectedBranch() {
   if (state.view !== "history") return;
   const commit = state.commits.find((c) => c.hash === state.selectedCommit);
   const refs = commit?.refs ?? [];
   // Your own branches first, since deleting a remote one is for everyone
-  openDeleteBranch([
+  const branches = [
     ...refs.filter((ref) => ref.type === "branch" && !ref.current),
     ...refs.filter((ref) => ref.type === "remote"),
-  ]);
+  ];
+  if (branches.length === 1) return openDeleteBranch(branches[0]);
+  if (branches.length === 0) return;
+  const row = document.querySelector(".graft-commit--selected .graft-commit__subject")?.getBoundingClientRect();
+  showMenu(
+    { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },
+    branches.map((ref) => ({ label: `Delete ${ref.name}…`, run: () => openDeleteBranch(ref) }))
+  );
 }
 
 listen([

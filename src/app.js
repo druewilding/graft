@@ -16,7 +16,7 @@ import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
-import { defaultRemote, parseRemotes, pullRequestUrl } from "./git/remotes.js";
+import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
 import { parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
@@ -465,18 +465,25 @@ export async function deleteBranch(name, force = false) {
   }
 }
 
-// Deletes a remote branch, such as origin/old-idea, from its remote
-export function deleteRemoteBranch(name) {
-  const slash = name.indexOf("/");
-  const remote = name.slice(0, slash);
-  const branch = name.slice(slash + 1);
+// Deletes a branch from a remote, such as old-idea from origin
+export function deleteRemoteBranch(remote, branch) {
   return act(
     current(),
-    `Deleting ${name}…`,
+    `Deleting ${remote}/${branch}…`,
     "delete_remote_branch",
     { remote, branch },
     () => `Deleted ${branch} from ${remote}`
   );
+}
+
+// The remote branch a local branch tracks, or null
+export async function upstreamOf(name) {
+  const tab = current();
+  try {
+    return parseUpstream(await gitIn(tab)("branch_upstream", { name }));
+  } catch {
+    return null;
+  }
 }
 
 const UPDATED = {

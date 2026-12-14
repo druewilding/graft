@@ -387,6 +387,18 @@ async fn delete_branch(repo: String, name: String, force: bool) -> Result<String
     git(&repo, &args)
 }
 
+/// The remote branch a local branch tracks, as its remote's name and its
+/// full name there ("origin\x1frefs/heads/main"), or nothing
+#[tauri::command]
+async fn branch_upstream(repo: String, name: String) -> Result<String, String> {
+    check_branch(&repo, &name)?;
+    let format = "--format=%(upstream:remotename)%1f%(upstream:remoteref)";
+    git(
+        &repo,
+        &["for-each-ref", format, &format!("refs/heads/{name}")],
+    )
+}
+
 /// Deletes a branch from a remote, for everyone who uses it, and with it the
 /// remote branch here
 #[tauri::command]
@@ -675,7 +687,8 @@ pub fn run_app() {
             compare_branch,
             update_branch,
             delete_branch,
-            delete_remote_branch
+            delete_remote_branch,
+            branch_upstream
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Graft")

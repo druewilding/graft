@@ -3,7 +3,7 @@
 export const isMac = /Mac/.test(navigator.platform);
 
 export function shortcutLabel(key, { shift = false } = {}) {
-  const names = { Enter: isMac ? "↩" : "Enter" };
+  const names = { Enter: isMac ? "↩" : "Enter", Backspace: isMac ? "⌫" : "Backspace" };
   const name = names[key] ?? key.toUpperCase();
   if (isMac) return `${shift ? "⇧" : ""}⌘${name}`;
   return `Ctrl+${shift ? "Shift+" : ""}${name}`;
