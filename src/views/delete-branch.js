@@ -1,8 +1,11 @@
-// Asks before deleting a local branch, and again, with an explanation, if git
-// says the branch isn't fully merged
+// Asks before deleting a branch: a local one, or one on a remote. A local
+// branch that tracks a remote one offers to delete that too. One that git says
+// isn't fully merged is asked about again, with an explanation.
 
 import {
   button,
+  checkbox,
+  form,
   modal,
   modalActions,
   modalBody,
@@ -15,51 +18,80 @@ import {
   p,
 } from "klods-js";
 
-import { deleteBranch } from "../app.js";
+import { deleteBranch, deleteRemoteBranch, upstreamOf } from "../app.js";
 
-export function openDeleteBranch(name) {
+const splitRemote = (name) => {
+  const slash = name.indexOf("/");
+  return { remote: name.slice(0, slash), branch: name.slice(slash + 1) };
+};
+
+// ref: { name, type }, with type "branch" (local) or "remote"
+export async function openDeleteBranch(ref) {
+  if (!ref || document.querySelector(".graft-delete-branch")) return;
+  const remote = ref.type === "remote";
+  const upstream = remote ? null : await upstreamOf(ref.name);
   if (document.querySelector(".graft-delete-branch")) return;
+  let force = false;
 
-  const body = modalBody();
-  const actions = modalActions();
+  const text = remote
+    ? `This deletes ${splitRemote(ref.name).branch} from ${splitRemote(ref.name).remote}, for everyone who uses it. A branch of your own with the same name stays.`
+    : `This deletes ${ref.name} from this computer.`;
+
   const dialog = modal({ class: "graft-delete-branch", onclose: (event) => event.target.remove() }, [
-    modalPanel([modalHeader([modalTitle(`Delete ${name}?`), modalClose()]), body, actions]),
-  ]).render(document.body);
-  const bodyEl = dialog.querySelector(".klods-modal__body");
-  const actionsEl = dialog.querySelector(".klods-modal__actions");
-
-  function show(text, label, force) {
-    bodyEl.replaceChildren(...text.map((line) => p(line).render()));
-    actionsEl.replaceChildren(
-      modalDismiss("Cancel").render(),
-      button(
+    modalPanel(
+      form(
         {
-          variant: "danger",
-          onclick: async (event) => {
-            for (const b of actionsEl.querySelectorAll("button")) b.disabled = true;
-            const result = await deleteBranch(name, force);
-            if (result === "not-merged") return askAgain();
-            event.target.closest("dialog")?.close();
+          onsubmit: async (event) => {
+            event.preventDefault();
+            const box = event.target;
+            const alsoRemote = upstream && box.elements.remote?.checked;
+            for (const control of box.querySelectorAll("button, input")) control.disabled = true;
+            if (remote) {
+              await deleteRemoteBranch(splitRemote(ref.name).remote, splitRemote(ref.name).branch);
+            } else {
+              const result = await deleteBranch(ref.name, force);
+              if (result === "not-merged") return askAgain(box);
+              if (result === "deleted" && alsoRemote) await deleteRemoteBranch(upstream.remote, upstream.branch);
+            }
+            box.closest("dialog")?.close();
           },
         },
-        label
-      ).render()
-    );
-    actionsEl.querySelector(".klods-button--danger").focus();
+        [
+          modalHeader([modalTitle(`Delete ${ref.name}?`), modalClose()]),
+          modalBody([
+            p({ class: "graft-delete-branch__note" }, text),
+            upstream
+              ? checkbox({
+                  label: `Also delete ${upstream.branch} from ${upstream.remote}, for everyone`,
+                  name: "remote",
+                })
+              : null,
+          ]),
+          modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Delete")]),
+        ]
+      )
+    ),
+  ]).render(document.body);
+  const submit = dialog.querySelector("button[type=submit]");
+
+  // The tick box stays as it was, so "Delete anyway" deletes both if asked
+  function askAgain(box) {
+    force = true;
+    for (const control of box.querySelectorAll("button, input")) control.disabled = false;
+    dialog
+      .querySelector(".graft-delete-branch__note")
+      .replaceWith(
+        p(
+          `Git says ${ref.name} isn't fully merged: it has commits that aren't on the branch it tracks, or on the one you're on.`
+        ).render(),
+        p(
+          "After a squash merge that's normal, because the squashed commit is a new one. Otherwise, those commits will only be on this branch."
+        ).render()
+      );
+    submit.textContent = "Delete anyway";
+    submit.focus();
   }
 
-  function askAgain() {
-    show(
-      [
-        `Git says ${name} isn't fully merged: it has commits that aren't on the branch it tracks, or on the one you're on.`,
-        "After a squash merge that's normal, because the squashed commit is a new one. Otherwise, those commits will only be on this branch.",
-      ],
-      "Delete anyway",
-      true
-    );
-  }
-
-  show([`This deletes ${name} from this computer, but not from any remote.`], "Delete", false);
   openModal(dialog);
-  actionsEl.querySelector(".klods-button--danger").focus();
+  submit.focus();
 }

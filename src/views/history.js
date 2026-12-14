@@ -4,6 +4,7 @@ import { badge, code, div, p, raw, span } from "klods-js";
 
 import { headCommit, push, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
+import { shortcutLabel } from "../keys.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
@@ -67,24 +68,55 @@ export function refBadges(refs) {
   });
 }
 
+// What can be done with one branch or tag, as a submenu
+function refItems(ref) {
+  const remove = {
+    label: `Delete ${ref.name}…`,
+    shortcut: shortcutLabel("Backspace"),
+    run: () => openDeleteBranch(ref),
+  };
+  if (ref.type === "branch") {
+    return [
+      { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
+      "-",
+      { label: `Push ${ref.name}`, run: () => push(ref.name) },
+      { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
+      "-",
+      { ...remove, disabled: ref.current },
+      "-",
+      { label: "Copy the branch's name", run: () => navigator.clipboard.writeText(ref.name) },
+    ];
+  }
+  if (ref.type === "remote") {
+    return [
+      { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) },
+      "-",
+      remove,
+      "-",
+      { label: "Copy the branch's name", run: () => navigator.clipboard.writeText(ref.name) },
+    ];
+  }
+  if (ref.type === "tag") {
+    return [{ label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
+  }
+  return null;
+}
+
+// Like Fork: each branch and tag on the commit has a submenu, and then
+// what can be done with the commit itself
 function commitMenu(event, commit) {
   selectCommit(commit.hash);
-  const items = [{ label: "New branch from here…", run: () => openNewBranch(commit.hash) }];
-  for (const ref of commit.refs) {
-    if (ref.type === "branch") {
-      items.push(
-        "-",
-        { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
-        { label: `Push ${ref.name}`, run: () => push(ref.name) },
-        { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
-        { label: `Delete ${ref.name}…`, disabled: ref.current, run: () => openDeleteBranch(ref.name) }
-      );
-    } else if (ref.type === "remote") {
-      items.push("-", { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) });
-    }
-  }
-  items.push("-", { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) });
-  showMenu(event, items);
+  const refs = commit.refs.flatMap((ref) => {
+    const items = refItems(ref);
+    return items ? [{ label: ref.name, items }] : [];
+  });
+  showMenu(event, [
+    ...refs,
+    "-",
+    { label: "New branch from here…", run: () => openNewBranch(commit.hash) },
+    "-",
+    { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) },
+  ]);
 }
 
 function commitRow(commit, row) {

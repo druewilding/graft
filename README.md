@@ -9,7 +9,7 @@ Graft can:
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag
 - show a commit's details and the files it changed
-- make, switch between and delete branches
+- make, switch between and delete branches, here or on a remote
 - stage and unstage files, show what's changed in them, and commit
 - stash the changes to the files you choose, with a name for the stash
 - fetch, pull (fast-forward, rebase or merge) and push, and open a pull request on GitHub
@@ -28,7 +28,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⇧⌘P        | Push the current branch                                  |
 | ⇧⌘L        | Pull into the current branch                             |
 | ⇧⌘F        | Fetch, from every remote or the one you choose           |
-| ⌘⌫         | Delete the selected commit's branch                      |
+| ⌘⌫         | Delete the selected commit's branch, local or remote     |
 | ⌘R         | Refresh                                                  |
 | ⌘O         | Open a repository in this tab                            |
 | ⌘T         | Open a repository in a new tab                           |

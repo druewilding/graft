@@ -1,7 +1,7 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, h2, header, img, p, showToast, span } from "klods-js";
+import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
 import {
@@ -38,6 +38,7 @@ import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView } from "./views/history.js";
+import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
@@ -256,16 +257,25 @@ async function arrow(step, shift = false) {
   }
 }
 
-// ⌘⌫ offers to delete the selected commit's branch. The branch you're on
-// can't be deleted, and if there's more than one, right-clicking chooses.
+// ⌘⌫ offers to delete the selected commit's branch, local or remote. With
+// more than one, a menu by the commit asks which. The branch you're on can't
+// be deleted.
 function deleteSelectedBranch() {
   if (state.view !== "history") return;
   const commit = state.commits.find((c) => c.hash === state.selectedCommit);
-  const branches = commit?.refs.filter((ref) => ref.type === "branch" && !ref.current) ?? [];
-  if (branches.length === 1) openDeleteBranch(branches[0].name);
-  else if (branches.length > 1) {
-    showToast({ variant: "info" }, "This commit has more than one branch. Right-click it to choose which to delete.");
-  }
+  const refs = commit?.refs ?? [];
+  // Your own branches first, since deleting a remote one is for everyone
+  const branches = [
+    ...refs.filter((ref) => ref.type === "branch" && !ref.current),
+    ...refs.filter((ref) => ref.type === "remote"),
+  ];
+  if (branches.length === 1) return openDeleteBranch(branches[0]);
+  if (branches.length === 0) return;
+  const row = document.querySelector(".graft-commit--selected .graft-commit__subject")?.getBoundingClientRect();
+  showMenu(
+    { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },
+    branches.map((ref) => ({ label: `Delete ${ref.name}…`, run: () => openDeleteBranch(ref) }))
+  );
 }
 
 listen([
