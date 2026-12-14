@@ -191,8 +191,9 @@ body,
 
 .graft-changes__side {
   display: grid;
+  /* Without this, the column grows to fit the longest file path */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  overflow: hidden;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
   min-height: 0;
   border-right: 1px solid var(--klods-color-border);
