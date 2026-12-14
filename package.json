@@ -1,0 +1,42 @@
+{
+  "name": "graft",
+  "version": "0.0.0",
+  "description": "A git client that draws your branches, merges and tags, and works with SHA-256 repositories",
+  "homepage": "https://github.com/druewilding/graft#readme",
+  "bugs": {
+    "url": "https://github.com/druewilding/graft/issues"
+  },
+  "license": "MIT",
+  "author": "Drue Wilding",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/druewilding/graft.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tauri build",
+    "dev": "tauri dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint --fix",
+    "lint:check": "eslint",
+    "package:lint": "npx npm-package-json-lint .",
+    "tauri": "tauri",
+    "test": "node --test \"test/*.js\"",
+    "web:build": "vite build",
+    "web:dev": "vite"
+  },
+  "prettier": "eslint-config-plus-prettier/prettier",
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "klods-css": "^2.2.1",
+    "klods-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "eslint-config-plus-prettier": "6.0.1",
+    "vite": "8.4.3"
+  },
+  "private": true
+}

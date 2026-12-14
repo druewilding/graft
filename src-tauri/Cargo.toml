@@ -1,0 +1,29 @@
+[package]
+name = "graft"
+# The app's version is in package.json, which tauri.conf.json reads
+version = "0.0.0"
+description = "A git client that draws your branches, merges and tags, and works with SHA-256 repositories"
+authors = ["Drue Wilding"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+# The _lib suffix keeps the library's name from clashing with the app's on Windows
+name = "graft_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+
+# Smaller, faster release builds: https://tauri.app/concept/size/
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

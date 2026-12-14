@@ -1,0 +1,18 @@
+/* Graft's own styles. Anything that could be useful elsewhere belongs in klods */
+
+.graft-title {
+  margin: 0;
+  font-size: var(--klods-font-size-lg, 1.25rem);
+}
+
+.graft-log {
+  width: 100%;
+}
+
+.graft-refs {
+  gap: var(--klods-space-2);
+}
+
+.graft-date {
+  white-space: nowrap;
+}

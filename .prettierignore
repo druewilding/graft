@@ -1,0 +1,4 @@
+CHANGELOG.md
+dist
+src-tauri/gen
+src-tauri/target
