@@ -3,7 +3,7 @@
 
 import { badge, code, div, p, span } from "klods-js";
 
-import { selectCommit, selectCommitFile, state } from "../app.js";
+import { selectCommit, selectCommitFile, setHistoryFocus, state } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { fileDiff } from "./diff.js";
 
@@ -51,7 +51,10 @@ function fileRow(file, selected) {
     {
       class: ["graft-file", selected && "graft-file--selected"],
       title: file.oldPath ? `${file.oldPath} → ${file.path}` : file.path,
-      onclick: () => selectCommitFile(file),
+      onclick: () => {
+        setHistoryFocus("files");
+        selectCommitFile(file);
+      },
     },
     [
       badge(

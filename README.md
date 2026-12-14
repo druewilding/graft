@@ -25,6 +25,7 @@ On Windows and Linux, use Ctrl for ⌘.
 | ⌘R         | Refresh                                                   |
 | ⌘O         | Open a repository                                         |
 | ↑ ↓        | Move through the commits, or the changed files            |
+| ← →        | In the history, move between the commits and their files  |
 | ⇧↑ ⇧↓      | Select more changed files                                 |
 | ⌘A         | Select every file in the list                             |
 | ↩ or Space | Stage or unstage the selected files                       |

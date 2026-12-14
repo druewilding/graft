@@ -28,6 +28,8 @@ export const state = {
   // History: the selected commit, and its details once they've loaded
   selectedCommit: null,
   details: null, // { hash, info, files, selectedFile, diff }
+  // Which side of the history the arrow keys move through: "commits" or "files"
+  historyFocus: "commits",
   // Changes
   files: { staged: false, selection: selection.EMPTY },
   diff: null,
@@ -202,6 +204,20 @@ export async function selectCommitFile(file) {
   );
   if (state.details === details && details.selectedFile === file) details.diff = diff;
   redraw();
+}
+
+export function setHistoryFocus(focus) {
+  if (focus === "files" && !state.details?.files?.length) return;
+  state.historyFocus = focus;
+  redraw();
+}
+
+export function moveCommitFile(step) {
+  const files = state.details?.files;
+  if (!files?.length) return;
+  const index = files.indexOf(state.details.selectedFile);
+  const next = index === -1 ? 0 : Math.min(files.length - 1, Math.max(0, index + step));
+  if (next !== index) return selectCommitFile(files[next]);
 }
 
 export function moveSelection(step) {
