@@ -24,6 +24,10 @@ Pictures are fetched as bytes (`file_bytes`) from a commit, the index or the wor
 
 The whole window is redrawn on every change, keeping scroll positions (`data-scroll`) and focus. Graft reloads when its window comes back into focus.
 
+## The icon
+
+`assets/icon.svg` is the source. After changing it, run `npx tauri icon assets/icon.svg`, then delete the `android` and `ios` folders and `64x64.png` it makes in `src-tauri/icons`, since Graft is only a desktop app.
+
 ## klods
 
 Use klods components for the UI. Anything that could be useful outside Graft (split panes, tree lists, keyboard shortcuts…) belongs in klods, but changes there are made separately, in the klods repo, when the user decides: don't change klods from here. Graft's own CSS classes start with `graft-`.
