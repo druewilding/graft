@@ -47,7 +47,21 @@ export function openNewBranch(at = null) {
           modalBody([
             p(["From ", code(commit?.shortHash ?? start), commit ? ` ${commit.subject}` : ""]),
             field({ label: "Name" }, (id) =>
-              input({ id, name: "name", autofocus: true, autocomplete: "off", spellcheck: "false", required: true })
+              input({
+                id,
+                name: "name",
+                autofocus: true,
+                autocomplete: "off",
+                spellcheck: "false",
+                required: true,
+                // Branch names can't have spaces, so type them as hyphens
+                oninput: (event) => {
+                  const box = event.target;
+                  const caret = box.selectionStart;
+                  box.value = box.value.replace(/\s/g, "-");
+                  box.setSelectionRange(caret, caret);
+                },
+              })
             ),
             checkbox({ label: "Switch to it", name: "switch", checked: true }),
           ]),

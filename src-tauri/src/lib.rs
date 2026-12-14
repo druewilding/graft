@@ -358,6 +358,20 @@ async fn create_branch(
     .map(|_| ())
 }
 
+/// Deletes a local branch. Without `force`, git refuses if the branch has
+/// commits that aren't merged into its upstream (or HEAD); with it, git deletes
+/// it anyway. Returns git's message, which says which commit it was on.
+#[tauri::command]
+async fn delete_branch(repo: String, name: String, force: bool) -> Result<String, String> {
+    check_branch(&repo, &name)?;
+    let mut args = vec!["branch", "--delete"];
+    if force {
+        args.push("--force");
+    }
+    args.push(&name);
+    git(&repo, &args)
+}
+
 /// Switches to a local branch, or makes a local branch to track a remote one
 #[tauri::command]
 async fn switch_branch(repo: String, name: String, remote: bool) -> Result<(), String> {
@@ -559,7 +573,8 @@ pub fn run_app() {
             fetch,
             pull,
             compare_branch,
-            update_branch
+            update_branch,
+            delete_branch
         ])
         .run(tauri::generate_context!())
         .expect("error while running Graft");

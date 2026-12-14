@@ -4,6 +4,7 @@ import { badge, code, div, p, raw, span } from "klods-js";
 
 import { headCommit, push, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
+import { openDeleteBranch } from "./delete-branch.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
 import { openNewBranch } from "./new-branch.js";
@@ -49,7 +50,8 @@ function commitMenu(event, commit) {
         "-",
         { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
         { label: `Push ${ref.name}`, run: () => push(ref.name) },
-        { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) }
+        { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
+        { label: `Delete ${ref.name}…`, disabled: ref.current, run: () => openDeleteBranch(ref.name) }
       );
     } else if (ref.type === "remote") {
       items.push("-", { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) });
