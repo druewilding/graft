@@ -1,0 +1,144 @@
+// The menu bar. On a Mac it's the menus at the top of the screen; on Windows
+// and Linux, the window's menu bar. It's rebuilt when the tabs change, so the
+// Window menu always lists them.
+//
+// The keyboard shortcuts are handled in the page (src/main.js), which sees
+// them first; the menu shows them so they can be found, and catches them when
+// the page doesn't, such as ⌘W while typing a commit message.
+
+import { Menu, Submenu } from "@tauri-apps/api/menu";
+
+import {
+  chooseRepo,
+  closeTab,
+  currentBranch,
+  fetchAll,
+  moveTab,
+  openInNewTab,
+  pull,
+  push,
+  refresh,
+  setView,
+  state,
+  switchTab,
+  tabList,
+} from "./app.js";
+import { isMac } from "./keys.js";
+import { openNewBranch } from "./views/new-branch.js";
+
+const separator = { item: "Separator" };
+
+async function build() {
+  const tabs = tabList();
+  const repo = Boolean(state.repo);
+  const branch = Boolean(currentBranch());
+
+  const app = await Submenu.new({
+    text: "Graft",
+    items: [
+      { item: { About: null } },
+      separator,
+      { item: "Services" },
+      separator,
+      { item: "Hide" },
+      { item: "HideOthers" },
+      { item: "ShowAll" },
+      separator,
+      { item: "Quit" },
+    ],
+  });
+
+  const file = await Submenu.new({
+    text: "File",
+    items: [
+      { text: "New tab…", accelerator: "CmdOrCtrl+T", action: () => openInNewTab() },
+      { text: "Open in this tab…", accelerator: "CmdOrCtrl+O", action: () => chooseRepo() },
+      separator,
+      { text: "Close tab", accelerator: "CmdOrCtrl+W", action: () => closeTab() },
+      // The Graft menu has Quit on a Mac; elsewhere it goes here
+      ...(isMac ? [] : [separator, { item: "Quit" }]),
+    ],
+  });
+
+  // Without these, copy and paste stop working in text boxes
+  const edit = await Submenu.new({
+    text: "Edit",
+    items: [
+      { item: "Undo" },
+      { item: "Redo" },
+      separator,
+      { item: "Cut" },
+      { item: "Copy" },
+      { item: "Paste" },
+      { item: "SelectAll" },
+    ],
+  });
+
+  const view = await Submenu.new({
+    text: "View",
+    items: [
+      { text: "History", accelerator: "CmdOrCtrl+1", enabled: repo, action: () => setView("history") },
+      { text: "Changes", accelerator: "CmdOrCtrl+2", enabled: repo, action: () => setView("changes") },
+      separator,
+      { text: "Refresh", accelerator: "CmdOrCtrl+R", enabled: repo, action: () => refresh() },
+      separator,
+      { item: "Fullscreen" },
+    ],
+  });
+
+  const repository = await Submenu.new({
+    text: "Repository",
+    items: [
+      { text: "New branch…", accelerator: "CmdOrCtrl+Shift+B", enabled: repo, action: () => openNewBranch() },
+      separator,
+      { text: "Fetch", accelerator: "CmdOrCtrl+Shift+F", enabled: repo, action: () => fetchAll() },
+      { text: "Pull", accelerator: "CmdOrCtrl+Shift+L", enabled: branch, action: () => pull() },
+      { text: "Push", accelerator: "CmdOrCtrl+Shift+P", enabled: branch, action: () => push(currentBranch()) },
+      {
+        text: "Push and create a pull request",
+        enabled: branch,
+        action: () => push(currentBranch(), { pullRequest: true }),
+      },
+    ],
+  });
+
+  const windowMenu = await Submenu.new({
+    text: "Window",
+    items: [
+      { item: "Minimize" },
+      { item: "Zoom" },
+      separator,
+      { text: "Next tab", accelerator: "Ctrl+Tab", enabled: tabs.length > 1, action: () => moveTab(1) },
+      { text: "Previous tab", accelerator: "Ctrl+Shift+Tab", enabled: tabs.length > 1, action: () => moveTab(-1) },
+      separator,
+      ...tabs.map((tab, i) => ({ text: tab.name, checked: tab.active, action: () => switchTab(i) })),
+      ...(isMac ? [separator, { item: "BringAllToFront" }] : []),
+    ],
+  });
+
+  const menu = await Menu.new({ items: [...(isMac ? [app] : []), file, edit, view, repository, windowMenu] });
+  const previous = await menu.setAsAppMenu();
+  // On a Mac, this is also where it lists the app's windows
+  if (isMac) await windowMenu.setAsWindowsMenuForNSApp();
+  await previous?.close();
+}
+
+// What the menu shows that can change. It's only rebuilt when this does.
+function summary() {
+  return JSON.stringify([
+    tabList().map((tab) => [tab.name, tab.active]),
+    Boolean(state.repo),
+    Boolean(currentBranch()),
+  ]);
+}
+
+let shown = null;
+let building = Promise.resolve();
+
+export function updateMenu() {
+  const now = summary();
+  if (now === shown) return;
+  shown = now;
+  // One at a time, so a quick run of changes can't build menus out of order
+  building = building.then(build).catch((error) => console.error("Couldn't build the menu", error));
+}

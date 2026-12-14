@@ -33,6 +33,7 @@ import {
 } from "./app.js";
 import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
+import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { historyView } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
@@ -227,6 +228,7 @@ function render() {
     state.repo ? appHeader() : null,
     div({ class: "graft-main" }, mainView()),
   ]).render(app);
+  updateMenu();
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   if (focused) document.getElementById(focused)?.focus();

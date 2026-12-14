@@ -14,7 +14,7 @@ It's early days, but Graft can already:
 
 ## Shortcuts
 
-On Windows and Linux, use Ctrl for ⌘.
+On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, and the Window menu lists your tabs.
 
 | Shortcut   | What it does                                             |
 | ---------- | -------------------------------------------------------- |
