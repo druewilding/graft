@@ -239,6 +239,11 @@ body,
   white-space: nowrap;
 }
 
+.graft-branch__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .graft-header__views .klods-button {
   padding-block: var(--klods-space-1);
 }
@@ -415,13 +420,49 @@ body,
   white-space: nowrap;
 }
 
-.graft-commit__subject > span:last-child {
+/* The badges shrink before the message does, which always keeps some room */
+.graft-commit__refs {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--klods-space-2);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.graft-commit__message {
+  flex: 1 0 8rem;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .graft-ref {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 3rem;
+  max-width: 20rem;
+}
+
+.graft-ref--short {
+  flex-shrink: 0;
+}
+
+.graft-ref__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graft-details__refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-1);
+  min-width: 0;
+}
+
+.graft-details__refs .klods-badge {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .graft-ref--current::before {

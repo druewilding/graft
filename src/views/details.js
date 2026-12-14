@@ -19,11 +19,27 @@ function person(name, email, date) {
   return span([span({ class: "graft-details__name", title: email }, name), ` · ${dateFormat.format(date)}`]);
 }
 
+function refList(refs, variant) {
+  return span(
+    { class: "graft-details__refs" },
+    refs.map((ref) => badge({ variant: ref.type === "remote" ? "info" : variant }, ref.name))
+  );
+}
+
 function meta({ info }) {
   const rows = [["Author", person(info.author, info.email, info.authorDate)]];
   if (info.committer !== info.author || info.commitTime !== info.authorTime) {
     rows.push(["Committer", person(info.committer, info.committerEmail, info.commitDate)]);
   }
+  // Every branch and tag in full, which the history may have cut short or
+  // folded together
+  const refs = state.commits.find((c) => c.hash === info.hash)?.refs ?? [];
+  const branches = refs.filter((ref) => ref.type === "branch" || ref.type === "remote");
+  const tags = refs.filter((ref) => ref.type === "tag");
+  if (branches.length > 0) {
+    rows.push([branches.length === 1 ? "Branch" : "Branches", refList(branches, "accent")]);
+  }
+  if (tags.length > 0) rows.push([tags.length === 1 ? "Tag" : "Tags", refList(tags, "warning")]);
   rows.push(["Commit", code({ class: "graft-details__hash" }, info.hash)]);
   if (info.parents.length > 0) {
     rows.push([
