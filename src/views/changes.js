@@ -3,10 +3,23 @@
 
 import { badge, button, div, h2, p, span, textarea } from "klods-js";
 
-import { canCommit, clickFile, commit, isSelected, setMessage, stage, state, toggleFiles, unstage } from "../app.js";
+import {
+  canCommit,
+  clickFile,
+  commit,
+  filesFor,
+  isSelected,
+  setMessage,
+  stage,
+  state,
+  toggleFiles,
+  unstage,
+} from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { shortcutLabel } from "../keys.js";
 import { fileDiff } from "./diff.js";
+import { showMenu } from "./menu.js";
+import { openStash } from "./stash.js";
 
 const statusVariants = {
   M: "info",
@@ -18,6 +31,22 @@ const statusVariants = {
   C: "accent",
   U: "warning",
 };
+
+// Right-clicking a file acts on it, or on the whole selection if it's in it
+async function fileMenu(event, file, staged) {
+  event.preventDefault();
+  const files = await filesFor(file.path, staged);
+  const count = files.length === 1 ? "" : ` ${files.length} files`;
+  showMenu(event, [
+    {
+      label: `${staged ? "Unstage" : "Stage"}${count}`,
+      disabled: state.busy,
+      run: () => toggleFiles(file.path, staged),
+    },
+    "-",
+    { label: `Stash${count}…`, disabled: state.busy, run: () => openStash(files) },
+  ]);
+}
 
 function fileRow(file, staged) {
   const selected = isSelected(file.path, staged);
@@ -31,6 +60,7 @@ function fileRow(file, staged) {
       title: file.origPath ? `${file.origPath} → ${file.path}` : file.path,
       onclick: (event) => clickFile(file, staged, event),
       ondblclick: toggle,
+      oncontextmenu: (event) => fileMenu(event, file, staged),
     },
     [
       badge(

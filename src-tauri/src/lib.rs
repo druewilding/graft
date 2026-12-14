@@ -326,6 +326,19 @@ async fn stage(repo: String, paths: Vec<String>) -> Result<(), String> {
     git(&repo, &args).map(|_| ())
 }
 
+/// Stashes the changes to some files, staged or not and new ones too, with a
+/// message, or git's own when it's empty
+#[tauri::command]
+async fn stash_files(repo: String, paths: Vec<String>, message: String) -> Result<(), String> {
+    let mut args = vec!["stash", "push", "--include-untracked"];
+    if !message.is_empty() {
+        args.extend(["--message", &message]);
+    }
+    args.push("--");
+    args.extend(paths.iter().map(String::as_str));
+    git(&repo, &args).map(|_| ())
+}
+
 /// `reset` rather than `restore --staged`, which can't unstage before the
 /// first commit
 #[tauri::command]
@@ -647,6 +660,7 @@ pub fn run_app() {
             file_bytes,
             stage,
             unstage,
+            stash_files,
             commit,
             create_branch,
             switch_branch,
