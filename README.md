@@ -11,6 +11,7 @@ Graft can:
 - show a commit's details and the files it changed
 - make, switch between and delete branches, here or on a remote
 - stage and unstage files, show what's changed in them, and commit
+- stash the changes to the files you choose, with a name for the stash
 - fetch, pull (fast-forward, rebase or merge) and push, and open a pull request on GitHub
 - compare pictures side by side, with a swipe, or as an onion skin
 
@@ -26,7 +27,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⌘↩         | Commit                                                   |
 | ⇧⌘P        | Push the current branch                                  |
 | ⇧⌘L        | Pull into the current branch                             |
-| ⇧⌘F        | Fetch from every remote                                  |
+| ⇧⌘F        | Fetch, from every remote or the one you choose           |
 | ⌘⌫         | Delete the selected commit's branch, local or remote     |
 | ⌘R         | Refresh                                                  |
 | ⌘O         | Open a repository in this tab                            |
