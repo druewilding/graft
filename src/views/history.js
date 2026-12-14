@@ -2,7 +2,7 @@
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
-import { headCommit, push, selectCommit, state, switchBranch } from "../app.js";
+import { headCommit, push, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
@@ -67,7 +67,10 @@ function commitRow(commit, row) {
       role: "row",
       "aria-selected": String(selected),
       "data-hash": commit.hash,
-      onclick: () => selectCommit(commit.hash),
+      onclick: () => {
+        setHistoryFocus("commits");
+        selectCommit(commit.hash);
+      },
       oncontextmenu: (event) => commitMenu(event, commit),
     },
     [
@@ -98,5 +101,5 @@ export function historyView() {
     state.commits.map((commit, i) => commitRow(commit, state.graph.rows[i]))
   );
   if (!state.selectedCommit) return list;
-  return div({ class: "graft-history-split" }, [list, commitDetails()]);
+  return div({ class: ["graft-history-split", `graft-history-split--${state.historyFocus}`] }, [list, commitDetails()]);
 }

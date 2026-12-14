@@ -88,6 +88,12 @@ body,
   background: color-mix(in srgb, var(--klods-color-accent) 22%, transparent);
 }
 
+/* The selection in the side the arrow keys aren't moving through is dimmed */
+.graft-history-split--files .graft-commit--selected,
+.graft-history-split--commits .graft-details .graft-file--selected {
+  background: color-mix(in srgb, var(--klods-color-accent) 10%, transparent);
+}
+
 .graft-commit__graph {
   height: 28px;
 }

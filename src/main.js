@@ -8,6 +8,7 @@ import {
   chooseRepo,
   commit,
   currentBranch,
+  moveCommitFile,
   moveFileCursor,
   moveSelection,
   onChange,
@@ -15,6 +16,7 @@ import {
   push,
   refresh,
   selectAllFiles,
+  setHistoryFocus,
   setView,
   state,
   toggleFiles,
@@ -111,8 +113,13 @@ function render() {
 async function arrow(step, shift = false) {
   if (state.view === "history") {
     if (shift) return;
-    moveSelection(step);
-    document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+    if (state.historyFocus === "files" && state.selectedCommit) {
+      await moveCommitFile(step);
+      document.querySelector(".graft-details .graft-file--selected")?.scrollIntoView({ block: "nearest" });
+    } else {
+      moveSelection(step);
+      document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+    }
   } else {
     await moveFileCursor(step, { shift });
     document.querySelector(".graft-file--current")?.scrollIntoView({ block: "nearest" });
@@ -134,6 +141,8 @@ listen([
     },
   },
   { key: "ArrowDown", mod: false, run: () => arrow(1) },
+  { key: "ArrowRight", mod: false, run: () => state.view === "history" && setHistoryFocus("files") },
+  { key: "ArrowLeft", mod: false, run: () => state.view === "history" && setHistoryFocus("commits") },
   { key: "ArrowUp", mod: false, run: () => arrow(-1) },
   { key: "ArrowDown", mod: false, shift: true, run: () => arrow(1, true) },
   { key: "ArrowUp", mod: false, shift: true, run: () => arrow(-1, true) },
