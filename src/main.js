@@ -1,8 +1,9 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, header, p, span } from "klods-js";
+import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
 
+import iconUrl from "../assets/icon.svg";
 import {
   canCommit,
   chooseRepo,
@@ -16,8 +17,10 @@ import {
   moveTab,
   onChange,
   openInNewTab,
+  openRecent,
   pull,
   push,
+  recentRepos,
   refresh,
   restoreTabs,
   selectAllFiles,
@@ -107,14 +110,6 @@ function actions() {
         ],
       }),
     ]),
-    toolbarGroup([
-      toolbarButton({
-        icon: folderIcon,
-        label: "Open",
-        title: `Open a repository (${shortcutLabel("O")})`,
-        onclick: chooseRepo,
-      }),
-    ]),
   ]);
 }
 
@@ -124,20 +119,16 @@ function appHeader() {
   return header({ class: "graft-header" }, [
     div({ class: "graft-header__repo" }, [
       div({ class: "graft-header__name" }, [
-        h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
-        repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
+        h1({ class: "graft-title" }, repo.root.split(/[\\/]/).at(-1)),
+        badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()),
       ]),
       state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : branchInfo(),
     ]),
-    repo
-      ? buttonGroup({ class: "graft-header__views" }, [
-          viewButton("history", "History", "1"),
-          viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
-        ])
-      : null,
-    repo
-      ? actions()
-      : toolbar([toolbarButton({ icon: folderIcon, label: "Open", title: shortcutLabel("O"), onclick: chooseRepo })]),
+    buttonGroup({ class: "graft-header__views" }, [
+      viewButton("history", "History", "1"),
+      viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
+    ]),
+    actions(),
   ]);
 }
 
@@ -187,8 +178,38 @@ function tabBar() {
   ]);
 }
 
+// An empty tab: what Graft is, a way to open a repository, and the ones
+// opened recently
+function welcome() {
+  const open = new Set(tabList().map((tab) => tab.path));
+  const recent = recentRepos().filter((path) => !open.has(path));
+  return div({ class: "graft-welcome graft-scroll" }, [
+    div({ class: "graft-welcome__inner" }, [
+      img({ class: "graft-welcome__icon", src: iconUrl, alt: "" }),
+      h1({ class: "graft-welcome__title" }, "Graft"),
+      p({ class: "graft-welcome__lead" }, "Open a repository to see its branches, merges and tags."),
+      button({ variant: "primary", class: "graft-welcome__open", onclick: chooseRepo, title: shortcutLabel("O") }, [
+        folderIcon(),
+        "Open a repository…",
+      ]),
+      recent.length > 0
+        ? div({ class: "graft-welcome__recent" }, [
+            h2({ class: "graft-welcome__heading" }, "Recent"),
+            ...recent.map((path) => {
+              const parts = path.split(/[\\/]/);
+              return button({ variant: "ghost", class: "graft-recent", title: path, onclick: () => openRecent(path) }, [
+                span({ class: "graft-recent__name" }, parts.at(-1)),
+                span({ class: "graft-recent__path" }, parts.slice(0, -1).join("/")),
+              ]);
+            }),
+          ])
+        : null,
+    ]),
+  ]);
+}
+
 function mainView() {
-  if (!state.repo) return p({ class: "graft-empty" }, "Open a repository to see its history.");
+  if (!state.repo) return welcome();
   return state.view === "changes" ? changesView() : historyView();
 }
 
@@ -201,7 +222,11 @@ function render() {
   );
   const focused = document.activeElement?.id;
   app.replaceChildren();
-  div({ class: "graft-app" }, [tabBar(), appHeader(), div({ class: "graft-main" }, mainView())]).render(app);
+  div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [
+    tabBar(),
+    state.repo ? appHeader() : null,
+    div({ class: "graft-main" }, mainView()),
+  ]).render(app);
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   if (focused) document.getElementById(focused)?.focus();

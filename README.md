@@ -4,7 +4,7 @@ A git client that draws your branches, merges and tags, for macOS, Windows and L
 
 It's early days, but Graft can already:
 
-- open several repositories at once, in tabs, and open them again next time
+- open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag
 - show a commit's details and the files it changed
 - make, switch between and delete branches

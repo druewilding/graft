@@ -24,6 +24,8 @@ import { openUpdateBranch } from "./views/update-branch.js";
 
 const TABS = "graft.tabs";
 const LAST_REPO = "graft.lastRepo";
+const RECENT = "graft.recent";
+const MAX_RECENT = 10;
 const IMAGE_MODE = "graft.imageMode";
 
 function newTab() {
@@ -178,11 +180,37 @@ async function openRepo(path, tab) {
     }
     Object.assign(tab, newTab(), { repo });
     localStorage.setItem(LAST_REPO, repo.root);
+    remember(repo.root);
     saveTabs();
     await refresh(tab);
   } catch (error) {
     fail(error);
+    // It's no use offering it again if it's gone
+    forget(path);
   }
+}
+
+// The repositories opened most recently, newest first, for the welcome page
+
+export function recentRepos() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(root) {
+  localStorage.setItem(RECENT, JSON.stringify([root, ...recentRepos().filter((r) => r !== root)].slice(0, MAX_RECENT)));
+}
+
+function forget(root) {
+  localStorage.setItem(RECENT, JSON.stringify(recentRepos().filter((r) => r !== root)));
+  redraw();
+}
+
+export function openRecent(path) {
+  return openRepo(path, current());
 }
 
 // Opens the tabs that were open last time
