@@ -674,6 +674,29 @@ export function unstage(paths) {
   return act(current(), "Unstaging…", "unstage", { paths });
 }
 
+// The files a right-click on one acts on: every selected file, if it's one
+// of them, or else just that one, which then becomes the selection
+export async function filesFor(path, staged) {
+  const tab = current();
+  if (!isSelected(path, staged)) await selectFiles(tab, staged, selection.single(path));
+  return filesIn(tab, staged).filter((file) => tab.files.selection.paths.includes(file.path));
+}
+
+// Stashes some files' changes, staged and unstaged. git stash can't take
+// part of a staged rename, so a renamed file is unstaged first, becoming a
+// deleted file and a new one, and both go in the stash. Staged again after
+// the stash is popped, they're a rename again.
+export async function stashFiles(files, message) {
+  const tab = current();
+  const renamed = files.filter((file) => file.origPath).flatMap((file) => [file.path, file.origPath]);
+  if (renamed.length > 0 && !(await act(tab, "Stashing…", "unstage", { paths: renamed }))) return null;
+  const paths = [...new Set([...files.map((file) => file.path), ...renamed])];
+  const what = files.length === 1 ? files[0].path : `${files.length} files`;
+  const done = await act(tab, "Stashing…", "stash_files", { paths, message }, () => `Stashed ${what}`);
+  if (done) await selectFiles(tab, tab.files.staged, selection.EMPTY);
+  return done;
+}
+
 export function setMessage(message) {
   current().message = message;
 }
