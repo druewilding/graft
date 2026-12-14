@@ -26,7 +26,7 @@ The whole window is redrawn on every change, keeping scroll positions (`data-scr
 
 ## The icon
 
-`assets/icon.svg` is the source. After changing it, run `npx tauri icon assets/icon.svg`, then delete the `android` and `ios` folders and `64x64.png` it makes in `src-tauri/icons`, since Graft is only a desktop app.
+`assets/icon.svg` is the source. After changing it, run `npx tauri icon assets/icon.svg`, then delete the `android` and `ios` folders and `64x64.png` it makes in `src-tauri/icons`, since Graft is only a desktop app. Cargo doesn't notice new icons, so run `cargo clean -p graft` in `src-tauri` before `npm run dev`, or the development app keeps the old one (and `killall Dock` if macOS still shows it).
 
 ## klods
 
