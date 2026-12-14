@@ -341,3 +341,197 @@ body,
   color: var(--klods-color-muted);
   font-style: italic;
 }
+
+/* Busy */
+
+.graft-busy {
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  white-space: nowrap;
+}
+
+/* History with a commit selected: the list above, its details below */
+
+.graft-history-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(8rem, 1fr) minmax(12rem, 1fr);
+}
+
+.graft-details {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
+  border-top: 1px solid var(--klods-color-border);
+}
+
+.graft-details__side {
+  padding-block: var(--klods-space-3);
+  border-right: 1px solid var(--klods-color-border);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-details__subject {
+  margin: 0 var(--klods-space-3) var(--klods-space-2);
+  font-weight: 600;
+  font-size: var(--klods-font-size-base);
+}
+
+.graft-details__body {
+  margin: 0 var(--klods-space-3) var(--klods-space-3);
+  white-space: pre-wrap;
+}
+
+.graft-details__meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--klods-space-1) var(--klods-space-3);
+  margin: 0 var(--klods-space-3) var(--klods-space-3);
+}
+
+.graft-details__label {
+  color: var(--klods-color-muted);
+}
+
+.graft-details__hash {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.graft-details__parents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-2);
+}
+
+.graft-details__parent {
+  cursor: pointer;
+}
+
+.graft-details__parent:hover {
+  text-decoration: underline;
+}
+
+.graft-details__note {
+  margin: 0 var(--klods-space-3) var(--klods-space-2);
+  color: var(--klods-color-muted);
+}
+
+.graft-details__files {
+  border-top: 1px solid var(--klods-color-border);
+}
+
+/* Right-click menu */
+
+.graft-menu {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: var(--klods-space-1);
+  background: var(--klods-color-bg);
+  border: 1px solid var(--klods-color-border);
+  border-radius: var(--klods-radius-md);
+  box-shadow: var(--klods-shadow-lg);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-menu__item.klods-button {
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: var(--klods-radius-sm);
+  padding-block: var(--klods-space-1);
+  text-align: left;
+}
+
+.graft-menu__separator {
+  height: 1px;
+  margin: var(--klods-space-1) 0;
+  background: var(--klods-color-border);
+}
+
+.graft-menu__separator:first-child,
+.graft-menu__separator + .graft-menu__separator {
+  display: none;
+}
+
+/* Pictures */
+
+.graft-image-diff {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--klods-space-4);
+  padding: var(--klods-space-4);
+}
+
+.graft-checkerboard {
+  --graft-check: color-mix(in srgb, var(--klods-color-fg) 8%, transparent);
+  background: repeating-conic-gradient(var(--graft-check) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+}
+
+.graft-side-by-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--klods-space-4);
+  width: 100%;
+}
+
+.graft-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--klods-space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.graft-picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.graft-picture figcaption {
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-stack {
+  position: relative;
+  display: grid;
+  max-width: 100%;
+}
+
+.graft-stack img {
+  grid-area: 1 / 1;
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.graft-stack__after--swipe {
+  clip-path: inset(0 0 0 var(--graft-swipe));
+}
+
+.graft-stack__after--onion-skin {
+  opacity: var(--graft-onion);
+}
+
+.graft-stack__divider {
+  position: absolute;
+  inset-block: 0;
+  left: var(--graft-swipe);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--klods-color-accent);
+  pointer-events: none;
+}
+
+.graft-slider {
+  width: min(24rem, 100%);
+  accent-color: var(--klods-color-accent);
+}

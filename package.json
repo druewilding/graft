@@ -30,6 +30,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "klods-css": "^2.2.1",
     "klods-js": "^4.2.0"
   },

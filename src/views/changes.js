@@ -6,6 +6,7 @@ import { badge, button, div, h2, p, span, textarea } from "klods-js";
 import { canCommit, commit, selectFile, setMessage, stage, state, unstage } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { shortcutLabel } from "../keys.js";
+import { fileDiff } from "./diff.js";
 
 const statusVariants = {
   M: "info",
@@ -106,25 +107,6 @@ function commitBox() {
   ]);
 }
 
-function diffView() {
-  const { diff } = state;
-  if (!diff) return p({ class: "graft-empty" }, "Choose a file to see what's changed.");
-  if (diff.error) return p({ class: "graft-empty" }, diff.error);
-  if (diff.binary) return p({ class: "graft-empty" }, "This is a binary file, so there's no text to compare.");
-  if (diff.lines.length === 0)
-    return p({ class: "graft-empty" }, "No changes to the text (perhaps only its permissions changed).");
-  return div(
-    { class: "graft-diff graft-scroll", "data-scroll": "diff" },
-    diff.lines.map((line) =>
-      div({ class: `graft-diff__line graft-diff__line--${line.type}` }, [
-        span({ class: "graft-diff__number" }, line.oldLine ?? ""),
-        span({ class: "graft-diff__number" }, line.newLine ?? ""),
-        span({ class: "graft-diff__text" }, line.text),
-      ])
-    )
-  );
-}
-
 export function changesView() {
   const { status } = state;
   if (!status) return null;
@@ -136,7 +118,7 @@ export function changesView() {
     ]),
     div({ class: "graft-changes__diff" }, [
       state.diff ? div({ class: "graft-changes__path" }, state.diff.path) : null,
-      diffView(),
+      fileDiff(state.diff, { scrollKey: "diff", empty: "Choose a file to see what's changed." }),
     ]),
   ]);
 }

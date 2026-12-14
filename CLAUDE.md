@@ -13,11 +13,14 @@ A git client, built with Tauri: the window is HTML, CSS and JS (with klods, bund
 ## Where things are
 
 - `src-tauri/src/lib.rs`: the git commands
-- `src/git/`: reads what they print (log, status, diff)
+- `src-tauri/src/shell_path.rs`: takes the PATH from the login shell at start-up, since an app opened from the Dock gets a bare one, and hooks and credential helpers need the rest
+- `src/git/`: reads what they print (log, status, diff, commit details, remotes), plus which files are pictures
 - `src/graph/`: lays out the branch graph (`layout.js`, which never moves a lane sideways) and draws each row as SVG (`draw.js`)
 - `src/app.js`: the state and the actions that change it; each action runs git, then reloads the log and status
-- `src/views/`: history, changes and the new branch dialog
+- `src/views/`: history (with the selected commit's `details.js` below it), changes, the new branch dialog, the shared `diff.js` (text, or pictures side by side, swiped or as an onion skin) and the right-click `menu.js`
 - `src/keys.js`: shortcuts, with ⌘ on a Mac and Ctrl elsewhere
+
+Pictures are fetched as bytes (`file_bytes`) from a commit, the index or the working tree, and shown from blob URLs, which each view lets go of when it moves on. Pull requests open GitHub's `/pull/new/<branch>` page in the browser, so `gh` isn't needed. Git runs with `GIT_TERMINAL_PROMPT=0`, since there's no terminal to answer a password prompt in.
 
 The whole window is redrawn on every change, keeping scroll positions (`data-scroll`) and focus. Graft reloads when its window comes back into focus.
 
