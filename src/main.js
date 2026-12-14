@@ -1,7 +1,7 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
+import { badge, button, buttonGroup, div, h1, h2, header, img, p, showToast, span } from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
 import {
@@ -36,6 +36,7 @@ import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } 
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
+import { openDeleteBranch } from "./views/delete-branch.js";
 import { historyView } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
@@ -252,6 +253,18 @@ async function arrow(step, shift = false) {
   }
 }
 
+// ⌘⌫ offers to delete the selected commit's branch. The branch you're on
+// can't be deleted, and if there's more than one, right-clicking chooses.
+function deleteSelectedBranch() {
+  if (state.view !== "history") return;
+  const commit = state.commits.find((c) => c.hash === state.selectedCommit);
+  const branches = commit?.refs.filter((ref) => ref.type === "branch" && !ref.current) ?? [];
+  if (branches.length === 1) openDeleteBranch(branches[0].name);
+  else if (branches.length > 1) {
+    showToast({ variant: "info" }, "This commit has more than one branch. Right-click it to choose which to delete.");
+  }
+}
+
 listen([
   { key: "o", run: chooseRepo },
   { key: "t", run: openInNewTab },
@@ -267,6 +280,7 @@ listen([
   { key: "p", shift: true, run: () => push(currentBranch()) },
   { key: "f", shift: true, run: fetchAll },
   { key: "l", shift: true, run: () => pull() },
+  { key: "Backspace", run: deleteSelectedBranch },
   {
     key: "Enter",
     inText: true,
