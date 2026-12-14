@@ -1,103 +1,131 @@
 import "klods-css";
 import "./style.css";
 
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { badge, button, buttonGroup, div, h1, header, p, span } from "klods-js";
+
 import {
-  alert,
-  badge,
-  button,
-  cluster,
-  code,
-  content,
-  h1,
-  header,
-  p,
-  page,
-  spread,
-  table,
-  tbody,
-  td,
-  th,
-  thead,
-  tr,
-} from "klods-js";
+  canCommit,
+  chooseRepo,
+  commit,
+  moveSelection,
+  onChange,
+  openLastRepo,
+  refresh,
+  setView,
+  state,
+} from "./app.js";
+import { listen, shortcutLabel } from "./keys.js";
+import { changeCount, changesView } from "./views/changes.js";
+import { historyView } from "./views/history.js";
+import { openNewBranch } from "./views/new-branch.js";
 
-import { parseLog } from "./git/log.js";
-
-const LAST_REPO = "graft.lastRepo";
-
-const state = { repo: null, commits: [], error: null };
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const refVariants = {
-  branch: "accent",
-  remote: "info",
-  tag: "warning",
-  head: "danger",
-  stash: "default",
-  other: "default",
-};
-
-async function load(path) {
-  try {
-    const repo = await invoke("open_repo", { path });
-    const commits = parseLog(await invoke("log", { repo: repo.root }));
-    Object.assign(state, { repo, commits, error: null });
-    localStorage.setItem(LAST_REPO, repo.root);
-  } catch (error) {
-    state.error = String(error);
-  }
-  render();
+function branchInfo() {
+  const branch = state.status?.branch;
+  if (!branch) return null;
+  const sync = [branch.ahead ? `↑${branch.ahead}` : "", branch.behind ? `↓${branch.behind}` : ""]
+    .filter(Boolean)
+    .join(" ");
+  return span(
+    { class: "graft-branch", title: branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch" },
+    [branch.head ?? "No branch (detached HEAD)", sync ? span({ class: "graft-branch__sync" }, ` ${sync}`) : null]
+  );
 }
 
-async function chooseRepo() {
-  const path = await open({ directory: true, title: "Open a repository" });
-  if (path) await load(path);
+function viewButton(view, label, key) {
+  const active = state.view === view;
+  return button(
+    {
+      variant: active ? "primary" : "default",
+      "aria-pressed": String(active),
+      title: shortcutLabel(key),
+      onclick: () => setView(view),
+    },
+    label
+  );
 }
 
-function refBadge(ref) {
-  const name = ref.current ? `● ${ref.name}` : ref.name;
-  return badge({ variant: refVariants[ref.type], title: ref.type }, name);
-}
-
-function commitRow(commit) {
-  return tr([
-    td({ class: "graft-subject" }, cluster({ class: "graft-refs" }, [...commit.refs.map(refBadge), commit.subject])),
-    td(commit.author),
-    td({ class: "graft-date" }, dateFormat.format(commit.date)),
-    td(code({ title: commit.hash }, commit.shortHash)),
-  ]);
-}
-
-function history() {
-  if (!state.repo) return p("Open a repository to see its history.");
-  if (state.commits.length === 0) return p("There are no commits yet.");
-  return table({ dense: true, class: "graft-log" }, [
-    thead(tr([th("Description"), th("Author"), th("Date"), th("Commit")])),
-    tbody(state.commits.map(commitRow)),
-  ]);
-}
-
-function render() {
+function appHeader() {
   const { repo } = state;
-  const app = document.getElementById("app");
-  app.replaceChildren();
-  page({ stickyHeader: true }, [
-    header(
-      spread([
-        cluster([
-          h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
-          repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
-        ]),
-        button({ variant: "primary", onclick: chooseRepo }, "Open a repository…"),
-      ])
-    ),
-    content([state.error ? alert({ variant: "danger" }, state.error) : null, history()]),
-  ]).render(app);
+  const changes = changeCount();
+  return header({ class: "graft-header" }, [
+    div({ class: "graft-header__repo" }, [
+      h1({ class: "graft-title" }, repo ? repo.root.split(/[\\/]/).at(-1) : "Graft"),
+      repo ? badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()) : null,
+      branchInfo(),
+    ]),
+    repo
+      ? buttonGroup([
+          viewButton("history", "History", "1"),
+          viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
+        ])
+      : null,
+    div({ class: "graft-header__actions" }, [
+      repo ? button({ onclick: openNewBranch, title: shortcutLabel("B", { shift: true }) }, "New branch…") : null,
+      button({ onclick: chooseRepo, title: shortcutLabel("O") }, "Open a repository…"),
+    ]),
+  ]);
 }
 
+function mainView() {
+  if (!state.repo) return p({ class: "graft-empty" }, "Open a repository to see its history.");
+  return state.view === "changes" ? changesView() : historyView();
+}
+
+// Redraws the whole window, keeping where each list was scrolled to and which
+// box had the focus
+function render() {
+  const app = document.getElementById("app");
+  const scroll = Object.fromEntries(
+    [...app.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop])
+  );
+  const focused = document.activeElement?.id;
+  app.replaceChildren();
+  div({ class: "graft-app" }, [appHeader(), div({ class: "graft-main" }, mainView())]).render(app);
+  for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
+  if (focused) document.getElementById(focused)?.focus();
+}
+
+function scrollSelectedIntoView() {
+  document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+}
+
+listen([
+  { key: "o", run: chooseRepo },
+  { key: "r", run: refresh },
+  { key: "1", run: () => setView("history") },
+  { key: "2", run: () => setView("changes") },
+  { key: "b", shift: true, run: openNewBranch },
+  {
+    key: "Enter",
+    inText: true,
+    run: () => {
+      if (state.view === "changes" && canCommit()) commit();
+    },
+  },
+  {
+    key: "ArrowDown",
+    mod: false,
+    run: () => {
+      if (state.view !== "history") return;
+      moveSelection(1);
+      scrollSelectedIntoView();
+    },
+  },
+  {
+    key: "ArrowUp",
+    mod: false,
+    run: () => {
+      if (state.view !== "history") return;
+      moveSelection(-1);
+      scrollSelectedIntoView();
+    },
+  },
+]);
+
+// Pick up what's changed in a terminal or editor whenever Graft comes back
+// into focus
+window.addEventListener("focus", () => refresh());
+
+onChange(render);
 render();
-const lastRepo = localStorage.getItem(LAST_REPO);
-if (lastRepo) load(lastRepo);
+openLastRepo();
