@@ -20,7 +20,7 @@ const refVariants = {
 };
 const refTitles = {
   branch: "Branch: double-click to switch to it, or right-click to push it",
-  remote: "Remote branch: double-click to switch to a local copy",
+  remote: "Remote branch: double-click to switch to a local copy, or bring yours up to date",
   tag: "Tag",
   head: "HEAD, with no branch",
   stash: "Stash",
@@ -52,7 +52,7 @@ function commitMenu(event, commit) {
         { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) }
       );
     } else if (ref.type === "remote") {
-      items.push("-", { label: `Switch to a local copy of ${ref.name}`, run: () => switchBranch(ref) });
+      items.push("-", { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) });
     }
   }
   items.push("-", { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) });

@@ -8,11 +8,13 @@ import {
   chooseRepo,
   commit,
   currentBranch,
+  fetchAll,
   moveCommitFile,
   moveFileCursor,
   moveSelection,
   onChange,
   openLastRepo,
+  pull,
   push,
   refresh,
   selectAllFiles,
@@ -37,6 +39,11 @@ function branchInfo() {
     { class: "graft-branch", title: branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch" },
     [branch.head ?? "No branch (detached HEAD)", sync ? span({ class: "graft-branch__sync" }, ` ${sync}`) : null]
   );
+}
+
+// "Pull ↓2", or just "Pull" when there's nothing to bring in
+function countLabel(label, arrow, count) {
+  return count ? `${label} ${arrow}${count}` : label;
 }
 
 function viewButton(view, label, key) {
@@ -73,6 +80,34 @@ function appHeader() {
       repo
         ? button(
             {
+              onclick: fetchAll,
+              disabled: Boolean(state.busy),
+              title: `Fetch from every remote (${shortcutLabel("F", { shift: true })})`,
+            },
+            "Fetch"
+          )
+        : null,
+      repo
+        ? button(
+            {
+              onclick: () => pull(),
+              oncontextmenu: (event) =>
+                showMenu(event, [
+                  { label: "Pull", run: () => pull() },
+                  "-",
+                  { label: "Pull, fast-forward only", run: () => pull("ff-only") },
+                  { label: "Pull with rebase", run: () => pull("rebase") },
+                  { label: "Pull with a merge", run: () => pull("merge") },
+                ]),
+              disabled: !currentBranch() || Boolean(state.busy),
+              title: `Pull into ${currentBranch() ?? ""}, the way your git settings say (${shortcutLabel("L", { shift: true })}). Right-click to choose fast-forward only, rebase or merge.`,
+            },
+            countLabel("Pull", "↓", state.status?.branch.behind)
+          )
+        : null,
+      repo
+        ? button(
+            {
               onclick: () => push(currentBranch()),
               oncontextmenu: (event) =>
                 showMenu(event, [
@@ -82,7 +117,7 @@ function appHeader() {
               disabled: !currentBranch() || Boolean(state.busy),
               title: `Push ${currentBranch() ?? ""} (${shortcutLabel("P", { shift: true })}). Right-click to create a pull request too.`,
             },
-            "Push"
+            countLabel("Push", "↑", state.status?.branch.ahead)
           )
         : null,
       button({ onclick: chooseRepo, title: shortcutLabel("O") }, "Open a repository…"),
@@ -133,6 +168,8 @@ listen([
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
   { key: "p", shift: true, run: () => push(currentBranch()) },
+  { key: "f", shift: true, run: fetchAll },
+  { key: "l", shift: true, run: () => pull() },
   {
     key: "Enter",
     inText: true,

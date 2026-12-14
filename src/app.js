@@ -15,6 +15,7 @@ import { parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
+import { openUpdateBranch } from "./views/update-branch.js";
 
 const LAST_REPO = "graft.lastRepo";
 const IMAGE_MODE = "graft.imageMode";
@@ -238,11 +239,51 @@ export function createBranch(name, start, switchTo) {
   );
 }
 
-export function switchBranch(ref) {
+// Switches to a local branch. For a remote branch, makes a local branch that
+// tracks it, or if there already is one, offers to bring it up to date.
+export async function switchBranch(ref) {
   if (ref.current) return;
-  const remote = ref.type === "remote";
-  const local = remote ? ref.name.replace(/^[^/]+\//, "") : ref.name;
-  return act(`Switching to ${local}…`, "switch_branch", { name: ref.name, remote }, () => `Switched to ${local}`);
+  if (ref.type === "remote") {
+    const local = ref.name.replace(/^[^/]+\//, "");
+    let comparison;
+    try {
+      comparison = await git("compare_branch", { branch: local, remoteBranch: ref.name });
+    } catch (error) {
+      return fail(error);
+    }
+    if (comparison) return openUpdateBranch({ local, remote: ref.name, ...comparison });
+    return act(
+      `Switching to ${local}…`,
+      "switch_branch",
+      { name: ref.name, remote: true },
+      () => `Made ${local}, tracking ${ref.name}`
+    );
+  }
+  return act(
+    `Switching to ${ref.name}…`,
+    "switch_branch",
+    { name: ref.name, remote: false },
+    () => `Switched to ${ref.name}`
+  );
+}
+
+const UPDATED = {
+  "fast-forward": (local, remote) => `Fast-forwarded ${local} to ${remote}`,
+  merge: (local, remote) => `Merged ${remote} into ${local}`,
+  rebase: (local, remote) => `Rebased ${local} onto ${remote}`,
+  switch: (local) => `Switched to ${local}`,
+};
+
+// Brings a local branch up to date with a remote one (see update_branch in
+// lib.rs for the ways `how` can do it)
+export function updateBranch(local, remote, how) {
+  const switchTo = currentBranch() !== local;
+  return act(
+    `Updating ${local}…`,
+    "update_branch",
+    { branch: local, remoteBranch: remote, how, switch: switchTo },
+    () => UPDATED[how](local, remote)
+  );
 }
 
 // Pushes a local branch, and opens GitHub's page for a new pull request from
@@ -271,6 +312,29 @@ export async function push(branch, { pullRequest = false } = {}) {
   );
   if (url) await openUrl(url);
   else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
+}
+
+export function fetchAll() {
+  if (!state.repo) return;
+  return act("Fetching…", "fetch", {}, () => "Fetched from every remote");
+}
+
+const PULL_MODES = {
+  default: "",
+  "ff-only": ", fast-forward only",
+  rebase: ", with rebase",
+  merge: ", with a merge",
+};
+
+// Pulls into the current branch: `mode` is "default" (the person's own git
+// settings), "ff-only", "rebase" or "merge"
+export function pull(mode = "default") {
+  const branch = currentBranch();
+  if (!branch) return;
+  if (!state.status.branch.upstream) {
+    return fail(`${branch} doesn't track a remote branch yet, so there's nowhere to pull from. Push it first.`);
+  }
+  return act(`Pulling ${branch}${PULL_MODES[mode]}…`, "pull", { mode }, () => `Pulled ${branch}`);
 }
 
 export function currentBranch() {

@@ -550,3 +550,16 @@ body,
   width: min(24rem, 100%);
   accent-color: var(--klods-color-accent);
 }
+
+/* Bringing a local branch up to date with a remote one */
+
+.graft-update-branch .klods-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-2);
+}
+
+.graft-update-branch__choice.klods-button {
+  justify-content: flex-start;
+  text-align: left;
+}

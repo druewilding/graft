@@ -436,6 +436,96 @@ async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, St
     Ok(pushed)
 }
 
+#[derive(serde::Serialize)]
+struct Comparison {
+    /// Commits on the local branch that the remote branch hasn't got
+    ahead: u32,
+    /// Commits on the remote branch that the local branch hasn't got
+    behind: u32,
+}
+
+/// How a local branch compares with a remote branch, or nothing if there's
+/// no local branch of that name
+#[tauri::command]
+async fn compare_branch(
+    repo: String,
+    branch: String,
+    remote_branch: String,
+) -> Result<Option<Comparison>, String> {
+    check_branch(&repo, &branch)?;
+    check_name(&remote_branch)?;
+    let local = format!("refs/heads/{branch}");
+    if git_maybe(&repo, &["rev-parse", "--verify", "--quiet", &local])?.is_none() {
+        return Ok(None);
+    }
+    let counts = git(
+        &repo,
+        &[
+            "rev-list",
+            "--left-right",
+            "--count",
+            &format!("{local}...refs/remotes/{remote_branch}"),
+        ],
+    )?;
+    let mut counts = counts.split_whitespace().map(|n| n.parse().unwrap_or(0));
+    Ok(Some(Comparison {
+        ahead: counts.next().unwrap_or(0),
+        behind: counts.next().unwrap_or(0),
+    }))
+}
+
+/// Brings a local branch up to date with a remote branch. `how` is
+/// "fast-forward", "merge" or "rebase", after switching to the branch if
+/// `switch`; or "switch" to only switch to it.
+#[tauri::command]
+async fn update_branch(
+    repo: String,
+    branch: String,
+    remote_branch: String,
+    how: String,
+    switch: bool,
+) -> Result<(), String> {
+    check_branch(&repo, &branch)?;
+    check_name(&remote_branch)?;
+    let remote = format!("refs/remotes/{remote_branch}");
+    if switch || how == "switch" {
+        git(&repo, &["switch", &branch])?;
+    }
+    match how.as_str() {
+        "switch" => Ok(String::new()),
+        "fast-forward" => git(&repo, &["merge", "--ff-only", &remote]),
+        // There's no terminal to edit the merge message in, so use git's own
+        "merge" => git(&repo, &["merge", "--no-edit", &remote]),
+        "rebase" => git(&repo, &["rebase", &remote]),
+        _ => Err(format!("“{how}” isn't a way to update a branch")),
+    }
+    .map(|_| ())
+}
+
+/// Fetches from every remote, and forgets remote branches that have been
+/// deleted there
+#[tauri::command]
+async fn fetch(repo: String) -> Result<(), String> {
+    git(&repo, &["fetch", "--all", "--prune"]).map(|_| ())
+}
+
+/// Pulls into the current branch. `mode` is "default" for the person's own
+/// settings (pull.rebase and pull.ff), or "ff-only", "rebase" or "merge".
+#[tauri::command]
+async fn pull(repo: String, mode: String) -> Result<String, String> {
+    let how: &[&str] = match mode.as_str() {
+        "default" => &[],
+        "ff-only" => &["--ff-only"],
+        "rebase" => &["--rebase"],
+        // There's no terminal to edit the merge message in, so use git's own
+        "merge" => &["--no-rebase", "--no-edit"],
+        _ => return Err(format!("“{mode}” isn't a way to pull")),
+    };
+    let mut args = vec!["pull"];
+    args.extend(how);
+    git(&repo, &args)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_app() {
     shell_path::use_login_shell_path();
@@ -457,7 +547,11 @@ pub fn run_app() {
             commit,
             create_branch,
             switch_branch,
-            push
+            push,
+            fetch,
+            pull,
+            compare_branch,
+            update_branch
         ])
         .run(tauri::generate_context!())
         .expect("error while running Graft");
