@@ -515,10 +515,25 @@ export async function push(branch, { pullRequest = false } = {}) {
   else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
 }
 
-export function fetchAll() {
+// The repository's remotes, for the fetch dialog
+export async function remoteList() {
+  const tab = current();
+  if (!tab.repo) return [];
+  try {
+    return parseRemotes(await gitIn(tab)("remotes"));
+  } catch (error) {
+    fail(error);
+    return [];
+  }
+}
+
+// Fetches from one remote, or from every remote when `remote` is empty
+export function fetchFrom(remote = "") {
   const tab = current();
   if (!tab.repo) return;
-  return act(tab, "Fetching…", "fetch", {}, () => `Fetched ${repoName(tab)} from every remote`);
+  return act(tab, "Fetching…", "fetch", { remote }, () =>
+    remote ? `Fetched ${repoName(tab)} from ${remote}` : `Fetched ${repoName(tab)} from every remote`
+  );
 }
 
 const PULL_MODES = {

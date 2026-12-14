@@ -16,6 +16,8 @@ export function shortcutLabel(key, { shift = false } = {}) {
 export function listen(shortcuts) {
   document.addEventListener("keydown", (event) => {
     const mod = isMac ? event.metaKey : event.ctrlKey;
+    // An open dialog has its own keys: ↩ presses its focused button
+    if (event.target.closest("dialog[open]")) return;
     const typing = event.target.closest("input, textarea, select, [contenteditable]");
     for (const shortcut of shortcuts) {
       if (shortcut.ctrl ? !event.ctrlKey || (isMac && event.metaKey) : (shortcut.mod ?? true) !== mod) continue;
