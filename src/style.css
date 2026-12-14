@@ -731,6 +731,9 @@ body,
 /* Pictures */
 
 .graft-image-diff {
+  /* The pictures are sized against this box (cqi), not with percentages,
+     which go round in circles inside a box sized by its pictures */
+  container-type: inline-size;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -774,14 +777,25 @@ body,
 .graft-stack {
   position: relative;
   display: grid;
-  max-width: 100%;
 }
 
 .graft-stack img {
   grid-area: 1 / 1;
   display: block;
-  max-width: 100%;
+  max-width: calc(100cqi - 2 * var(--klods-space-4));
   max-height: 60vh;
+}
+
+/* Vector pictures can have no size of their own, so give both sides the same
+   one: they stay sharp at any size, and line up for swiping */
+.graft-image-diff--vector .graft-stack img,
+.graft-image-diff--vector .graft-picture img {
+  width: min(20rem, 100cqi - 2 * var(--klods-space-4), 28vh);
+  height: auto;
+}
+
+.graft-image-diff--vector .graft-side-by-side .graft-picture img {
+  width: min(20rem, 100%);
 }
 
 .graft-stack__after--swipe {

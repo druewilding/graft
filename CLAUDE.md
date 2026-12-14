@@ -50,9 +50,17 @@ Load Node first: `eval "$(fnm env)"`.
 
 Before calling anything done, run `npm test`, `lint:check`, `format:check` and `package:lint`, and in `src-tauri`, `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`. GitHub Actions runs them all on pull requests.
 
+## The website
+
+- `site/page.js` builds the page with klods-js, and `vite.site.config.js` renders it to HTML at build time (so the deployed page is plain HTML) and adds `assets/icon.svg`. `site/site.js` only picks the visitor's download and shows the latest version.
+- `npm run screenshots` retakes `site/public/screenshots/*.png`: `scripts/sample-repo.js` makes made-up SHA-256 repositories (lantern and garden-notes), and `scripts/screenshots.js` runs Graft's real page in Chromium with Tauri's bridge answered by the same git commands as `lib.rs`. Keep those in step when a command changes, and retake the screenshots when the look changes.
+- Downloads link to `releases/latest/download/Graft-macOS.dmg`, `Graft-Windows-setup.exe`, `Graft-Windows.msi`, `Graft-Linux.AppImage` and `Graft-Linux.deb`. Build please gives the apps those names; change both together.
+
 ## Releases
 
-- release-please makes releases from conventional commits; don't edit `CHANGELOG.md`.
+- release-please makes releases from conventional commits; don't edit `CHANGELOG.md`. The user squash-merges, so the pull request title is the commit.
+- A release starts Build please (builds the apps on macOS, Windows and Linux, and adds them to the release) and Deploy please (builds `site/` and puts it on GitHub Pages).
+- The apps aren't signed or notarised. The Mac app has an ad-hoc signature (`signingIdentity: "-"`), so macOS offers "Open anyway" instead of calling it damaged.
 - The version lives in `package.json`, and `tauri.conf.json` reads it from there. The crate's own version in `Cargo.toml` stays 0.0.0.
 - Update please updates the npm packages monthly; Dependabot does the Rust crates and the GitHub Actions.
 

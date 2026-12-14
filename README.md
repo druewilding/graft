@@ -2,7 +2,9 @@
 
 A git client that draws your branches, merges and tags, for macOS, Windows and Linux. It works with SHA-256 repositories as well as SHA-1 ones, and this repository is one.
 
-It's early days, but Graft can already:
+**[Download Graft](https://www.druewilding.com/graft/)** for macOS, Windows or Linux.
+
+Graft can:
 
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag
@@ -62,3 +64,13 @@ npm run build   # builds the app for this computer, in src-tauri/target/release/
 | `npm run package:lint` | Checks package.json |
 
 For the Rust, run `cargo fmt` and `cargo clippy` in `src-tauri`.
+
+## The website
+
+The website is in `site/`: a page made with klods-js builders (`site/page.js`), rendered to plain HTML when it's built.
+
+```sh
+npm run site:dev      # serves it while you work on it
+npm run site:build    # builds it into _site
+npm run screenshots   # retakes the screenshots of Graft, from made-up repositories
+```
