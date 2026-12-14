@@ -465,6 +465,20 @@ export async function deleteBranch(name, force = false) {
   }
 }
 
+// Deletes a remote branch, such as origin/old-idea, from its remote
+export function deleteRemoteBranch(name) {
+  const slash = name.indexOf("/");
+  const remote = name.slice(0, slash);
+  const branch = name.slice(slash + 1);
+  return act(
+    current(),
+    `Deleting ${name}…`,
+    "delete_remote_branch",
+    { remote, branch },
+    () => `Deleted ${branch} from ${remote}`
+  );
+}
+
 const UPDATED = {
   "fast-forward": (local, remote) => `Fast-forwarded ${local} to ${remote}`,
   merge: (local, remote) => `Merged ${remote} into ${local}`,

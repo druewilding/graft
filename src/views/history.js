@@ -77,10 +77,14 @@ function commitMenu(event, commit) {
         { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
         { label: `Push ${ref.name}`, run: () => push(ref.name) },
         { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
-        { label: `Delete ${ref.name}…`, disabled: ref.current, run: () => openDeleteBranch(ref.name) }
+        { label: `Delete ${ref.name}…`, disabled: ref.current, run: () => openDeleteBranch([ref]) }
       );
     } else if (ref.type === "remote") {
-      items.push("-", { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) });
+      items.push(
+        "-",
+        { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) },
+        { label: `Delete ${ref.name}…`, run: () => openDeleteBranch([ref]) }
+      );
     }
   }
   items.push("-", { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) });

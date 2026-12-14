@@ -1,7 +1,7 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, h2, header, img, p, showToast, span } from "klods-js";
+import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
 import {
@@ -256,16 +256,17 @@ async function arrow(step, shift = false) {
   }
 }
 
-// ⌘⌫ offers to delete the selected commit's branch. The branch you're on
-// can't be deleted, and if there's more than one, right-clicking chooses.
+// ⌘⌫ offers to delete the selected commit's branch, local or remote, and
+// asks which if there's more than one. The branch you're on can't be deleted.
 function deleteSelectedBranch() {
   if (state.view !== "history") return;
   const commit = state.commits.find((c) => c.hash === state.selectedCommit);
-  const branches = commit?.refs.filter((ref) => ref.type === "branch" && !ref.current) ?? [];
-  if (branches.length === 1) openDeleteBranch(branches[0].name);
-  else if (branches.length > 1) {
-    showToast({ variant: "info" }, "This commit has more than one branch. Right-click it to choose which to delete.");
-  }
+  const refs = commit?.refs ?? [];
+  // Your own branches first, since deleting a remote one is for everyone
+  openDeleteBranch([
+    ...refs.filter((ref) => ref.type === "branch" && !ref.current),
+    ...refs.filter((ref) => ref.type === "remote"),
+  ]);
 }
 
 listen([

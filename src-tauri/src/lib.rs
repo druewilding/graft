@@ -387,6 +387,15 @@ async fn delete_branch(repo: String, name: String, force: bool) -> Result<String
     git(&repo, &args)
 }
 
+/// Deletes a branch from a remote, for everyone who uses it, and with it the
+/// remote branch here
+#[tauri::command]
+async fn delete_remote_branch(repo: String, remote: String, branch: String) -> Result<(), String> {
+    check_name(&remote)?;
+    check_branch(&repo, &branch)?;
+    git(&repo, &["push", &remote, &format!(":refs/heads/{branch}")]).map(|_| ())
+}
+
 /// Runs `steps` with any uncommitted changes put aside in a stash, then brings
 /// them back: so switching branches, or updating one, works whatever you're
 /// in the middle of. Resolves to whether there were changes to carry.
@@ -585,11 +594,7 @@ async fn fetch(repo: String, remote: String) -> Result<(), String> {
     if remote.is_empty() {
         return git(&repo, &["fetch", "--all", "--prune"]).map(|_| ());
     }
-    // A remote's name can't start with a dash, and this keeps it from being
-    // read as an option
-    if remote.starts_with('-') {
-        return Err(format!("There's no remote called {remote}."));
-    }
+    check_name(&remote)?;
     git(&repo, &["fetch", "--prune", &remote]).map(|_| ())
 }
 
@@ -669,7 +674,8 @@ pub fn run_app() {
             pull,
             compare_branch,
             update_branch,
-            delete_branch
+            delete_branch,
+            delete_remote_branch
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Graft")
