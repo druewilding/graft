@@ -38,3 +38,10 @@ test("doesn't amend when nothing would change", () => {
   assert.equal(whyNotCommit({ ...amending, hasCommit: false }), "There's no commit to amend yet");
   assert.equal(whyNotCommit({ ...amending, message: "" }), "Write a commit message first");
 });
+
+test("finishes a merge once its conflicts are fixed, even with nothing staged", () => {
+  const merging = { ...ready, merging: true, staged: 0, message: "Merge branch 'feature'" };
+  assert.equal(whyNotCommit(merging), null);
+  assert.equal(whyNotCommit({ ...merging, conflicted: 2 }), "Fix the conflicts and stage the files first");
+  assert.equal(whyNotCommit({ ...merging, message: "" }), "Write a commit message first");
+});

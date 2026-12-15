@@ -663,6 +663,59 @@ async fn fetch(repo: String, remote: String) -> Result<(), String> {
     git(&repo, &["fetch", "--prune", &remote]).map(|_| ())
 }
 
+/// Merges a branch, remote branch or commit into the current branch. `mode`
+/// is "default" for the person's own settings (merge.ff), or "no-ff" to always
+/// make a merge commit, or "ff-only". Uncommitted changes are put aside and
+/// brought back after. Returns "merged", or "conflicts" when git stopped for
+/// them to be fixed, which isn't a failure: the merge goes on until the fixed
+/// files are committed, or it's aborted.
+#[tauri::command]
+async fn merge(repo: String, what: String, mode: String) -> Result<String, String> {
+    check_name(&what)?;
+    let how: &[&str] = match mode.as_str() {
+        "default" => &[],
+        "no-ff" => &["--no-ff"],
+        "ff-only" => &["--ff-only"],
+        _ => return Err(format!("“{mode}” isn't a way to merge")),
+    };
+    // There's no terminal to edit the merge message in, so use git's own
+    let mut args = vec!["merge", "--autostash", "--no-edit"];
+    args.extend(how);
+    args.push(&what);
+    match git(&repo, &args) {
+        Ok(_) => Ok("merged".to_string()),
+        Err(error) => match merge_head(&repo)? {
+            Some(_) => Ok("conflicts".to_string()),
+            None => Err(error),
+        },
+    }
+}
+
+fn merge_head(repo: &str) -> Result<Option<String>, String> {
+    git_maybe(repo, &["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])
+}
+
+/// While a merge is waiting for its conflicts to be fixed, the message git
+/// has written for its commit (with lines starting with # to leave out);
+/// otherwise nothing
+#[tauri::command]
+async fn merging(repo: String) -> Result<Option<String>, String> {
+    if merge_head(&repo)?.is_none() {
+        return Ok(None);
+    }
+    let path = git(&repo, &["rev-parse", "--git-path", "MERGE_MSG"])?;
+    // Relative to the repository, unless git gave a whole path
+    let path = Path::new(&repo).join(path.trim());
+    Ok(Some(std::fs::read_to_string(path).unwrap_or_default()))
+}
+
+/// Gives up on a merge that stopped for conflicts, putting everything back as
+/// it was before, uncommitted changes too
+#[tauri::command]
+async fn merge_abort(repo: String) -> Result<(), String> {
+    git(&repo, &["merge", "--abort"]).map(|_| ())
+}
+
 /// Pulls a remote branch into the current branch. `mode` is "default" for the
 /// person's own settings (pull.rebase and pull.ff), or "ff-only", "rebase" or
 /// "merge".
@@ -753,7 +806,10 @@ pub fn run_app() {
             delete_branch,
             delete_remote_branch,
             branch_upstream,
-            branches
+            branches,
+            merge,
+            merging,
+            merge_abort
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Graft")

@@ -22,6 +22,7 @@ import {
 } from "./app.js";
 import { isMac } from "./keys.js";
 import { openFetch } from "./views/fetch.js";
+import { mergeSelected } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
@@ -100,6 +101,13 @@ async function build() {
         action: () => openPush(currentBranch(), { pullRequest: true }),
       },
       { text: "Force push…", enabled: branch, action: () => openPush(currentBranch(), { force: true }) },
+      separator,
+      {
+        text: "Merge into the current branch…",
+        accelerator: "CmdOrCtrl+Shift+M",
+        enabled: branch,
+        action: mergeSelected,
+      },
     ],
   });
 
