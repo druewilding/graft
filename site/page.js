@@ -78,7 +78,6 @@ const ALSO = [
   "Messages with Markdown, emoji and links",
   "Friendly dates: today, yesterday, Friday",
   "A status bar that says what git is doing",
-  "Updates itself from its menu",
   "Keyboard shortcuts for everyday git",
   "Open repositories from a Mac's terminal",
 ];
@@ -233,6 +232,20 @@ function sha256() {
   ]);
 }
 
+// An invitation to help: Graft is made in the open
+function involved() {
+  return section({ id: "involved", class: "site-section site-involved" }, [
+    h2("Get involved"),
+    p(
+      "Graft is free, open source and made in the open, and it's better for everyone who joins in. Ideas, bug reports and pull requests are all welcome, big or small. If something's missing, or doesn't work the way you'd like, open an issue and let's talk about it."
+    ),
+    cluster({ class: "site-involved__actions" }, [
+      button({ variant: "primary", href: `${github}/issues/new/choose` }, "Open an issue"),
+      button({ variant: "ghost", href: github }, "See the code"),
+    ]),
+  ]);
+}
+
 // Why Graft exists, in Drue's words
 function story() {
   return section({ class: "site-section site-story" }, [
@@ -346,7 +359,7 @@ function siteFooter() {
 export function renderPage() {
   return [
     siteHeader(),
-    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), story(), download()]),
+    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), story(), download(), involved()]),
     siteFooter(),
   ]
     .map((node) => node.toString())

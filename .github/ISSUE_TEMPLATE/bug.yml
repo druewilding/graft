@@ -1,0 +1,73 @@
+name: Something isn't working
+description: Graft did something it shouldn't, or didn't do something it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us! The more of this you can fill in, the quicker it can be fixed.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I right-clicked a remote branch and chose Delete. I expected it to go, but…
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be made to happen again?
+      description: Steps to see it, if you know them.
+      placeholder: |
+        1. Open a repository with a remote
+        2. …
+
+  - type: textarea
+    id: message
+    attributes:
+      label: What did Graft or git say?
+      description: Any error message, from a pop-up or the status bar's list of recent activity. Screenshots help too.
+      render: text
+
+  - type: input
+    id: graft
+    attributes:
+      label: Graft version
+      description: Check for updates in Graft's menu shows it (Graft on a Mac, Help elsewhere).
+      placeholder: "1.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: git
+    attributes:
+      label: git version
+      description: What `git --version` says.
+      placeholder: "2.47.1"
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      placeholder: "macOS 15.2, Windows 11, Ubuntu 24.04…"
+
+  - type: checkboxes
+    id: sha256
+    attributes:
+      label: The repository
+      options:
+        - label: It's a SHA-256 repository

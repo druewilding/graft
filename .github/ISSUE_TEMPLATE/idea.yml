@@ -1,0 +1,34 @@
+name: An idea
+description: Something Graft could do, or do better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Ideas are very welcome, big or small.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Graft to do?
+      placeholder: Show the stashes in the history, so I can see where each one came from.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: What you're trying to do, and how you do it now.
+
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: How another app does it, a sketch, or a screenshot.
+
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Helping
+      options:
+        - label: I'd like to make this change myself

@@ -1,0 +1,6 @@
+# A blank issue is fine too, for a question or anything the forms don't fit
+blank_issues_enabled: true
+contact_links:
+  - name: How to contribute
+    url: https://github.com/druewilding/graft/blob/main/CONTRIBUTING.md
+    about: Getting set up, how Graft is put together, and what a pull request needs.
