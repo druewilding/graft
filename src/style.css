@@ -445,6 +445,21 @@ body,
   text-overflow: ellipsis;
 }
 
+/* A commit subject's conventional commit type, and its pull request link */
+.graft-subject__type {
+  font-weight: 600;
+}
+
+.graft-subject__link {
+  color: var(--klods-color-link);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.graft-subject__link:hover {
+  text-decoration: underline;
+}
+
 .graft-ref {
   flex: 0 1 auto;
   min-width: 3rem;

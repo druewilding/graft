@@ -6,6 +6,7 @@ import { badge, code, div, p, span } from "klods-js";
 import { selectCommit, selectCommitFile, setHistoryFocus, state } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { fileDiff } from "./diff.js";
+import { subjectView } from "./subject.js";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
 
@@ -95,7 +96,7 @@ export function commitDetails() {
   const merge = details.info.parents.length > 1;
   return div({ class: "graft-details" }, [
     div({ class: "graft-details__side graft-scroll", "data-scroll": "details-side" }, [
-      p({ class: "graft-details__subject" }, subject),
+      p({ class: "graft-details__subject" }, subjectView(subject)),
       body.join("\n").trim() ? p({ class: "graft-details__body" }, body.join("\n").trim()) : null,
       meta(details),
       merge ? p({ class: "graft-details__note" }, "Changes compared with the first parent") : null,
