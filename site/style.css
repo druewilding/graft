@@ -33,12 +33,24 @@ body {
 
 /* Header */
 
+/* It stays at the top as you scroll, see-through and blurred. It's as wide as
+   the window, so its background is too, with what's in it lined up with the
+   page below. */
 .site-header.klods-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   justify-content: space-between;
-  max-width: var(--site-width);
-  margin-inline: auto;
-  background: transparent;
-  border: none;
+  padding-inline: max(var(--klods-gutter), calc((100% - var(--site-width)) / 2 + var(--klods-gutter)));
+  background: color-mix(in srgb, var(--klods-color-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid color-mix(in srgb, var(--klods-color-fg) 8%, transparent);
+}
+
+/* So a link to #download doesn't land under the header */
+html {
+  scroll-padding-top: calc(var(--klods-header-height) + var(--klods-space-4));
 }
 
 .site-brand {
