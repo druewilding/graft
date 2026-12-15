@@ -19,6 +19,7 @@ import {
   option,
   p,
   select,
+  stack,
 } from "klods-js";
 
 import { branchChoices, fail, push, upstreamOf } from "../app.js";
@@ -65,24 +66,28 @@ export async function openPush(branch, { force = false, pullRequest = false } = 
         },
         [
           modalHeader([modalTitle("Push"), modalClose()]),
-          modalBody([
-            field({ label: "Branch" }, (id) =>
-              select(
-                { id, name: "branch" },
-                branches.local.map((name) => option({ value: name, selected: name === branch }, name))
-              )
-            ),
-            field({ label: "To" }, (id) =>
-              select({ id, name: "remote" }, toOptions(branch, remoteFor(branch, upstream, defaultRemote)))
-            ),
-            checkbox({ label: "Push every tag too", name: "tags" }),
-            checkbox({ label: "Force push", name: "force", checked: force }),
-            p(
-              { class: "graft-push__note", hidden: !force },
-              "This replaces the branch there with yours, as you need to after amending or rebasing commits you've pushed. If someone has pushed to it since you last fetched, git stops, so their work isn't lost."
-            ),
-            checkbox({ label: "Create a pull request on GitHub", name: "pullRequest", checked: pullRequest }),
-          ]),
+          modalBody(
+            stack({ class: "graft-dialog" }, [
+              field({ label: "Branch" }, (id) =>
+                select(
+                  { id, name: "branch" },
+                  branches.local.map((name) => option({ value: name, selected: name === branch }, name))
+                )
+              ),
+              field({ label: "To" }, (id) =>
+                select({ id, name: "remote" }, toOptions(branch, remoteFor(branch, upstream, defaultRemote)))
+              ),
+              stack({ gap: 2 }, [
+                checkbox({ label: "Push every tag too", name: "tags" }),
+                checkbox({ label: "Force push", name: "force", checked: force }),
+                p(
+                  { class: "graft-push__note", hidden: !force },
+                  "This replaces the branch there with yours, as you need to after amending or rebasing commits you've pushed. If someone has pushed to it since you last fetched, git stops, so their work isn't lost."
+                ),
+                checkbox({ label: "Create a pull request on GitHub", name: "pullRequest", checked: pullRequest }),
+              ]),
+            ])
+          ),
           modalActions([
             modalDismiss("Cancel"),
             button({ variant: force ? "danger" : "primary", type: "submit" }, force ? "Force push" : "Push"),

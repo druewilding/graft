@@ -16,6 +16,7 @@ import {
   modalTitle,
   openModal,
   p,
+  stack,
 } from "klods-js";
 
 import { deleteBranch, deleteRemoteBranch, upstreamOf } from "../app.js";
@@ -58,15 +59,17 @@ export async function openDeleteBranch(ref) {
         },
         [
           modalHeader([modalTitle(`Delete ${ref.name}?`), modalClose()]),
-          modalBody([
-            p({ class: "graft-delete-branch__note" }, text),
-            upstream
-              ? checkbox({
-                  label: `Also delete ${upstream.branch} from ${upstream.remote}, for everyone`,
-                  name: "remote",
-                })
-              : null,
-          ]),
+          modalBody(
+            stack({ class: "graft-dialog" }, [
+              p({ class: "graft-delete-branch__note" }, text),
+              upstream
+                ? checkbox({
+                    label: `Also delete ${upstream.branch} from ${upstream.remote}, for everyone`,
+                    name: "remote",
+                  })
+                : null,
+            ])
+          ),
           modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Delete")]),
         ]
       )
