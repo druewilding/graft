@@ -62,3 +62,17 @@ test("knows whether the last commit has been pushed", () => {
   assert.equal(isPushed({ ...branch, oid: null }), false, "no commit yet");
   assert.equal(isPushed(undefined), false);
 });
+
+test("lists new files among the changed ones, in path order", () => {
+  const output = [
+    `1 .M N... 100644 100644 100644 ${blob} ${blob} apps/billing/a.js`,
+    `1 .M N... 100644 100644 100644 ${blob} ${blob} apps/zebra/a.js`,
+    "? apps/licensing-service/new.js",
+    "? README.md",
+    "",
+  ].join("\0");
+  assert.deepEqual(
+    parseStatus(output).unstaged.map((file) => file.path),
+    ["README.md", "apps/billing/a.js", "apps/licensing-service/new.js", "apps/zebra/a.js"]
+  );
+});

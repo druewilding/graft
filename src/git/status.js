@@ -56,8 +56,17 @@ export function parseStatus(output) {
     }
   }
 
+  // Git lists new files after all the changed ones, so a new file would sink
+  // to the bottom, far from its neighbours. In path order, it's where it
+  // belongs in the tree.
+  unstaged.sort((a, b) => byPath(a.path, b.path));
+
   return { branch, staged, unstaged, conflicted };
 }
+
+// The order git lists paths in: by their bytes, so "Z" comes before "a", as
+// in git's other lists
+const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // The Rust `amend_staged` command's `--name-status -z`, read into the same
 // shape as the staged files above
