@@ -185,10 +185,49 @@ async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
 }
 
-/// One file's changes in the working tree: staged ones, unstaged ones, or the
-/// whole of a new file
+/// An empty tree, whose hash depends on whether the repository uses SHA-1 or
+/// SHA-256
+fn empty_tree(repo: &str) -> Result<String, String> {
+    run(
+        repo,
+        &["hash-object", "-t", "tree", "--stdin"],
+        Some(""),
+        &[],
+    )
+    .map(|hash| hash.trim().to_string())
+}
+
+/// What amending compares the staged files with: the commit before the last
+/// one, or nothing, when the last commit is the first
+fn amend_base(repo: &str) -> Result<String, String> {
+    match git_maybe(repo, &["rev-parse", "--verify", "--quiet", "HEAD^"])? {
+        Some(parent) => Ok(parent),
+        None => empty_tree(repo),
+    }
+}
+
+/// The staged files while amending: everything the last commit changed, as
+/// well as what's staged since, as `--name-status -z`
 #[tauri::command]
-async fn diff(repo: String, path: String, staged: bool, untracked: bool) -> Result<String, String> {
+async fn amend_staged(repo: String) -> Result<String, String> {
+    let base = amend_base(&repo)?;
+    git(
+        &repo,
+        &["diff", "--cached", "-z", "-M", "--name-status", &base],
+    )
+}
+
+/// One file's changes in the working tree: staged ones, unstaged ones, or the
+/// whole of a new file. While amending, staged changes include the last
+/// commit's.
+#[tauri::command]
+async fn diff(
+    repo: String,
+    path: String,
+    staged: bool,
+    untracked: bool,
+    amend: bool,
+) -> Result<String, String> {
     if untracked {
         // Exits with 1 when the files differ, which a new file always does
         let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
@@ -199,9 +238,14 @@ async fn diff(repo: String, path: String, staged: bool, untracked: bool) -> Resu
             &[1],
         );
     }
+    let base;
     let mut args = vec!["diff", "--no-color", "--no-ext-diff"];
     if staged {
         args.push("--cached");
+        if amend {
+            base = amend_base(&repo)?;
+            args.push(&base);
+        }
     }
     args.extend(["--", &path]);
     git(&repo, &args)
@@ -261,15 +305,9 @@ async fn commit_diff(
             args.extend([parent.as_str(), &commit]);
         }
         None => {
-            // Compare the first commit with an empty tree, whose hash depends
-            // on whether the repository uses SHA-1 or SHA-256
-            root = run(
-                &repo,
-                &["hash-object", "-t", "tree", "--stdin"],
-                Some(""),
-                &[],
-            )?;
-            args.extend([root.trim(), &commit]);
+            // Compare the first commit with an empty tree
+            root = empty_tree(&repo)?;
+            args.extend([root.as_str(), &commit]);
         }
     }
     args.push("--");
@@ -340,19 +378,34 @@ async fn stash_files(repo: String, paths: Vec<String>, message: String) -> Resul
 }
 
 /// `reset` rather than `restore --staged`, which can't unstage before the
-/// first commit
+/// first commit. While amending, it unstages back to the commit before the
+/// last one, so the files come out of the amended commit.
 #[tauri::command]
-async fn unstage(repo: String, paths: Vec<String>) -> Result<(), String> {
-    let mut args = vec!["reset", "--quiet", "--"];
+async fn unstage(repo: String, paths: Vec<String>, amend: bool) -> Result<(), String> {
+    let base = if amend {
+        Some(amend_base(&repo)?)
+    } else {
+        None
+    };
+    let mut args = vec!["reset", "--quiet"];
+    if let Some(base) = &base {
+        args.push(base);
+    }
+    args.push("--");
     args.extend(paths.iter().map(String::as_str));
     git(&repo, &args).map(|_| ())
 }
 
 /// Commits what's staged. The message goes through standard input, so it can
-/// say anything. Hooks run as they would in a terminal.
+/// say anything. Hooks run as they would in a terminal. With `amend`, it
+/// replaces the last commit instead, with what's staged added to it.
 #[tauri::command]
-async fn commit(repo: String, message: String) -> Result<String, String> {
-    run(&repo, &["commit", "--file=-"], Some(&message), &[])
+async fn commit(repo: String, message: String, amend: bool) -> Result<String, String> {
+    let mut args = vec!["commit", "--file=-"];
+    if amend {
+        args.push("--amend");
+    }
+    run(&repo, &args, Some(&message), &[])
 }
 
 /// Makes a branch at `start`, and switches to it if asked
@@ -671,6 +724,7 @@ pub fn run_app() {
             status,
             remotes,
             diff,
+            amend_staged,
             commit_info,
             commit_files,
             commit_diff,

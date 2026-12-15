@@ -45,6 +45,13 @@ function newTab() {
     files: { staged: false, selection: selection.EMPTY },
     diff: null,
     message: "",
+    // Whether the commit button amends the last commit, and the message it
+    // filled in, so unticking can take that away again
+    amend: false,
+    amendMessage: null,
+    // While amending, the staged files compared with the commit before the
+    // last one, so the last commit's own files are among them
+    amendStaged: [],
     // What git is busy doing, like "Pushing main…", or null
     busy: null,
     // The pictures' addresses, kept by the view showing them, so each can let
@@ -256,6 +263,7 @@ export async function refresh(tab = current()) {
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
+    tab.amendStaged = tab.amend && tab.status.branch.oid ? await amendStagedFiles(tab) : [];
     if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
       tab.selectedCommit = null;
       tab.details = null;
@@ -266,6 +274,11 @@ export async function refresh(tab = current()) {
     fail(error);
   }
   redraw();
+}
+
+async function amendStagedFiles(tab) {
+  const files = parseNameStatus(await gitIn(tab)("amend_staged"));
+  return files.map(({ status, path, oldPath }) => ({ path, status, ...(oldPath && { origPath: oldPath }) }));
 }
 
 export function setView(view) {
@@ -582,7 +595,8 @@ export function pull(mode = "default") {
 function filesIn(tab, staged) {
   const { status } = tab;
   if (!status) return [];
-  return staged ? status.staged : [...status.conflicted, ...status.unstaged];
+  if (staged) return tab.amend ? tab.amendStaged : status.staged;
+  return [...status.conflicted, ...status.unstaged];
 }
 
 export function changeList(staged) {
@@ -611,12 +625,16 @@ async function loadChangesDiff(tab) {
   }
   const { path, origPath } = file;
   const untracked = file.status === "?";
+  const amend = staged && tab.amend;
+  // While amending, a staged picture is compared with the commit before the
+  // last one, which the first commit doesn't have
+  const base = amend ? parentOf(tab, tab.status.branch.oid) : "HEAD";
   tab.diff = await loadFileDiff(
     tab,
     "changes",
     path,
-    () => gitIn(tab)("diff", { path, staged, untracked }),
-    staged ? { source: "HEAD", path: origPath ?? path } : { source: "index", path },
+    () => gitIn(tab)("diff", { path, staged, untracked, amend }),
+    staged ? base && { source: base, path: origPath ?? path } : { source: "index", path },
     staged ? { source: "index", path } : { source: "working", path }
   );
 }
@@ -672,9 +690,12 @@ export async function toggleFiles(path, staged) {
   const chosen = path && !isSelected(path, staged) ? [path] : tab.files.selection.paths;
   if (chosen.length === 0) return;
   const before = listPaths(tab, fromStaged);
-  const done = await act(tab, fromStaged ? "Unstaging…" : "Staging…", fromStaged ? "unstage" : "stage", {
-    paths: chosen,
-  });
+  const done = await act(
+    tab,
+    fromStaged ? "Unstaging…" : "Staging…",
+    fromStaged ? "unstage" : "stage",
+    fromStaged ? { paths: chosen, amend: tab.amend } : { paths: chosen }
+  );
   if (!done) return;
   const next = selection.afterRemoving(before, chosen, listPaths(tab, fromStaged));
   // When the list's empty, follow the files to the other list
@@ -692,7 +713,8 @@ export function stage(paths) {
 
 export function unstage(paths) {
   if (paths.length === 0) return null;
-  return act(current(), "Unstaging…", "unstage", { paths });
+  const tab = current();
+  return act(tab, "Unstaging…", "unstage", { paths, amend: tab.amend });
 }
 
 // The files a right-click on one acts on: every selected file, if it's one
@@ -710,7 +732,7 @@ export async function filesFor(path, staged) {
 export async function stashFiles(files, message) {
   const tab = current();
   const renamed = files.filter((file) => file.origPath).flatMap((file) => [file.path, file.origPath]);
-  if (renamed.length > 0 && !(await act(tab, "Stashing…", "unstage", { paths: renamed }))) return null;
+  if (renamed.length > 0 && !(await act(tab, "Stashing…", "unstage", { paths: renamed, amend: false }))) return null;
   const paths = [...new Set([...files.map((file) => file.path), ...renamed])];
   const what = files.length === 1 ? files[0].path : `${files.length} files`;
   const done = await act(tab, "Stashing…", "stash_files", { paths, message }, () => `Stashed ${what}`);
@@ -724,14 +746,50 @@ export function setMessage(message) {
 
 export function canCommit() {
   const tab = current();
-  return !tab.busy && tab.status?.staged.length > 0 && tab.message.trim() !== "";
+  if (tab.busy || tab.message.trim() === "") return false;
+  // Amending can change only the message, so it needn't have anything staged
+  return tab.amend ? tab.status?.branch.oid != null : tab.status?.staged.length > 0;
+}
+
+// Amending starts from the last commit's message, unless one's been written
+export async function setAmend(on) {
+  const tab = current();
+  tab.amend = on;
+  if (on && tab.message.trim() === "" && tab.status?.branch.oid) {
+    try {
+      const { message } = parseCommitInfo(await gitIn(tab)("commit_info", { commit: tab.status.branch.oid }));
+      // Unless it was unticked, or a message typed, while that loaded
+      if (tab.amend && tab.message.trim() === "") tab.message = tab.amendMessage = message;
+    } catch (error) {
+      fail(error);
+    }
+  } else if (!on && tab.message === tab.amendMessage) {
+    tab.message = "";
+  }
+  if (!on) tab.amendMessage = null;
+  // The staged files change, to include the last commit's or not
+  await refresh(tab);
+}
+
+// The commit amending would replace is on the branch's upstream already, so
+// pushing afterwards would need a force push
+export function amendingPushed() {
+  const branch = current().status?.branch;
+  return Boolean(branch?.oid && branch.upstream && branch.ahead === 0);
 }
 
 export async function commit() {
   const tab = current();
   if (!canCommit()) return;
-  const subject = tab.message.trim().split("\n")[0];
-  if (await act(tab, "Committing…", "commit", { message: tab.message }, () => `Committed “${subject}”`))
+  const { amend, message } = tab;
+  const subject = message.trim().split("\n")[0];
+  // Done before the refresh that follows, so the staged files are HEAD's again
+  const done = () => {
     tab.message = "";
+    tab.amend = false;
+    tab.amendMessage = null;
+    return (amend ? "Amended" : "Committed") + ` “${subject}”`;
+  };
+  await act(tab, amend ? "Amending…" : "Committing…", "commit", { message, amend }, done);
   redraw();
 }

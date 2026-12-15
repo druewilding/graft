@@ -1,14 +1,17 @@
 // What's changed in the working tree: unstaged and staged files, the selected
 // file's diff, and the commit message
 
-import { badge, button, div, h2, p, span, textarea } from "klods-js";
+import { badge, button, checkbox, div, h2, p, span, textarea } from "klods-js";
 
 import {
+  amendingPushed,
   canCommit,
+  changeList,
   clickFile,
   commit,
   filesFor,
   isSelected,
+  setAmend,
   setMessage,
   stage,
   state,
@@ -111,7 +114,22 @@ function fileList(title, files, staged) {
 }
 
 function commitBox() {
+  const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
+    checkbox({
+      label: "Amend the last commit",
+      checked: amend,
+      // Before the first commit there's nothing to amend
+      disabled: !status?.branch.oid,
+      class: "graft-commit-box__amend",
+      onchange: (event) => setAmend(event.target.checked),
+    }),
+    amend && amendingPushed()
+      ? p(
+          { class: "graft-commit-box__note" },
+          `That commit is on ${status.branch.upstream} already, so pushing afterwards will need a force push.`
+        )
+      : null,
     textarea(
       {
         id: "graft-message",
@@ -134,7 +152,7 @@ function commitBox() {
         onclick: commit,
         title: shortcutLabel("Enter"),
       },
-      "Commit"
+      amend ? "Amend" : "Commit"
     ),
   ]);
 }
@@ -145,7 +163,7 @@ export function changesView() {
   return div({ class: "graft-changes" }, [
     div({ class: "graft-changes__side" }, [
       fileList("Unstaged", [...status.conflicted, ...status.unstaged], false),
-      fileList("Staged", status.staged, true),
+      fileList("Staged", changeList(true), true),
       commitBox(),
     ]),
     div({ class: "graft-changes__diff" }, [
