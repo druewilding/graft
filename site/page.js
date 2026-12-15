@@ -20,6 +20,7 @@ import {
   grid,
   h1,
   h2,
+  h3,
   header,
   img,
   kbd,
@@ -58,6 +59,30 @@ const keysIcon = () =>
   icon(
     '<rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5 9.5h6"/>'
   );
+const checkIcon = () =>
+  span(
+    { class: "site-also__check", "aria-hidden": "true" },
+    raw(
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>'
+    )
+  );
+
+// What the cards don't have room for
+const ALSO = [
+  "Amend the last commit, and force push it",
+  "Cherry-pick a commit onto your branch",
+  "Merge, and fix any conflicts in Changes",
+  "Stash just the files you choose, with a name",
+  "Discard changes, after asking first",
+  "Delete branches, here or on a remote",
+  "Messages with Markdown, emoji and links",
+  "Friendly dates: today, yesterday, Friday",
+  "A status bar that says what git is doing",
+  "Updates itself from its menu",
+  "Keyboard shortcuts for everyday git",
+  "Open repositories from a Mac's terminal",
+];
+
 const tabsIcon = () =>
   icon(
     '<path d="M2 13V4.5c0-.55.45-1 1-1h3.5l1 1.5H13c.55 0 1 .45 1 1V13"/><path d="M1.5 13h13"/><path d="M8.5 3.5h3l1 1.5"/>'
@@ -90,12 +115,17 @@ function feature(iconNode, title, text) {
 
 function siteHeader() {
   return header({ class: "site-header" }, [
-    a({ class: "site-brand", href: "./" }, [img({ src: "./icon.svg", alt: "", width: 32, height: 32 }), "Graft"]),
+    a({ class: "site-brand", href: "./" }, [
+      img({ src: "./icon.svg", alt: "", width: 32, height: 32 }),
+      span({ class: "site-brand__name" }, "Graft"),
+    ]),
     nav(
       { class: "site-nav", "aria-label": "Graft" },
       ul([
         li(a({ href: "#features" }, "Features")),
         li(a({ href: "#download" }, "Download")),
+        // The release notes of the version this page was built from
+        li(a({ href: `${github}/releases/tag/v${version}` }, "What's new")),
         li(a({ href: github }, "GitHub")),
       ])
     ),
@@ -168,6 +198,7 @@ function features() {
         "Open as many as you like. Graft opens them all again next time, with your recent ones a click away."
       ),
     ]),
+    div({ class: "site-also" }, [h3("And also"), ul(ALSO.map((thing) => li([checkIcon(), thing])))]),
   ]);
 }
 
@@ -202,6 +233,17 @@ function sha256() {
   ]);
 }
 
+// Why Graft exists, in Drue's words
+function story() {
+  return section({ class: "site-section site-story" }, [
+    h2("Why I made Graft"),
+    p(
+      "My favourite git client couldn't open SHA-256 repositories, so I built my own. I've used Graft for my own work every day since its first version, and I keep making it better."
+    ),
+    p({ class: "site-story__signature" }, ["— ", a({ href: "https://www.druewilding.com/" }, "Drue")]),
+  ]);
+}
+
 function downloadCard(system, title, detail, main, others) {
   return card({ class: "site-download", "data-system": system }, [
     cardBody([
@@ -230,21 +272,21 @@ function download() {
       downloadCard(
         "mac",
         "macOS",
-        "For Apple silicon and Intel Macs",
+        "macOS 11 or later, any Mac",
         { label: "Download .dmg", file: "Graft-macOS.dmg" },
         []
       ),
       downloadCard(
         "windows",
         "Windows",
-        "For Windows 10 and 11",
+        "Windows 10 or 11",
         { label: "Download installer", file: "Graft-Windows-setup.exe" },
         [{ label: ".msi", file: "Graft-Windows.msi" }]
       ),
       downloadCard(
         "linux",
         "Linux",
-        "For most distributions",
+        "Ubuntu 22.04 or later, or similar",
         { label: "Download AppImage", file: "Graft-Linux.AppImage" },
         [{ label: ".deb", file: "Graft-Linux.deb" }]
       ),
@@ -304,7 +346,7 @@ function siteFooter() {
 export function renderPage() {
   return [
     siteHeader(),
-    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), download()]),
+    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), story(), download()]),
     siteFooter(),
   ]
     .map((node) => node.toString())

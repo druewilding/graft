@@ -54,6 +54,7 @@ html {
 }
 
 .site-brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--klods-space-2);
@@ -72,6 +73,7 @@ html {
 }
 
 .site-nav a {
+  white-space: nowrap;
   color: var(--klods-color-muted);
   text-decoration: none;
 }
@@ -237,6 +239,40 @@ html {
   grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
 }
 
+/* What the feature cards don't have room for */
+
+.site-also {
+  margin-top: var(--klods-space-7);
+}
+
+.site-also h3 {
+  margin: 0 0 var(--klods-space-4);
+  font-size: var(--klods-font-size-xl);
+  text-align: center;
+}
+
+.site-also ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: var(--klods-space-3) var(--klods-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-also li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--klods-space-2);
+  color: var(--klods-color-muted);
+}
+
+.site-also__check {
+  flex: none;
+  translate: 0 0.15em;
+  color: var(--klods-color-accent);
+}
+
 /* SHA-256 */
 
 .site-sha {
@@ -262,6 +298,29 @@ html {
   margin: 0;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-lg);
+}
+
+/* Why Graft exists */
+
+.site-story {
+  max-width: 40rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.site-story h2 {
+  margin-bottom: var(--klods-space-4);
+}
+
+.site-story p {
+  margin: 0;
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
+.site-story .site-story__signature {
+  margin-top: var(--klods-space-3);
+  color: var(--klods-color-muted);
 }
 
 /* Downloads */
@@ -484,7 +543,9 @@ html {
 
     .site-feature,
     .site-gallery .site-shot,
+    .site-also,
     .site-sha > *,
+    .site-story,
     .site-download,
     .site-unsigned {
       animation: site-reveal linear both;
@@ -513,7 +574,29 @@ html {
     gap: var(--klods-space-3);
   }
 
+  /* Just the icon, so the links fit on a phone */
+  .site-brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .site-section {
     padding-block: var(--klods-space-7);
+  }
+}
+
+/* The smallest phones */
+@media (max-width: 24rem) {
+  .site-header.klods-header {
+    gap: var(--klods-space-2);
+    padding-inline: var(--klods-space-3);
+  }
+
+  .site-nav ul {
+    gap: var(--klods-space-2);
+    font-size: var(--klods-font-size-sm);
   }
 }
