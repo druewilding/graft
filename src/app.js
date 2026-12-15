@@ -12,6 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
 
+import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
 import { imageType } from "./git/images.js";
@@ -85,7 +86,7 @@ export function onChange(fn) {
   redraw = fn;
 }
 
-function fail(error) {
+export function fail(error) {
   showToast({ variant: "danger", duration: 10000 }, String(error));
 }
 
@@ -519,32 +520,47 @@ export function updateBranch(local, remote, how) {
   );
 }
 
-// Pushes a local branch, and opens GitHub's page for a new pull request from
-// it if asked
-export async function push(branch, { pullRequest = false } = {}) {
+// What the push and pull dialogs offer: the remotes, every branch, and the
+// remote branch that `branch` tracks. Null if it can't be found out.
+export async function branchChoices(branch) {
   const tab = current();
-  if (!tab.repo || !branch) return;
-  let remotes;
+  if (!tab.repo) return null;
   try {
-    remotes = parseRemotes(await gitIn(tab)("remotes"));
+    const remotes = parseRemotes(await gitIn(tab)("remotes"));
+    const branches = parseBranches(
+      await gitIn(tab)("branches"),
+      remotes.map((remote) => remote.name)
+    );
+    const upstream = branch ? await upstreamOf(branch) : null;
+    return { remotes, branches, upstream, defaultRemote: defaultRemote(remotes)?.name ?? remotes[0]?.name };
   } catch (error) {
-    return fail(error);
+    fail(error);
+    return null;
   }
-  if (remotes.length === 0) return fail("This repository has no remotes to push to.");
+}
+
+// Pushes a local branch to a branch of the same name on `remote`, and opens
+// GitHub's page for a new pull request from it if asked. A force push
+// replaces the branch there (see the Rust).
+export async function push(branch, remote, { force = false, tags = false, pullRequest = false } = {}) {
+  const tab = current();
+  if (!tab.repo || !branch || !remote) return;
   const done = await act(
     tab,
-    `Pushing ${branch}…`,
+    `${force ? "Force pushing" : "Pushing"} ${branch} to ${remote}…`,
     "push",
-    { branch, remote: defaultRemote(remotes)?.name ?? "" },
-    () => `Pushed ${branch}`
+    { branch, remote, force, tags },
+    () => `${force ? "Force pushed" : "Pushed"} ${branch} to ${remote}`
   );
   if (!done || !pullRequest) return;
 
-  const { remote, remoteBranch } = done.result;
-  const url = pullRequestUrl(
-    remotes.find((r) => r.name === remote)?.url ?? "",
-    remoteBranch.replace(/^refs\/heads\//, "")
-  );
+  let url = null;
+  try {
+    const remotes = parseRemotes(await gitIn(tab)("remotes"));
+    url = pullRequestUrl(remotes.find((r) => r.name === remote)?.url ?? "", branch);
+  } catch {
+    // The push worked; only the page can't be found
+  }
   if (url) await openUrl(url);
   else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
 }
@@ -579,14 +595,19 @@ const PULL_MODES = {
 
 // Pulls into the current branch: `mode` is "default" (the person's own git
 // settings), "ff-only", "rebase" or "merge"
-export function pull(mode = "default") {
+// Pulls a remote branch into the current branch
+export function pull(remote, branch, mode = "default") {
   const tab = current();
-  const branch = currentBranch();
-  if (!branch) return;
-  if (!tab.status.branch.upstream) {
-    return fail(`${branch} doesn't track a remote branch yet, so there's nowhere to pull from. Push it first.`);
-  }
-  return act(tab, `Pulling ${branch}${PULL_MODES[mode]}…`, "pull", { mode }, () => `Pulled ${branch}`);
+  const into = currentBranch();
+  if (!into || !remote || !branch) return;
+  const from = `${remote}/${branch}`;
+  return act(
+    tab,
+    `Pulling ${from} into ${into}${PULL_MODES[mode]}…`,
+    "pull",
+    { mode, remote, branch },
+    () => `Pulled ${from} into ${into}`
+  );
 }
 
 // Changes. Each list (unstaged and staged) can have several files selected;

@@ -452,6 +452,21 @@ async fn branch_upstream(repo: String, name: String) -> Result<String, String> {
     )
 }
 
+/// Every local and remote branch, one full name a line, which
+/// src/git/branches.js reads
+#[tauri::command]
+async fn branches(repo: String) -> Result<String, String> {
+    git(
+        &repo,
+        &[
+            "for-each-ref",
+            "--format=%(refname)",
+            "refs/heads",
+            "refs/remotes",
+        ],
+    )
+}
+
 /// Deletes a branch from a remote, for everyone who uses it, and with it the
 /// remote branch here
 #[tauri::command]
@@ -516,13 +531,27 @@ struct Pushed {
     remote_branch: String,
 }
 
-/// Pushes a local branch to the branch of the same name that it tracks. A
-/// branch that doesn't track one yet, or tracks one with another name, goes to
-/// a branch of its own name, and tracks that from then on. `remote` is where a
-/// branch that doesn't track anything goes (empty if there's no obvious one).
+/// Pushes a local branch to a branch of the same name on `remote`. If it
+/// doesn't track that one yet, it does from then on. (A branch that tracks one
+/// with another name, as one made from origin/main does, isn't pushed there,
+/// as git's own push wouldn't: that would put its commits straight onto main.)
+///
+/// With `force`, it replaces the remote branch even if that has commits this
+/// one doesn't, as after amending or rebasing. Only if they're commits this
+/// repository has seen, though: anything pushed there since the last fetch
+/// stops it (`--force-with-lease --force-if-includes`). With `tags`, every tag
+/// goes too.
 #[tauri::command]
-async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, String> {
+async fn push(
+    repo: String,
+    branch: String,
+    remote: String,
+    force: bool,
+    tags: bool,
+) -> Result<Pushed, String> {
     check_branch(&repo, &branch)?;
+    check_name(&remote)?;
+    let local = format!("refs/heads/{branch}");
     let tracked_remote = git_maybe(
         &repo,
         &["config", "--get", &format!("branch.{branch}.remote")],
@@ -531,55 +560,26 @@ async fn push(repo: String, branch: String, remote: String) -> Result<Pushed, St
         &repo,
         &["config", "--get", &format!("branch.{branch}.merge")],
     )?;
-    let local = format!("refs/heads/{branch}");
-    // "." means it tracks another local branch, which isn't somewhere to push
-    let tracked_remote = tracked_remote.filter(|tracked| tracked != ".");
-    let pushed = match (tracked_remote, tracked_branch) {
-        // Only push to the tracked branch when it has the same name, as git's
-        // own push does. A branch made from origin/main tracks origin/main,
-        // and pushing it there would put its commits straight onto main.
-        (Some(tracked_remote), Some(tracked_branch)) if tracked_branch == local => {
-            git(
-                &repo,
-                &[
-                    "push",
-                    "--porcelain",
-                    &tracked_remote,
-                    &format!("{local}:{local}"),
-                ],
-            )?;
-            Pushed {
-                remote: tracked_remote,
-                remote_branch: local,
-            }
-        }
-        // Otherwise, to a branch of its own name, which it tracks from then
-        // on: on the remote it already uses, or else the usual one
-        (tracked_remote, _) => {
-            let remote = tracked_remote.unwrap_or(remote);
-            if remote.is_empty() {
-                return Err(format!(
-                    "{branch} doesn't track a remote branch, and there's no remote called origin to push it to"
-                ));
-            }
-            check_name(&remote)?;
-            git(
-                &repo,
-                &[
-                    "push",
-                    "--porcelain",
-                    "--set-upstream",
-                    &remote,
-                    &format!("{local}:{local}"),
-                ],
-            )?;
-            Pushed {
-                remote,
-                remote_branch: local,
-            }
-        }
-    };
-    Ok(pushed)
+    let tracks_it =
+        tracked_remote.as_deref() == Some(&remote) && tracked_branch.as_deref() == Some(&local);
+
+    let refspec = format!("{local}:{local}");
+    let mut args = vec!["push", "--porcelain"];
+    if !tracks_it {
+        args.push("--set-upstream");
+    }
+    if force {
+        args.extend(["--force-with-lease", "--force-if-includes"]);
+    }
+    if tags {
+        args.push("--tags");
+    }
+    args.extend([remote.as_str(), &refspec]);
+    git(&repo, &args)?;
+    Ok(Pushed {
+        remote,
+        remote_branch: local,
+    })
 }
 
 #[derive(serde::Serialize)]
@@ -663,10 +663,18 @@ async fn fetch(repo: String, remote: String) -> Result<(), String> {
     git(&repo, &["fetch", "--prune", &remote]).map(|_| ())
 }
 
-/// Pulls into the current branch. `mode` is "default" for the person's own
-/// settings (pull.rebase and pull.ff), or "ff-only", "rebase" or "merge".
+/// Pulls a remote branch into the current branch. `mode` is "default" for the
+/// person's own settings (pull.rebase and pull.ff), or "ff-only", "rebase" or
+/// "merge".
 #[tauri::command]
-async fn pull(repo: String, mode: String) -> Result<String, String> {
+async fn pull(
+    repo: String,
+    mode: String,
+    remote: String,
+    branch: String,
+) -> Result<String, String> {
+    check_name(&remote)?;
+    check_name(&branch)?;
     let how: &[&str] = match mode.as_str() {
         "default" => &[],
         "ff-only" => &["--ff-only"],
@@ -678,6 +686,8 @@ async fn pull(repo: String, mode: String) -> Result<String, String> {
     // Put uncommitted changes aside while pulling, and bring them back after
     let mut args = vec!["pull", "--autostash"];
     args.extend(how);
+    let refspec = format!("refs/heads/{branch}");
+    args.extend([remote.as_str(), &refspec]);
     git(&repo, &args)
 }
 
@@ -742,7 +752,8 @@ pub fn run_app() {
             update_branch,
             delete_branch,
             delete_remote_branch,
-            branch_upstream
+            branch_upstream,
+            branches
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Graft")

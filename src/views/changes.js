@@ -127,7 +127,7 @@ function commitBox() {
     amend && amendingPushed()
       ? p(
           { class: "graft-commit-box__note" },
-          `That commit is on ${status.branch.upstream} already, so pushing afterwards will need a force push.`
+          `That commit is on ${status.branch.upstream} already, so you'll need to tick Force push when you push it.`
         )
       : null,
     textarea(
