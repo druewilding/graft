@@ -1,0 +1,114 @@
+// The bar along the bottom: what git is doing, with a spinner, or how the last
+// thing went. Clicking it lists what git has done in this tab lately.
+
+import {
+  button,
+  checkCircleIcon,
+  dangerCircleIcon,
+  div,
+  li,
+  modal,
+  modalBody,
+  modalClose,
+  modalHeader,
+  modalPanel,
+  modalTitle,
+  openModal,
+  p,
+  pre,
+  span,
+  ul,
+  warningIcon,
+} from "klods-js";
+
+import { state } from "../app.js";
+import { friendlyDate, fullDate } from "../dates.js";
+
+const MARKS = {
+  done: [checkCircleIcon, "Done"],
+  warning: [warningIcon, "Stopped"],
+  failed: [dangerCircleIcon, "Failed"],
+};
+
+export function spinner() {
+  return span({ class: "graft-spinner", "aria-hidden": "true" });
+}
+
+function mark(entry) {
+  if (entry.state === "working") return spinner();
+  const [icon, name] = MARKS[entry.state];
+  return span({ class: "graft-activity__mark", title: name }, icon({ size: "small", label: name }));
+}
+
+function when(entry) {
+  const date = entry.finished ?? entry.started;
+  return span({ class: "graft-activity__when", title: fullDate(date) }, friendlyDate(date));
+}
+
+// Screen readers hear what git is doing and how it went from a live region
+// that stays put, since the bar itself is drawn afresh on every change
+let live = null;
+function announce(text) {
+  if (!live) {
+    live = div({ class: "klods-sr-only", role: "status", "aria-live": "polite" }).render(document.body);
+  }
+  if (live.textContent !== text) live.textContent = text;
+}
+
+export function statusBar() {
+  const last = state.activity.at(-1);
+  announce(last?.text ?? "");
+  refreshList();
+  return div({ class: "graft-status-bar" }, [
+    button(
+      {
+        variant: "ghost",
+        class: ["graft-status", last && `graft-activity--${last.state}`],
+        title: "Show what git has done here lately",
+        "aria-haspopup": "dialog",
+        disabled: !last,
+        onclick: openActivity,
+      },
+      last
+        ? [mark(last), span({ class: "graft-status__text" }, last.text), last.finished ? when(last) : null]
+        : span({ class: "graft-status__text" }, "Nothing done here yet")
+    ),
+  ]);
+}
+
+function entryView(entry) {
+  return li({ class: ["graft-activity__entry", `graft-activity--${entry.state}`] }, [
+    mark(entry),
+    div({ class: "graft-activity__text" }, [
+      p(entry.text),
+      // Git's own message when something went wrong
+      entry.detail ? pre({ class: "graft-activity__more" }, entry.detail) : null,
+    ]),
+    when(entry),
+  ]);
+}
+
+// The open list, and the tab's log it shows, so it keeps up as git finishes
+// things
+let list = null;
+let listLog = null;
+
+function refreshList() {
+  if (!list?.isConnected) return;
+  list.replaceChildren(...[...listLog].reverse().map((entry) => entryView(entry).render()));
+}
+
+// Newest first
+export function openActivity() {
+  if (state.activity.length === 0 || document.querySelector(".graft-activity")) return;
+  listLog = state.activity;
+  const dialog = modal({ class: "graft-activity", onclose: (event) => event.target.remove() }, [
+    modalPanel([
+      modalHeader([modalTitle("Recent activity"), modalClose()]),
+      modalBody(ul({ class: "graft-activity__list" })),
+    ]),
+  ]).render(document.body);
+  list = dialog.querySelector(".graft-activity__list");
+  refreshList();
+  openModal(dialog);
+}

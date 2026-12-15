@@ -16,6 +16,7 @@ Graft can:
 - stash the changes to the files you choose, with a name for the stash, or discard them
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub
 - compare pictures side by side, with a swipe, or as an onion skin
+- say what git is doing in a status bar, which lists what it's done lately, with git's own message when something didn't work
 
 ## Shortcuts
 

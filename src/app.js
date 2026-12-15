@@ -12,6 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
 
+import * as activity from "./activity.js";
 import { whyNotCommit } from "./commit-check.js";
 import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
@@ -65,6 +66,8 @@ function newTab() {
     amendStaged: [],
     // What git is busy doing, like "Pushing main…", or null
     busy: null,
+    // What git has been doing here, newest last (see src/activity.js)
+    activity: [],
     // The pictures' addresses, kept by the view showing them, so each can let
     // go of its own when it moves on
     imageUrls: { changes: new Set(), details: new Set() },
@@ -98,8 +101,41 @@ export function onChange(fn) {
   redraw = fn;
 }
 
-export function fail(error) {
-  showToast({ variant: "danger", duration: 10000 }, String(error));
+// Says what went wrong, and keeps it in the tab's activity
+export function fail(error, tab = current()) {
+  const text = String(error);
+  if (tab.repo) activity.record(tab.activity, { failed: text });
+  showToast({ variant: "danger", duration: 10000 }, text);
+  redraw();
+}
+
+// Starts an entry in the tab's activity, for the status bar
+function begin(tab, label) {
+  tab.busy = label;
+  const entry = activity.begin(tab.activity, label);
+  redraw();
+  return entry;
+}
+
+// Says how it went: a string when it worked, which only the status bar shows,
+// or { warning } or { failed }, which pop up too, since they need doing
+// something about. Null leaves nothing behind.
+function settle(tab, entry, outcome) {
+  activity.settle(tab.activity, entry, outcome);
+  toastFor(entry);
+}
+
+// Says something that happened after a git action, the same way
+function note(tab, outcome) {
+  toastFor(activity.record(tab.activity, outcome));
+  redraw();
+}
+
+function toastFor(entry) {
+  if (entry.state === "warning") showToast({ variant: "warning", duration: 10000 }, entry.text);
+  if (entry.state === "failed") {
+    showToast({ variant: "danger", duration: 10000 }, [entry.text, entry.detail].filter(Boolean).join(": "));
+  }
 }
 
 const repoName = (tab) => (tab.repo ? tab.repo.root.split(/[\\/]/).at(-1) : null);
@@ -111,16 +147,16 @@ function gitIn(tab) {
 
 // Runs a git action that changes something, then reloads. Resolves to
 // { result } when it worked, or null when it didn't (having said why).
+// `success` turns git's answer into what to say (see settle).
 async function act(tab, label, command, args, success) {
   if (tab.busy) return null;
-  tab.busy = label;
-  redraw();
+  const entry = begin(tab, label);
   try {
     const result = await gitIn(tab)(command, args);
-    if (success) showToast({ variant: "success" }, success(result));
+    settle(tab, entry, success?.(result));
     return { result };
   } catch (error) {
-    fail(error);
+    settle(tab, entry, { failed: String(error) });
     return null;
   } finally {
     tab.busy = null;
@@ -208,7 +244,7 @@ async function openRepo(path, tab) {
     saveTabs();
     await refresh(tab);
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     // It's no use offering it again if it's gone
     forget(path);
   }
@@ -303,7 +339,7 @@ export async function refresh(tab = current()) {
     tab.files.selection = selection.prune(tab.files.selection, listPaths(tab, tab.files.staged));
     await loadChangesDiff(tab);
   } catch (error) {
-    fail(error);
+    fail(error, tab);
   }
   redraw();
 }
@@ -458,7 +494,7 @@ export async function switchBranch(ref) {
     try {
       comparison = await gitIn(tab)("compare_branch", { branch: local, remoteBranch: ref.name });
     } catch (error) {
-      return fail(error);
+      return fail(error, tab);
     }
     if (comparison) return openUpdateBranch({ local, remote: ref.name, ...comparison });
     return act(
@@ -488,16 +524,19 @@ const broughtAlong = (carried) => (carried ? ", and brought your changes along" 
 export async function deleteBranch(name, force = false) {
   const tab = current();
   if (tab.busy) return null;
-  tab.busy = `Deleting ${name}…`;
-  redraw();
+  const entry = begin(tab, `Deleting ${name}…`);
   try {
     // Git says which commit it was on, so it could be made again
     const message = await gitIn(tab)("delete_branch", { name, force });
-    showToast({ variant: "success", duration: 10000 }, message.trim().replace(/\.$/, ""));
+    settle(tab, entry, message.trim().replace(/\.$/, ""));
     return "deleted";
   } catch (error) {
-    if (/not fully merged/.test(String(error))) return "not-merged";
-    fail(error);
+    // The dialog asks again
+    if (/not fully merged/.test(String(error))) {
+      settle(tab, entry, null);
+      return "not-merged";
+    }
+    settle(tab, entry, { failed: String(error) });
     return null;
   } finally {
     tab.busy = null;
@@ -560,7 +599,7 @@ export async function branchChoices(branch) {
     const upstream = branch ? await upstreamOf(branch) : null;
     return { remotes, branches, upstream, defaultRemote: defaultRemote(remotes)?.name ?? remotes[0]?.name };
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     return null;
   }
 }
@@ -588,7 +627,7 @@ export async function push(branch, remote, { force = false, tags = false, pullRe
     // The push worked; only the page can't be found
   }
   if (url) await openUrl(url);
-  else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
+  else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`, tab);
 }
 
 // Opens a pull request (or issue: GitHub sends you to whichever it is) on
@@ -611,7 +650,7 @@ export async function remoteList() {
   try {
     return parseRemotes(await gitIn(tab)("remotes"));
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     return [];
   }
 }
@@ -655,17 +694,16 @@ export async function merge(what, label, mode = "default") {
   const tab = current();
   const into = currentBranch();
   if (!into || !what) return;
-  const done = await act(tab, `Merging ${label} into ${into}…`, "merge", { what, mode });
-  if (!done) return;
-  if (done.result === "conflicts") {
+  const done = await act(tab, `Merging ${label} into ${into}…`, "merge", { what, mode }, (result) =>
+    result === "conflicts"
+      ? {
+          warning: `Merging ${label} into ${into} stopped for conflicts. Fix them, stage the files and commit to finish.`,
+        }
+      : `Merged ${label} into ${into}`
+  );
+  if (done?.result === "conflicts") {
     tab.view = "changes";
-    showToast(
-      { variant: "warning", duration: 10000 },
-      `Merging ${label} into ${into} stopped for conflicts. Fix them, stage the files and commit to finish.`
-    );
     redraw();
-  } else {
-    showToast({ variant: "success" }, `Merged ${label} into ${into}`);
   }
 }
 
@@ -676,26 +714,32 @@ export async function cherryPick(commit) {
   const onto = currentBranch();
   if (!onto) return null;
   const what = `${commit.shortHash} ${commit.subject}`;
-  const done = await act(tab, `Cherry-picking ${commit.shortHash} onto ${onto}…`, "cherry_pick", {
-    commit: commit.hash,
-  });
+  const done = await act(
+    tab,
+    `Cherry-picking ${commit.shortHash} onto ${onto}…`,
+    "cherry_pick",
+    { commit: commit.hash },
+    (result) => {
+      // Git stops when the changes are on the branch already, with nothing
+      // to fix, so that's undone below, and said once it has been
+      if (result === "empty") return null;
+      if (result === "conflicts") {
+        return {
+          warning: `Cherry-picking ${what} stopped for conflicts. Fix them, stage the files and commit to finish.`,
+        };
+      }
+      return `Copied ${what} onto ${onto}`;
+    }
+  );
   if (!done) return null;
-  // Git stops when the changes are on the branch already, with nothing to
-  // fix, so that's undone
   if (done.result === "empty") {
     await act(tab, "Undoing the cherry-pick…", "cherry_pick_abort", {});
-    fail(`${what}: its changes are on ${onto} already, so there's nothing to copy.`);
+    note(tab, { warning: `${what}: its changes are on ${onto} already, so there's nothing to copy.` });
     return null;
   }
   if (done.result === "conflicts") {
     tab.view = "changes";
-    showToast(
-      { variant: "warning", duration: 10000 },
-      `Cherry-picking ${what} stopped for conflicts. Fix them, stage the files and commit to finish.`
-    );
     redraw();
-  } else {
-    showToast({ variant: "success" }, `Copied ${what} onto ${onto}`);
   }
   return done;
 }
@@ -937,7 +981,7 @@ export async function setAmend(on) {
         if (tab.message.trim() === "") tab.message = tab.amendMessage = message;
       }
     } catch (error) {
-      fail(error);
+      fail(error, tab);
     }
   } else if (!on && tab.message === tab.amendMessage) {
     tab.message = "";

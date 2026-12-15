@@ -20,6 +20,7 @@ import {
 } from "klods-js";
 
 import { deleteBranch, deleteRemoteBranch, upstreamOf } from "../app.js";
+import { spinner } from "./status-bar.js";
 
 const splitRemote = (name) => {
   const slash = name.indexOf("/");
@@ -47,11 +48,17 @@ export async function openDeleteBranch(ref) {
             const box = event.target;
             const alsoRemote = upstream && box.elements.remote?.checked;
             for (const control of box.querySelectorAll("button, input")) control.disabled = true;
+            // Deleting from a remote can take a while, so it shows it's working
+            const label = submit.textContent;
+            submit.replaceChildren(spinner().render(), "Deleting…");
             if (remote) {
               await deleteRemoteBranch(splitRemote(ref.name).remote, splitRemote(ref.name).branch);
             } else {
               const result = await deleteBranch(ref.name, force);
-              if (result === "not-merged") return askAgain(box);
+              if (result === "not-merged") {
+                submit.textContent = label;
+                return askAgain(box);
+              }
               if (result === "deleted" && alsoRemote) await deleteRemoteBranch(upstream.remote, upstream.branch);
             }
             box.closest("dialog")?.close();

@@ -41,6 +41,7 @@ import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
+import { statusBar } from "./views/status-bar.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
 function branchInfo() {
@@ -132,7 +133,7 @@ function appHeader() {
         h1({ class: "graft-title" }, repo.root.split(/[\\/]/).at(-1)),
         badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()),
       ]),
-      state.busy ? span({ class: "graft-busy", role: "status" }, state.busy) : branchInfo(),
+      branchInfo(),
     ]),
     buttonGroup({ class: "graft-header__views" }, [
       viewButton("history", "History", "1"),
@@ -236,6 +237,7 @@ function render() {
     tabBar(),
     state.repo ? appHeader() : null,
     div({ class: "graft-main" }, mainView()),
+    state.repo ? statusBar() : null,
   ]).render(app);
   updateMenu();
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";

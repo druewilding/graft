@@ -19,6 +19,7 @@ A git client, built with Tauri: the window is HTML, CSS and JS (with klods, bund
 - `src/app.js`: the state and the actions that change it; each action runs git, then reloads the log and status. Each open repository is a tab with its own state, and `state` is the active tab's (a Proxy). An action must take hold of its tab first (`const tab = current()`) and only change that tab, never `state`, so git work that finishes after a tab switch lands in the right tab. Settings shared by every tab are in `prefs`.
 - `src/views/`: history (with the selected commit's `details.js` below it), changes, the new branch dialog, the shared `diff.js` (text, or pictures side by side, swiped or as an onion skin) and the right-click `menu.js`
 - `src/keys.js`: shortcuts, with ⌘ on a Mac and Ctrl elsewhere
+- `src/activity.js`: what git has been doing in each tab, which `act` in `app.js` writes to and the status bar (`src/views/status-bar.js`) shows. Successes only show there; warnings and failures pop up as toasts too
 - `src/dates.js`: friendly commit dates ("Today, 14:32", "Friday, 09:05"), following the computer's language and region
 
 Pictures are fetched as bytes (`file_bytes`) from a commit, the index or the working tree, and shown from blob URLs, which each view lets go of when it moves on. Pull requests open GitHub's `/pull/new/<branch>` page in the browser, so `gh` isn't needed. Switching branches and updating one from a remote carry uncommitted changes along (`carrying_changes` in `lib.rs`: stash, do it, pop), and pulls use `--autostash`, as Fork does; if the changes clash, git marks the clashes and keeps the stash. On a Mac, Graft opens folders it's handed (`open -a Graft <folder>`, which the README's `graft` command uses, or a folder dropped on the Dock icon): `Info.plist` says it takes folders, `on_event` in `lib.rs` keeps them until the window asks for them (`opened_folders`), and `openAskedFor` in `app.js` opens each in a tab. Git runs with `GIT_TERMINAL_PROMPT=0`, since there's no terminal to answer a password prompt in.
@@ -33,7 +34,7 @@ The whole window is redrawn on every change, keeping scroll positions (`data-scr
 
 Use klods components for the UI. Anything that could be useful outside Graft (split panes, tree lists, keyboard shortcuts…) belongs in klods, but changes there are made separately, in the klods repo, when the user decides: don't change klods from here. Graft's own CSS classes start with `graft-`.
 
-Waiting to move into klods, when the user decides: the right-click menu (`src/views/menu.js`), the toolbar (`src/views/toolbar.js`) and the git icons (`src/icons.js`, drawn like klods' own).
+Waiting to move into klods, when the user decides: the right-click menu (`src/views/menu.js`), the toolbar (`src/views/toolbar.js`), the git icons (`src/icons.js`, drawn like klods' own), the spinner (`spinner()` and `.graft-spinner`) and the status bar with its list of recent activity (`src/views/status-bar.js`).
 
 ## Commands
 

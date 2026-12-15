@@ -19,7 +19,7 @@ body,
 
 .graft-app {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
   height: 100%;
 }
 
@@ -237,8 +237,7 @@ body,
   white-space: nowrap;
 }
 
-.graft-branch,
-.graft-busy {
+.graft-branch {
   display: flex;
   align-items: center;
   gap: var(--klods-space-1);
@@ -734,12 +733,128 @@ body,
   font-style: italic;
 }
 
-/* Busy */
+/* The status bar along the bottom, and its list of recent activity */
 
-.graft-busy {
+.graft-status-bar {
+  display: flex;
+  border-top: 1px solid var(--klods-color-border);
+  background: var(--klods-color-surface);
+}
+
+.graft-status.klods-button {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: var(--klods-space-2);
+  border-radius: 0;
+  padding: var(--klods-space-1) var(--klods-space-3);
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+  font-weight: normal;
+}
+
+.graft-status__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graft-status .graft-activity__when {
+  margin-left: auto;
+}
+
+.graft-activity__mark {
+  flex: none;
+  display: inline-flex;
+}
+
+.graft-activity--done .graft-activity__mark {
+  color: var(--klods-color-success);
+}
+
+.graft-activity--warning .graft-activity__mark {
+  color: var(--klods-color-warning);
+}
+
+.graft-activity--failed .graft-activity__mark {
+  color: var(--klods-color-danger);
+}
+
+.graft-status.graft-activity--failed .graft-status__text {
+  color: var(--klods-color-danger);
+}
+
+.graft-activity__when {
+  flex: none;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);
   white-space: nowrap;
+}
+
+.graft-activity__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graft-activity__entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--klods-space-2);
+  padding: var(--klods-space-2) 0;
+  border-bottom: 1px solid var(--klods-color-border);
+}
+
+.graft-activity__entry:last-child {
+  border-bottom: none;
+}
+
+.graft-activity__entry .graft-activity__mark,
+.graft-activity__entry .graft-spinner {
+  margin-top: 0.2em;
+}
+
+.graft-activity__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.graft-activity__text p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.graft-activity__more {
+  margin: var(--klods-space-1) 0 0;
+  max-height: 12rem;
+  overflow: auto;
+  font-size: var(--klods-font-size-sm);
+  white-space: pre-wrap;
+}
+
+/* Something happening, until git answers */
+
+.graft-spinner {
+  flex: none;
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: graft-spin 0.8s linear infinite;
+}
+
+@keyframes graft-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graft-spinner {
+    animation-duration: 2.4s;
+  }
 }
 
 /* History with a commit selected: the list above, its details below */
