@@ -35,6 +35,7 @@ import {
 } from "klods-js";
 
 import { branchIcon, pullIcon, pushIcon } from "../src/icons.js";
+import { sprig } from "./leaves.js";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const github = "https://github.com/druewilding/graft";
@@ -131,6 +132,14 @@ function siteHeader() {
   ]);
 }
 
+// A section's heading, with a sprig of leaves either side
+const heading = (text) =>
+  h2({ class: "site-heading" }, [
+    raw(sprig("left", text)),
+    span({ class: "site-heading__text" }, text),
+    raw(sprig("right", text)),
+  ]);
+
 function hero() {
   return section({ class: "site-hero" }, [
     img({ class: "site-hero__icon", src: "./icon.svg", alt: "", width: 128, height: 128 }),
@@ -154,7 +163,7 @@ function hero() {
 
 function features() {
   return section({ id: "features", class: "site-section" }, [
-    h2("Everything you do every day, in one window"),
+    heading("Everything you do every day, in one window"),
     grid({ class: "site-features", gap: 5 }, [
       feature(
         span({ class: "site-feature__icon" }, branchIcon({ size: 28 })),
@@ -223,7 +232,7 @@ function gallery() {
 function sha256() {
   return section({ class: "site-section site-sha" }, [
     hashIcon(),
-    h2("Ready for SHA-256"),
+    heading("Ready for SHA-256"),
     p([
       "Git is moving from SHA-1 to SHA-256, and GitHub now hosts SHA-256 repositories. Graft runs your own ",
       code("git"),
@@ -235,7 +244,7 @@ function sha256() {
 // An invitation to help: Graft is made in the open
 function involved() {
   return section({ id: "involved", class: "site-section site-involved" }, [
-    h2("Get involved"),
+    heading("Get involved"),
     p(
       "Graft is free, open source and made in the open, and it's better for everyone who joins in. Ideas, bug reports and pull requests are all welcome, big or small. If something's missing, or doesn't work the way you'd like, open an issue and let's talk about it."
     ),
@@ -249,7 +258,7 @@ function involved() {
 // Why Graft exists, in Drue's words
 function story() {
   return section({ class: "site-section site-story" }, [
-    h2("Why I made Graft"),
+    heading("Why I made Graft"),
     p(
       "My favourite git client couldn't open SHA-256 repositories, so I built my own. I've used Graft for my own work every day since its first version, and I keep making it better."
     ),
@@ -275,7 +284,7 @@ function downloadCard(system, title, detail, main, others) {
 
 function download() {
   return section({ id: "download", class: "site-section" }, [
-    h2("Download"),
+    heading("Download"),
     p({ class: "site-section__lead" }, ["Version ", version, ". Graft needs git 2.30 or later."]),
     p(
       { class: "site-section__lead" },

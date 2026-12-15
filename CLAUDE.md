@@ -54,7 +54,7 @@ Before calling anything done, run `npm test`, `lint:check`, `format:check` and `
 
 ## The website
 
-- `site/page.js` builds the page with klods-js, and `vite.site.config.js` renders it to HTML at build time (so the deployed page is plain HTML) and adds `assets/icon.svg`. `site/site.js` only picks the visitor's download, from the page's own links.
+- `site/page.js` builds the page with klods-js, and `vite.site.config.js` renders it to HTML at build time (so the deployed page is plain HTML) and adds `assets/icon.svg`. `site/site.js` only picks the visitor's download, from the page's own links, and grows the sprigs of leaves by each heading (`site/leaves.js`) as it comes into view.
 - `npm run screenshots` retakes `site/public/screenshots/*.png`: `scripts/sample-repo.js` makes made-up SHA-256 repositories (lantern and garden-notes), and `scripts/screenshots.js` runs Graft's real page in Chromium with Tauri's bridge answered by the same git commands as `lib.rs`. Keep those in step when a command changes, and retake the screenshots when the look changes. It also remakes `site/public/social.png`, the picture shown when the page is shared (`scripts/social-card.js`); the `og:` tags in `site/index.html` point to it at https://www.druewilding.com/graft/.
 - Downloads link to the version the site was built from, `releases/download/v<version>/Graft-macOS.dmg`, `Graft-Windows-setup.exe`, `Graft-Windows.msi`, `Graft-Linux.AppImage` and `Graft-Linux.deb`, never `releases/latest`, which points at a new release before its apps are built. Build please gives the apps those names; change both together.
 

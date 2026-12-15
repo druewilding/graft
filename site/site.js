@@ -1,5 +1,6 @@
-// The little the page does in the browser: offer the download for your system.
-// Without it, the page still has every download.
+// The little the page does in the browser: offer the download for your
+// system, and grow the leaves by each heading as it comes into view. Without
+// it, the page still has every download, and the leaves are simply there.
 
 import "klods-css";
 import "./style.css";
@@ -28,4 +29,22 @@ if (download && link) {
   download.textContent = labels[system];
   download.href = link.href;
   card.classList.add("site-download--yours");
+}
+
+// The leaves by each heading grow in as it comes into view. Without this,
+// they're simply there.
+if ("IntersectionObserver" in window) {
+  document.documentElement.classList.add("site-js");
+  const watcher = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("site-heading--in");
+        watcher.unobserve(entry.target);
+      }
+    },
+    // Once it's a quarter of the way up the window, so the growing is seen
+    { rootMargin: "0px 0px -25% 0px" }
+  );
+  for (const heading of document.querySelectorAll(".site-heading")) watcher.observe(heading);
 }

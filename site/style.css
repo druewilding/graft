@@ -101,6 +101,97 @@ html {
   text-wrap: balance;
 }
 
+/* Leaves */
+
+/* A sprig of leaves either side of each heading (site/leaves.js) */
+
+:root {
+  --site-leaf: #4f9a5f;
+  --site-stem: #d9963a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --site-leaf: #6fbf7c;
+    --site-stem: var(--site-amber);
+  }
+}
+
+.site-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--klods-space-3);
+}
+
+.site-heading__text {
+  text-wrap: balance;
+}
+
+.site-sprig {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.site-sprig--right {
+  scale: -1 1;
+}
+
+.site-sprig__stem {
+  fill: none;
+  stroke: var(--site-stem);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.site-sprig__leaf {
+  fill: var(--site-leaf);
+}
+
+/* They grow in when the heading comes into view, which site.js notices: the
+   stem draws outwards, and each leaf unfurls once it's grown past, each
+   sprig at its own pace (site/leaves.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .site-sprig__stem {
+    stroke-dasharray: 1;
+  }
+
+  .site-sprig__leaf {
+    transform-box: fill-box;
+    transform-origin: 0 100%;
+  }
+
+  /* Only growing in is animated: hiding them, when site.js starts, is
+     instant, so they're never seen shrinking away */
+  .site-heading--in .site-sprig__stem {
+    transition: stroke-dashoffset var(--time) cubic-bezier(0.4, 0, 0.2, 1) var(--delay);
+  }
+
+  .site-heading--in .site-sprig__leaf {
+    transition:
+      scale var(--time) cubic-bezier(0.2, 0.8, 0.3, 1.4) var(--delay),
+      opacity 0.5s ease var(--delay);
+  }
+
+  .site-js .site-heading:not(.site-heading--in) .site-sprig__stem {
+    stroke-dashoffset: 1;
+  }
+
+  .site-js .site-heading:not(.site-heading--in) .site-sprig__leaf {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .site-sprig {
+    width: 2.25rem;
+  }
+}
+
 .site-section__lead {
   margin: calc(-1 * var(--klods-space-4)) 0 var(--klods-space-6);
   color: var(--klods-color-muted);
