@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.2.0](https://github.com/druewilding/graft/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* Add a status bar that says what git is doing, with a list of recent activity ([#55](https://github.com/druewilding/graft/issues/55)) ([8726f35](https://github.com/druewilding/graft/commit/8726f357d6604b08d5934a6aee85bbdff3e5d01feb7164ada4caa9dde0e89bae)), refs [#28](https://github.com/druewilding/graft/issues/28) [#48](https://github.com/druewilding/graft/issues/48)
+* Amend the last commit ([#37](https://github.com/druewilding/graft/issues/37)) ([30af98d](https://github.com/druewilding/graft/commit/30af98db3e1341d810417ccbe1e7bd116af822f897b3e97a66db26c5b187ef53)), refs [#29](https://github.com/druewilding/graft/issues/29)
+* Check for updates, and install them, from the menu ([#57](https://github.com/druewilding/graft/issues/57)) ([afb88b8](https://github.com/druewilding/graft/commit/afb88b8f357fdd5d700840ce1e88c0a539db99fb454df359fa2439d1dfd5a05d)), refs [#25](https://github.com/druewilding/graft/issues/25)
+* Cherry-pick a commit onto the current branch ([#49](https://github.com/druewilding/graft/issues/49)) ([fc6d77b](https://github.com/druewilding/graft/commit/fc6d77b50dc991e2c9ec30ac0f3a70bdb00c78771a7cdf18f9181879ef186ca2))
+* Discard changes to the selected files with ⌫ or ⌘⌫ ([#45](https://github.com/druewilding/graft/issues/45)) ([c9fbf12](https://github.com/druewilding/graft/commit/c9fbf1212e120db5ce2c0448e74e030c7ad72b7a59dc6c080444126983608a12)), refs [#32](https://github.com/druewilding/graft/issues/32)
+* Go back to the history after committing, with the new commit selected ([#42](https://github.com/druewilding/graft/issues/42)) ([5eef349](https://github.com/druewilding/graft/commit/5eef34963c0a4740d542c08a4d7af34cde6b7c79e8e010f51dea93dd148a1b79)), refs [#27](https://github.com/druewilding/graft/issues/27)
+* Merge a branch, tag or commit into the current branch ([#39](https://github.com/druewilding/graft/issues/39)) ([c933965](https://github.com/druewilding/graft/commit/c933965f5dda5907bee5729df6f29eb30f23f3374866b3f914d310bbf83b8019)), refs [#36](https://github.com/druewilding/graft/issues/36)
+* Push and pull through dialogs, with force push and pushing tags ([#38](https://github.com/druewilding/graft/issues/38)) ([fd43c74](https://github.com/druewilding/graft/commit/fd43c749b0e3dd2db55f05ee76c4b637bcd6f14705bc366f128cd4c53d180e47)), refs [#30](https://github.com/druewilding/graft/issues/30)
+* Show commit messages as Markdown, with links and emoji :sparkles: ([#51](https://github.com/druewilding/graft/issues/51)) ([2ad2c76](https://github.com/druewilding/graft/commit/2ad2c761fe2fe0ddeb886272a32ab3f17eb4272b5737fcd659186bd974091819))
+* Show conventional commit types in bold, and link pull request numbers ([#50](https://github.com/druewilding/graft/issues/50)) ([76515a8](https://github.com/druewilding/graft/commit/76515a8e6ec55bc2973c1378200dc34cc0ecdcb7c8d624ab4e82f37fc824f1d1)), refs [#34](https://github.com/druewilding/graft/issues/34) [#35](https://github.com/druewilding/graft/issues/35)
+* Show more emoji faces, like :heart_eyes: and :partying_face: ([#54](https://github.com/druewilding/graft/issues/54)) ([e216d21](https://github.com/druewilding/graft/commit/e216d219af857bbdf642fbb762ff3a3d9df35e2469fd07cdcbad30a378e670e6))
+* Show recent commit dates as "Today", "Yesterday" or the day's name ([#53](https://github.com/druewilding/graft/issues/53)) ([b1af310](https://github.com/druewilding/graft/commit/b1af310855d8762418818d18d41c2aa089a3e58ed833a602e94ce8596053cd30)), refs [#24](https://github.com/druewilding/graft/issues/24)
+
+
+### Bug Fixes
+
+* Dim buttons that can't be pressed ([#40](https://github.com/druewilding/graft/issues/40)) ([c8a994c](https://github.com/druewilding/graft/commit/c8a994c366886a1036546f4496c08756fd3a6a53269d8cf931a121bb715a083b))
+* Keep new files in path order among the unstaged changes ([#43](https://github.com/druewilding/graft/issues/43)) ([d5d494b](https://github.com/druewilding/graft/commit/d5d494b2e70f843feaa5caec0c95f1362a1f7e751a1c9f1e85344c44b5ed0c0a)), refs [#31](https://github.com/druewilding/graft/issues/31)
+* Start each commit message right after its own part of the graph ([#46](https://github.com/druewilding/graft/issues/46)) ([5f6c066](https://github.com/druewilding/graft/commit/5f6c0665d3124c01c3deaa7975e6988923bb9bdfed992e4b134640a40c5dc910)), refs [#33](https://github.com/druewilding/graft/issues/33)
+
+
+### Testing
+
+* Test reading the amend file list and the pushed check ([#41](https://github.com/druewilding/graft/issues/41)) ([61508df](https://github.com/druewilding/graft/commit/61508dfb33331318e2076bb929fc5d2a3ad7f50dc39c28fc155d2b9be4e24b52))
+
+
+### Documentation
+
+* Refresh the website, and put it up only once its downloads are built ([#59](https://github.com/druewilding/graft/issues/59)) ([cf85783](https://github.com/druewilding/graft/commit/cf857838bb6841e8ca30de24f9085a00c243d159c4ba32e759b9073179a0cb51)), refs [#47](https://github.com/druewilding/graft/issues/47) [#56](https://github.com/druewilding/graft/issues/56)
+
 ## [1.1.0](https://github.com/druewilding/graft/compare/v1.0.0...v1.1.0) (2026-12-14)
 
 
