@@ -773,7 +773,62 @@ body,
 
 .graft-details__body {
   margin: 0 var(--klods-space-3) var(--klods-space-3);
-  white-space: pre-wrap;
+}
+
+/* A commit message's Markdown, kept compact to fit the side panel */
+.graft-md {
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-2);
+  overflow-wrap: anywhere;
+}
+
+.graft-md :is(p, ul, ol, pre, blockquote, hr, .graft-md__heading) {
+  margin: 0;
+}
+
+.graft-md :is(ul, ol) {
+  padding-left: var(--klods-space-5);
+}
+
+.graft-md__heading {
+  font-size: var(--klods-font-size-base);
+  font-weight: 600;
+}
+
+.graft-md :not(pre) > code {
+  padding: 0 0.25em;
+  border-radius: var(--klods-radius-sm);
+  background: var(--klods-color-surface-2);
+  font-size: 0.9em;
+}
+
+.graft-md pre {
+  padding: var(--klods-space-2);
+  border-radius: var(--klods-radius-sm);
+  background: var(--klods-color-surface);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-md blockquote {
+  padding-left: var(--klods-space-3);
+  border-left: 3px solid var(--klods-color-border);
+  color: var(--klods-color-muted);
+}
+
+.graft-md hr {
+  border: none;
+  border-top: 1px solid var(--klods-color-border);
+}
+
+.graft-md__link {
+  color: var(--klods-color-link);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.graft-md__link:hover {
+  text-decoration: underline;
 }
 
 .graft-details__meta {

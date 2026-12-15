@@ -598,6 +598,12 @@ export function openPullRequest(number) {
   if (github) openUrl(`${github}/pull/${number}`);
 }
 
+// Opens a link from a commit message in the browser: only web pages and
+// email addresses, as src/git/markdown.js makes
+export function openLink(href) {
+  if (/^(?:https?:|mailto:)/i.test(href)) openUrl(href);
+}
+
 // The repository's remotes, for the fetch dialog
 export async function remoteList() {
   const tab = current();
