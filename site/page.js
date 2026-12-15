@@ -218,6 +218,10 @@ function download() {
       span({ "data-version": "" }, version),
       ". Graft needs git 2.30 or later.",
     ]),
+    p(
+      { class: "site-section__lead" },
+      "Once it's installed, Check for updates in Graft's menu installs each new version. Only the .msi and .deb need downloading again."
+    ),
     grid({ class: "site-downloads", gap: 5 }, [
       downloadCard(
         "mac",

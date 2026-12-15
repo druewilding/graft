@@ -866,6 +866,10 @@ pub fn run_app() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Check for updates: see plugins.updater in tauri.conf.json
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // To restart after updating
+        .plugin(tauri_plugin_process::init())
         .manage(Opened::default())
         .invoke_handler(tauri::generate_handler![
             opened_folders,

@@ -6,7 +6,10 @@ name: Build please
 # releases/latest/download/<name>. Run it by hand (Actions → Build please →
 # Run workflow) to build a release again.
 #
-# The apps aren't signed yet: the website says how to open them anyway.
+# The apps aren't signed by Apple or Microsoft yet: the website says how to
+# open them anyway. Their updates are signed with Graft's own key (the
+# TAURI_SIGNING_PRIVATE_KEY secrets), and once all three are built, latest.json
+# tells Graft's "Check for updates" about them.
 
 on:
   release:
@@ -67,7 +70,12 @@ jobs:
       - run: npm ci
 
       - name: Build
-        run: npm run build -- ${{ matrix.args }}
+        # tauri.updates.conf.json adds the signed updates, which need the key,
+        # so building on your own computer doesn't
+        run: npm run build -- ${{ matrix.args }} --config src-tauri/tauri.updates.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Add the apps to the release
         shell: bash
@@ -78,16 +86,50 @@ jobs:
           mkdir upload
           case "${{ matrix.system }}" in
             macOS)
-              cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg upload/Graft-macOS.dmg
+              mac=src-tauri/target/universal-apple-darwin/release/bundle
+              cp "$mac"/dmg/*.dmg upload/Graft-macOS.dmg
+              # The update: the app, packed, and its signature
+              cp "$mac"/macos/Graft.app.tar.gz upload/Graft-macOS.app.tar.gz
+              cp "$mac"/macos/Graft.app.tar.gz.sig upload/Graft-macOS.app.tar.gz.sig
               ;;
             Windows)
+              # The setup is also the update, so it has a signature
               cp "$bundle"/nsis/*-setup.exe upload/Graft-Windows-setup.exe
+              cp "$bundle"/nsis/*-setup.exe.sig upload/Graft-Windows-setup.exe.sig
               cp "$bundle"/msi/*.msi upload/Graft-Windows.msi
               ;;
             Linux)
+              # The AppImage can update itself; the .deb can't
               cp "$bundle"/appimage/*.AppImage upload/Graft-Linux.AppImage
+              cp "$bundle"/appimage/*.AppImage.sig upload/Graft-Linux.AppImage.sig
               cp "$bundle"/deb/*.deb upload/Graft-Linux.deb
               ;;
           esac
           ls -l upload
           gh release upload "$TAG" upload/* --clobber
+
+  # Only once every system's app is built, so Graft is never offered an
+  # update that isn't there
+  updates:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Tell Graft about the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir updates
+          gh release download "$TAG" --pattern '*.sig' --dir updates
+          gh release view "$TAG" --json body --jq .body > updates/notes.md
+          node scripts/latest-json.js "$TAG" updates
+          gh release upload "$TAG" updates/latest.json --clobber

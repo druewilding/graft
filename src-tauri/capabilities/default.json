@@ -9,6 +9,8 @@
     {
       "identifier": "opener:allow-open-url",
       "allow": [{ "url": "https://*" }]
-    }
+    },
+    "updater:default",
+    "process:allow-restart"
   ]
 }
