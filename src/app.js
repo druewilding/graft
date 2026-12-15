@@ -12,10 +12,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
 
+import { whyNotCommit } from "./commit-check.js";
+import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
+import { mergeMessage } from "./git/merge.js";
 import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
@@ -48,7 +51,11 @@ function newTab() {
     // Whether the commit button amends the last commit, and the message it
     // filled in, so unticking can take that away again
     amend: false,
+    // A merge waiting for its conflicts to be fixed: { message }, or null
+    merging: null,
     amendMessage: null,
+    // While amending, the last commit's message, to tell whether it's changed
+    lastMessage: null,
     // While amending, the staged files compared with the commit before the
     // last one, so the last commit's own files are among them
     amendStaged: [],
@@ -85,7 +92,7 @@ export function onChange(fn) {
   redraw = fn;
 }
 
-function fail(error) {
+export function fail(error) {
   showToast({ variant: "danger", duration: 10000 }, String(error));
 }
 
@@ -259,10 +266,15 @@ export async function refresh(tab = current()) {
   if (!tab.repo) return redraw();
   const git = gitIn(tab);
   try {
-    const [log, status] = await Promise.all([git("log"), git("status")]);
+    const [log, status, merging] = await Promise.all([git("log"), git("status"), git("merging")]);
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
+    // When a merge stops for conflicts, its commit message is ready to use
+    const wasMerging = tab.merging;
+    tab.merging = merging == null ? null : { message: mergeMessage(merging) };
+    if (tab.merging && !wasMerging && tab.message.trim() === "") tab.message = tab.merging.message;
+    if (tab.merging) tab.amend = false;
     tab.amendStaged = tab.amend && tab.status.branch.oid ? parseAmendStaged(await git("amend_staged")) : [];
     if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
       tab.selectedCommit = null;
@@ -514,32 +526,47 @@ export function updateBranch(local, remote, how) {
   );
 }
 
-// Pushes a local branch, and opens GitHub's page for a new pull request from
-// it if asked
-export async function push(branch, { pullRequest = false } = {}) {
+// What the push and pull dialogs offer: the remotes, every branch, and the
+// remote branch that `branch` tracks. Null if it can't be found out.
+export async function branchChoices(branch) {
   const tab = current();
-  if (!tab.repo || !branch) return;
-  let remotes;
+  if (!tab.repo) return null;
   try {
-    remotes = parseRemotes(await gitIn(tab)("remotes"));
+    const remotes = parseRemotes(await gitIn(tab)("remotes"));
+    const branches = parseBranches(
+      await gitIn(tab)("branches"),
+      remotes.map((remote) => remote.name)
+    );
+    const upstream = branch ? await upstreamOf(branch) : null;
+    return { remotes, branches, upstream, defaultRemote: defaultRemote(remotes)?.name ?? remotes[0]?.name };
   } catch (error) {
-    return fail(error);
+    fail(error);
+    return null;
   }
-  if (remotes.length === 0) return fail("This repository has no remotes to push to.");
+}
+
+// Pushes a local branch to a branch of the same name on `remote`, and opens
+// GitHub's page for a new pull request from it if asked. A force push
+// replaces the branch there (see the Rust).
+export async function push(branch, remote, { force = false, tags = false, pullRequest = false } = {}) {
+  const tab = current();
+  if (!tab.repo || !branch || !remote) return;
   const done = await act(
     tab,
-    `Pushing ${branch}…`,
+    `${force ? "Force pushing" : "Pushing"} ${branch} to ${remote}…`,
     "push",
-    { branch, remote: defaultRemote(remotes)?.name ?? "" },
-    () => `Pushed ${branch}`
+    { branch, remote, force, tags },
+    () => `${force ? "Force pushed" : "Pushed"} ${branch} to ${remote}`
   );
   if (!done || !pullRequest) return;
 
-  const { remote, remoteBranch } = done.result;
-  const url = pullRequestUrl(
-    remotes.find((r) => r.name === remote)?.url ?? "",
-    remoteBranch.replace(/^refs\/heads\//, "")
-  );
+  let url = null;
+  try {
+    const remotes = parseRemotes(await gitIn(tab)("remotes"));
+    url = pullRequestUrl(remotes.find((r) => r.name === remote)?.url ?? "", branch);
+  } catch {
+    // The push worked; only the page can't be found
+  }
   if (url) await openUrl(url);
   else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
 }
@@ -574,14 +601,49 @@ const PULL_MODES = {
 
 // Pulls into the current branch: `mode` is "default" (the person's own git
 // settings), "ff-only", "rebase" or "merge"
-export function pull(mode = "default") {
+// Pulls a remote branch into the current branch
+export function pull(remote, branch, mode = "default") {
   const tab = current();
-  const branch = currentBranch();
-  if (!branch) return;
-  if (!tab.status.branch.upstream) {
-    return fail(`${branch} doesn't track a remote branch yet, so there's nowhere to pull from. Push it first.`);
+  const into = currentBranch();
+  if (!into || !remote || !branch) return;
+  const from = `${remote}/${branch}`;
+  return act(
+    tab,
+    `Pulling ${from} into ${into}${PULL_MODES[mode]}…`,
+    "pull",
+    { mode, remote, branch },
+    () => `Pulled ${from} into ${into}`
+  );
+}
+
+// Merges a branch, remote branch, tag or commit into the current branch.
+// If git stops for conflicts, the changes view shows them.
+export async function merge(what, label, mode = "default") {
+  const tab = current();
+  const into = currentBranch();
+  if (!into || !what) return;
+  const done = await act(tab, `Merging ${label} into ${into}…`, "merge", { what, mode });
+  if (!done) return;
+  if (done.result === "conflicts") {
+    tab.view = "changes";
+    showToast(
+      { variant: "warning", duration: 10000 },
+      `Merging ${label} into ${into} stopped for conflicts. Fix them, stage the files and commit to finish.`
+    );
+    redraw();
+  } else {
+    showToast({ variant: "success" }, `Merged ${label} into ${into}`);
   }
-  return act(tab, `Pulling ${branch}${PULL_MODES[mode]}…`, "pull", { mode }, () => `Pulled ${branch}`);
+}
+
+// Gives up on a merge that stopped for conflicts, and on its message
+export async function abortMerge() {
+  const tab = current();
+  const message = tab.merging?.message;
+  if (await act(tab, "Aborting the merge…", "merge_abort", {}, () => "Aborted the merge")) {
+    if (tab.message === message) tab.message = "";
+    redraw();
+  }
 }
 
 // Changes. Each list (unstaged and staged) can have several files selected;
@@ -739,29 +801,45 @@ export function setMessage(message) {
   current().message = message;
 }
 
-export function canCommit() {
+// Why the commit button can't be pressed yet, or null when it can
+export function commitBlocker() {
   const tab = current();
-  if (tab.busy || tab.message.trim() === "") return false;
-  // Amending can change only the message, so it needn't have anything staged
-  return tab.amend ? tab.status?.branch.oid != null : tab.status?.staged.length > 0;
+  return whyNotCommit({
+    busy: Boolean(tab.busy),
+    merging: Boolean(tab.merging),
+    conflicted: tab.status?.conflicted.length ?? 0,
+    amend: tab.amend,
+    hasCommit: tab.status?.branch.oid != null,
+    staged: tab.status?.staged.length ?? 0,
+    message: tab.message,
+    lastMessage: tab.lastMessage,
+  });
+}
+
+export function canCommit() {
+  return commitBlocker() === null;
 }
 
 // Amending starts from the last commit's message, unless one's been written
 export async function setAmend(on) {
   const tab = current();
   tab.amend = on;
-  if (on && tab.message.trim() === "" && tab.status?.branch.oid) {
+  if (on && tab.status?.branch.oid) {
     try {
       const { message } = parseCommitInfo(await gitIn(tab)("commit_info", { commit: tab.status.branch.oid }));
-      // Unless it was unticked, or a message typed, while that loaded
-      if (tab.amend && tab.message.trim() === "") tab.message = tab.amendMessage = message;
+      // Unless it was unticked while that loaded
+      if (tab.amend) {
+        tab.lastMessage = message;
+        // Unless a message has been typed
+        if (tab.message.trim() === "") tab.message = tab.amendMessage = message;
+      }
     } catch (error) {
       fail(error);
     }
   } else if (!on && tab.message === tab.amendMessage) {
     tab.message = "";
   }
-  if (!on) tab.amendMessage = null;
+  if (!on) tab.amendMessage = tab.lastMessage = null;
   // The staged files change, to include the last commit's or not
   await refresh(tab);
 }
@@ -781,7 +859,7 @@ export async function commit() {
   const done = () => {
     tab.message = "";
     tab.amend = false;
-    tab.amendMessage = null;
+    tab.amendMessage = tab.lastMessage = null;
     return (amend ? "Amended" : "Committed") + ` “${subject}”`;
   };
   await act(tab, amend ? "Amending…" : "Committing…", "commit", { message, amend }, done);

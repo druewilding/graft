@@ -17,6 +17,7 @@ import {
   openModal,
   option,
   select,
+  stack,
 } from "klods-js";
 
 import { fetchFrom, remoteList, state } from "../app.js";
@@ -45,15 +46,17 @@ export async function openFetch() {
         },
         [
           modalHeader([modalTitle("Fetch"), modalClose()]),
-          modalBody([
-            field({ label: "Remote" }, (id) =>
-              select(
-                { id, name: "remote", disabled: true },
-                remotes.map(({ name }) => option({ value: name, selected: name === chosen }, name))
-              )
-            ),
-            checkbox({ label: "Fetch every remote", name: "all", checked: true }),
-          ]),
+          modalBody(
+            stack({ class: "graft-dialog" }, [
+              field({ label: "Remote" }, (id) =>
+                select(
+                  { id, name: "remote", disabled: true },
+                  remotes.map(({ name }) => option({ value: name, selected: name === chosen }, name))
+                )
+              ),
+              checkbox({ label: "Fetch every remote", name: "all", checked: true }),
+            ])
+          ),
           modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Fetch")]),
         ]
       )

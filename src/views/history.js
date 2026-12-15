@@ -2,13 +2,15 @@
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
-import { headCommit, push, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
+import { currentBranch, headCommit, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
+import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
+import { openPush } from "./push.js";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -68,8 +70,32 @@ export function refBadges(refs) {
   });
 }
 
+// What merging a commit means: merging a branch on it, if it has one other
+// than the one you're on, as Fork does, or else a tag, or else the commit
+function mergeChoice(commit) {
+  const ref =
+    commit.refs.find((r) => r.type === "branch" && !r.current) ??
+    commit.refs.find((r) => r.type === "remote") ??
+    commit.refs.find((r) => r.type === "tag");
+  return ref ? [ref.name] : [commit.hash, { label: `${commit.shortHash} ${commit.subject}` }];
+}
+
+// Opens the merge dialog, starting with the selected commit, if there is one
+// and it isn't the one you're on
+export function mergeSelected() {
+  const commit = state.commits.find((c) => c.hash === state.selectedCommit);
+  if (commit && commit.hash !== headCommit()) openMerge(...mergeChoice(commit));
+  else openMerge();
+}
+
 // What can be done with one branch or tag, as a submenu
 function refItems(ref) {
+  const into = currentBranch();
+  const mergeIt = {
+    label: `Merge ${ref.name} into ${into ?? "the current branch"}…`,
+    disabled: !into || ref.current,
+    run: () => openMerge(ref.name),
+  };
   const remove = {
     label: `Delete ${ref.name}…`,
     shortcut: shortcutLabel("Backspace"),
@@ -78,9 +104,11 @@ function refItems(ref) {
   if (ref.type === "branch") {
     return [
       { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
+      mergeIt,
       "-",
-      { label: `Push ${ref.name}`, run: () => push(ref.name) },
-      { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
+      { label: `Push ${ref.name}…`, run: () => openPush(ref.name) },
+      { label: `Push ${ref.name} and create a pull request…`, run: () => openPush(ref.name, { pullRequest: true }) },
+      { label: `Force push ${ref.name}…`, run: () => openPush(ref.name, { force: true }) },
       "-",
       { ...remove, disabled: ref.current },
       "-",
@@ -90,6 +118,7 @@ function refItems(ref) {
   if (ref.type === "remote") {
     return [
       { label: `Switch to, or update from, ${ref.name}…`, run: () => switchBranch(ref) },
+      mergeIt,
       "-",
       remove,
       "-",
@@ -97,7 +126,7 @@ function refItems(ref) {
     ];
   }
   if (ref.type === "tag") {
-    return [{ label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
+    return [mergeIt, "-", { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
   }
   return null;
 }
@@ -110,9 +139,16 @@ function commitMenu(event, commit) {
     const items = refItems(ref);
     return items ? [{ label: ref.name, items }] : [];
   });
+  const into = currentBranch();
   showMenu(event, [
     ...refs,
     "-",
+    {
+      label: `Merge into ${into ?? "the current branch"}…`,
+      shortcut: shortcutLabel("M", { shift: true }),
+      disabled: !into || commit.hash === headCommit(),
+      run: () => openMerge(...mergeChoice(commit)),
+    },
     { label: "New branch from here…", run: () => openNewBranch(commit.hash) },
     "-",
     { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) },

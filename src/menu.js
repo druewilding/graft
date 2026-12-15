@@ -14,8 +14,6 @@ import {
   currentBranch,
   moveTab,
   openInNewTab,
-  pull,
-  push,
   refresh,
   setView,
   state,
@@ -24,7 +22,10 @@ import {
 } from "./app.js";
 import { isMac } from "./keys.js";
 import { openFetch } from "./views/fetch.js";
+import { mergeSelected } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
+import { openPull } from "./views/pull.js";
+import { openPush } from "./views/push.js";
 
 const separator = { item: "Separator" };
 
@@ -92,12 +93,20 @@ async function build() {
       { text: "New branch…", accelerator: "CmdOrCtrl+Shift+B", enabled: repo, action: () => openNewBranch() },
       separator,
       { text: "Fetch…", accelerator: "CmdOrCtrl+Shift+F", enabled: repo, action: () => openFetch() },
-      { text: "Pull", accelerator: "CmdOrCtrl+Shift+L", enabled: branch, action: () => pull() },
-      { text: "Push", accelerator: "CmdOrCtrl+Shift+P", enabled: branch, action: () => push(currentBranch()) },
+      { text: "Pull…", accelerator: "CmdOrCtrl+Shift+L", enabled: branch, action: () => openPull() },
+      { text: "Push…", accelerator: "CmdOrCtrl+Shift+P", enabled: branch, action: () => openPush(currentBranch()) },
       {
-        text: "Push and create a pull request",
+        text: "Push and create a pull request…",
         enabled: branch,
-        action: () => push(currentBranch(), { pullRequest: true }),
+        action: () => openPush(currentBranch(), { pullRequest: true }),
+      },
+      { text: "Force push…", enabled: branch, action: () => openPush(currentBranch(), { force: true }) },
+      separator,
+      {
+        text: "Merge into the current branch…",
+        accelerator: "CmdOrCtrl+Shift+M",
+        enabled: branch,
+        action: mergeSelected,
       },
     ],
   });

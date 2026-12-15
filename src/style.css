@@ -8,6 +8,15 @@ body,
   overflow: hidden;
 }
 
+/* klods dims disabled inputs, selects and tick boxes, but not buttons yet.
+   This matches them, until klods does it itself. */
+.klods-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
 .graft-app {
   display: grid;
   grid-template-rows: auto auto 1fr;
@@ -496,6 +505,11 @@ body,
   border-right: 1px solid var(--klods-color-border);
 }
 
+/* With the merge banner above the lists */
+.graft-changes__side--merging {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
 .graft-files {
   display: flex;
   flex-direction: column;
@@ -589,11 +603,40 @@ body,
   visibility: visible;
 }
 
+.graft-merge-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--klods-space-2);
+  margin: var(--klods-space-3) var(--klods-space-3) 0;
+}
+
+.graft-merge-banner__text {
+  margin: 0;
+}
+
+.graft-merge-banner__title {
+  font-weight: 600;
+}
+
 .graft-commit-box {
   display: flex;
   flex-direction: column;
   gap: var(--klods-space-2);
   padding: var(--klods-space-3);
+}
+
+/* A dialog's contents, spaced by the stack they're in */
+.graft-dialog > p {
+  margin: 0;
+}
+
+.graft-push__note,
+.graft-pull__note,
+.graft-merge__note {
+  margin: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
 }
 
 .graft-commit-box__note {
