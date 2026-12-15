@@ -396,6 +396,40 @@ async fn unstage(repo: String, paths: Vec<String>, amend: bool) -> Result<(), St
     git(&repo, &args).map(|_| ())
 }
 
+/// Throws away changes to some files, for good. Unstaged, the files go back to
+/// what's staged. Staged, they go back to the last commit, staged changes and
+/// unstaged ones too, and a new file is deleted. Before the first commit,
+/// that's the empty tree, which git knows without it being stored.
+#[tauri::command]
+async fn discard(repo: String, paths: Vec<String>, staged: bool) -> Result<(), String> {
+    let source = if staged {
+        Some(
+            match git_maybe(&repo, &["rev-parse", "--verify", "--quiet", "HEAD"])? {
+                Some(head) => head,
+                None => empty_tree(&repo)?,
+            },
+        )
+    } else {
+        None
+    };
+    let source_arg = source.map(|source| format!("--source={source}"));
+    let mut args = vec!["restore"];
+    if let Some(source_arg) = &source_arg {
+        args.extend([source_arg.as_str(), "--staged"]);
+    }
+    args.extend(["--worktree", "--"]);
+    args.extend(paths.iter().map(String::as_str));
+    git(&repo, &args).map(|_| ())
+}
+
+/// Deletes new files that git doesn't know about yet
+#[tauri::command]
+async fn clean(repo: String, paths: Vec<String>) -> Result<(), String> {
+    let mut args = vec!["clean", "--force", "--"];
+    args.extend(paths.iter().map(String::as_str));
+    git(&repo, &args).map(|_| ())
+}
+
 /// Commits what's staged. The message goes through standard input, so it can
 /// say anything. Hooks run as they would in a terminal. With `amend`, it
 /// replaces the last commit instead, with what's staged added to it.
@@ -794,6 +828,8 @@ pub fn run_app() {
             file_bytes,
             stage,
             unstage,
+            discard,
+            clean,
             stash_files,
             commit,
             create_branch,
