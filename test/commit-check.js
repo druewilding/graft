@@ -40,8 +40,15 @@ test("doesn't amend when nothing would change", () => {
 });
 
 test("finishes a merge once its conflicts are fixed, even with nothing staged", () => {
-  const merging = { ...ready, merging: true, staged: 0, message: "Merge branch 'feature'" };
+  const merging = { ...ready, finishing: "merge", staged: 0, message: "Merge branch 'feature'" };
   assert.equal(whyNotCommit(merging), null);
   assert.equal(whyNotCommit({ ...merging, conflicted: 2 }), "Fix the conflicts and stage the files first");
   assert.equal(whyNotCommit({ ...merging, message: "" }), "Write a commit message first");
+});
+
+test("finishes a cherry-pick only when something's left to commit", () => {
+  const picking = { ...ready, finishing: "cherry-pick", message: "fix: A thing" };
+  assert.equal(whyNotCommit(picking), null);
+  assert.equal(whyNotCommit({ ...picking, conflicted: 1 }), "Fix the conflicts and stage the files first");
+  assert.equal(whyNotCommit({ ...picking, staged: 0 }), "Nothing's left to commit, so abort the cherry-pick instead");
 });

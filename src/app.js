@@ -19,7 +19,7 @@ import { parseDiff } from "./git/diff.js";
 import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
-import { mergeMessage } from "./git/merge.js";
+import { parseInProgress } from "./git/merge.js";
 import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
@@ -52,8 +52,11 @@ function newTab() {
     // Whether the commit button amends the last commit, and the message it
     // filled in, so unticking can take that away again
     amend: false,
-    // A merge waiting for its conflicts to be fixed: { message }, or null
-    merging: null,
+    // A merge or cherry-pick waiting for its conflicts to be fixed:
+    // { kind: "merge" or "cherry-pick", message }, or null
+    inProgress: null,
+    // What was in the commit box when one started, which comes back after
+    draftMessage: null,
     amendMessage: null,
     // While amending, the last commit's message, to tell whether it's changed
     lastMessage: null,
@@ -267,15 +270,23 @@ export async function refresh(tab = current()) {
   if (!tab.repo) return redraw();
   const git = gitIn(tab);
   try {
-    const [log, status, merging] = await Promise.all([git("log"), git("status"), git("merging")]);
+    const [log, status, inProgress] = await Promise.all([git("log"), git("status"), git("in_progress")]);
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
-    // When a merge stops for conflicts, its commit message is ready to use
-    const wasMerging = tab.merging;
-    tab.merging = merging == null ? null : { message: mergeMessage(merging) };
-    if (tab.merging && !wasMerging && tab.message.trim() === "") tab.message = tab.merging.message;
-    if (tab.merging) tab.amend = false;
+    // When a merge or cherry-pick stops for conflicts, its commit message
+    // goes in the box, and anything already there is kept for after
+    const was = tab.inProgress;
+    tab.inProgress = parseInProgress(inProgress);
+    if (tab.inProgress && !was) {
+      if (tab.message.trim() !== "" && tab.message !== tab.inProgress.message) tab.draftMessage = tab.message;
+      tab.message = tab.inProgress.message;
+    }
+    if (was && !tab.inProgress) {
+      if (tab.message.trim() === "" || tab.message === was.message) tab.message = tab.draftMessage ?? "";
+      tab.draftMessage = null;
+    }
+    if (tab.inProgress) tab.amend = false;
     tab.amendStaged = tab.amend && tab.status.branch.oid ? parseAmendStaged(await git("amend_staged")) : [];
     if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
       tab.selectedCommit = null;
@@ -637,14 +648,46 @@ export async function merge(what, label, mode = "default") {
   }
 }
 
-// Gives up on a merge that stopped for conflicts, and on its message
-export async function abortMerge() {
+// Copies a commit onto the current branch. If it stops for conflicts, they
+// show in Changes, as a merge's do.
+export async function cherryPick(commit) {
   const tab = current();
-  const message = tab.merging?.message;
-  if (await act(tab, "Aborting the merge…", "merge_abort", {}, () => "Aborted the merge")) {
-    if (tab.message === message) tab.message = "";
-    redraw();
+  const onto = currentBranch();
+  if (!onto) return null;
+  const what = `${commit.shortHash} ${commit.subject}`;
+  const done = await act(tab, `Cherry-picking ${commit.shortHash} onto ${onto}…`, "cherry_pick", {
+    commit: commit.hash,
+  });
+  if (!done) return null;
+  // Git stops when the changes are on the branch already, with nothing to
+  // fix, so that's undone
+  if (done.result === "empty") {
+    await act(tab, "Undoing the cherry-pick…", "cherry_pick_abort", {});
+    fail(`${what}: its changes are on ${onto} already, so there's nothing to copy.`);
+    return null;
   }
+  if (done.result === "conflicts") {
+    tab.view = "changes";
+    showToast(
+      { variant: "warning", duration: 10000 },
+      `Cherry-picking ${what} stopped for conflicts. Fix them, stage the files and commit to finish.`
+    );
+    redraw();
+  } else {
+    showToast({ variant: "success" }, `Copied ${what} onto ${onto}`);
+  }
+  return done;
+}
+
+// Gives up on a merge or cherry-pick that stopped for conflicts, and on its
+// message
+export async function abortInProgress() {
+  const tab = current();
+  if (!tab.inProgress) return;
+  const { kind } = tab.inProgress;
+  const command = kind === "merge" ? "merge_abort" : "cherry_pick_abort";
+  // Refreshing afterwards puts back what was in the commit box before
+  await act(tab, `Aborting the ${kind}…`, command, {}, () => `Aborted the ${kind}`);
 }
 
 // Changes. Each list (unstaged and staged) can have several files selected;
@@ -845,7 +888,7 @@ export function commitBlocker() {
   const tab = current();
   return whyNotCommit({
     busy: Boolean(tab.busy),
-    merging: Boolean(tab.merging),
+    finishing: tab.inProgress?.kind ?? null,
     conflicted: tab.status?.conflicted.length ?? 0,
     amend: tab.amend,
     hasCommit: tab.status?.branch.oid != null,

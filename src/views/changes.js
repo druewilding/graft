@@ -4,7 +4,7 @@
 import { alert, badge, button, checkbox, div, h2, p, span, textarea } from "klods-js";
 
 import {
-  abortMerge,
+  abortInProgress,
   amendingPushed,
   canCommit,
   changeList,
@@ -137,9 +137,9 @@ function commitBox() {
     checkbox({
       label: "Amend the last commit",
       checked: amend,
-      // Before the first commit there's nothing to amend, and a merge makes
-      // a commit of its own
-      disabled: !status?.branch.oid || Boolean(state.merging),
+      // Before the first commit there's nothing to amend, and a merge or
+      // cherry-pick makes a commit of its own
+      disabled: !status?.branch.oid || Boolean(state.inProgress),
       class: "graft-commit-box__amend",
       onchange: (event) => setAmend(event.target.checked),
     }),
@@ -178,17 +178,19 @@ function commitBox() {
   ]);
 }
 
-// While a merge waits for its conflicts to be fixed
+// While a merge or cherry-pick waits for its conflicts to be fixed
 function mergeBanner() {
-  if (!state.merging) return null;
+  if (!state.inProgress) return null;
+  const { kind } = state.inProgress;
   const conflicts = state.status.conflicted.length;
   const what =
     conflicts === 0
-      ? "Every conflict is fixed. Commit to finish the merge."
-      : `${conflicts === 1 ? "1 file has" : `${conflicts} files have`} conflicts. Fix them and stage the files, then commit to finish the merge.`;
+      ? `Every conflict is fixed. Commit to finish the ${kind}.`
+      : `${conflicts === 1 ? "1 file has" : `${conflicts} files have`} conflicts. Fix them and stage the files, then commit to finish the ${kind}.`;
+  const title = kind === "merge" ? "Merging. " : "Cherry-picking. ";
   return alert({ variant: "warning", class: "graft-merge-banner" }, [
-    p({ class: "graft-merge-banner__text" }, [span({ class: "graft-merge-banner__title" }, "Merging. "), what]),
-    button({ onclick: abortMerge, disabled: Boolean(state.busy) }, "Abort the merge"),
+    p({ class: "graft-merge-banner__text" }, [span({ class: "graft-merge-banner__title" }, title), what]),
+    button({ onclick: abortInProgress, disabled: Boolean(state.busy) }, `Abort the ${kind}`),
   ]);
 }
 
@@ -196,7 +198,7 @@ export function changesView() {
   const { status } = state;
   if (!status) return null;
   return div({ class: "graft-changes" }, [
-    div({ class: ["graft-changes__side", state.merging && "graft-changes__side--merging"] }, [
+    div({ class: ["graft-changes__side", state.inProgress && "graft-changes__side--merging"] }, [
       mergeBanner(),
       fileList("Unstaged", [...status.conflicted, ...status.unstaged], false),
       fileList("Staged", changeList(true), true),
