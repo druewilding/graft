@@ -56,3 +56,13 @@ test(`keeps the last ${KEEP}`, () => {
   assert.equal(log[0].text, "6");
   assert.equal(log.at(-1).text, String(KEEP + 5));
 });
+
+test("keeps an action that's still running, however much happens meanwhile", () => {
+  const log = [];
+  const push = begin(log, "Pushing…");
+  for (let i = 1; i <= KEEP + 5; i++) record(log, { failed: `Refresh ${i} failed` });
+  assert.equal(log.length, KEEP);
+  assert.equal(log[0], push);
+  settle(log, push, "Pushed");
+  assert.equal(log[0].text, "Pushed");
+});

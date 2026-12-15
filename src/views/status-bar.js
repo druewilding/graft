@@ -45,15 +45,27 @@ function when(entry) {
   return span({ class: "graft-activity__when", title: fullDate(date) }, friendlyDate(date));
 }
 
+// Screen readers hear what git is doing and how it went from a live region
+// that stays put, since the bar itself is drawn afresh on every change
+let live = null;
+function announce(text) {
+  if (!live) {
+    live = div({ class: "klods-sr-only", role: "status", "aria-live": "polite" }).render(document.body);
+  }
+  if (live.textContent !== text) live.textContent = text;
+}
+
 export function statusBar() {
   const last = state.activity.at(-1);
+  announce(last?.text ?? "");
+  refreshList();
   return div({ class: "graft-status-bar" }, [
     button(
       {
         variant: "ghost",
         class: ["graft-status", last && `graft-activity--${last.state}`],
-        role: "status",
-        title: "What git has done here lately",
+        title: "Show what git has done here lately",
+        "aria-haspopup": "dialog",
         disabled: !last,
         onclick: openActivity,
       },
@@ -64,30 +76,39 @@ export function statusBar() {
   ]);
 }
 
-// Newest first. It shows what was there when it opened.
+function entryView(entry) {
+  return li({ class: ["graft-activity__entry", `graft-activity--${entry.state}`] }, [
+    mark(entry),
+    div({ class: "graft-activity__text" }, [
+      p(entry.text),
+      // Git's own message when something went wrong
+      entry.detail ? pre({ class: "graft-activity__more" }, entry.detail) : null,
+    ]),
+    when(entry),
+  ]);
+}
+
+// The open list, and the tab's log it shows, so it keeps up as git finishes
+// things
+let list = null;
+let listLog = null;
+
+function refreshList() {
+  if (!list?.isConnected) return;
+  list.replaceChildren(...[...listLog].reverse().map((entry) => entryView(entry).render()));
+}
+
+// Newest first
 export function openActivity() {
   if (state.activity.length === 0 || document.querySelector(".graft-activity")) return;
-  const entries = [...state.activity].reverse();
+  listLog = state.activity;
   const dialog = modal({ class: "graft-activity", onclose: (event) => event.target.remove() }, [
     modalPanel([
       modalHeader([modalTitle("Recent activity"), modalClose()]),
-      modalBody(
-        ul(
-          { class: "graft-activity__list" },
-          entries.map((entry) =>
-            li({ class: ["graft-activity__entry", `graft-activity--${entry.state}`] }, [
-              mark(entry),
-              div({ class: "graft-activity__text" }, [
-                p(entry.text),
-                // Git's own message when something went wrong
-                entry.detail ? pre({ class: "graft-activity__more" }, entry.detail) : null,
-              ]),
-              when(entry),
-            ])
-          )
-        )
-      ),
+      modalBody(ul({ class: "graft-activity__list" })),
     ]),
   ]).render(document.body);
+  list = dialog.querySelector(".graft-activity__list");
+  refreshList();
   openModal(dialog);
 }

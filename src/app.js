@@ -122,6 +122,16 @@ function begin(tab, label) {
 // something about. Null leaves nothing behind.
 function settle(tab, entry, outcome) {
   activity.settle(tab.activity, entry, outcome);
+  toastFor(entry);
+}
+
+// Says something that happened after a git action, the same way
+function note(tab, outcome) {
+  toastFor(activity.record(tab.activity, outcome));
+  redraw();
+}
+
+function toastFor(entry) {
   if (entry.state === "warning") showToast({ variant: "warning", duration: 10000 }, entry.text);
   if (entry.state === "failed") {
     showToast({ variant: "danger", duration: 10000 }, [entry.text, entry.detail].filter(Boolean).join(": "));
@@ -234,7 +244,7 @@ async function openRepo(path, tab) {
     saveTabs();
     await refresh(tab);
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     // It's no use offering it again if it's gone
     forget(path);
   }
@@ -484,7 +494,7 @@ export async function switchBranch(ref) {
     try {
       comparison = await gitIn(tab)("compare_branch", { branch: local, remoteBranch: ref.name });
     } catch (error) {
-      return fail(error);
+      return fail(error, tab);
     }
     if (comparison) return openUpdateBranch({ local, remote: ref.name, ...comparison });
     return act(
@@ -589,7 +599,7 @@ export async function branchChoices(branch) {
     const upstream = branch ? await upstreamOf(branch) : null;
     return { remotes, branches, upstream, defaultRemote: defaultRemote(remotes)?.name ?? remotes[0]?.name };
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     return null;
   }
 }
@@ -640,7 +650,7 @@ export async function remoteList() {
   try {
     return parseRemotes(await gitIn(tab)("remotes"));
   } catch (error) {
-    fail(error);
+    fail(error, tab);
     return [];
   }
 }
@@ -709,19 +719,22 @@ export async function cherryPick(commit) {
     `Cherry-picking ${commit.shortHash} onto ${onto}…`,
     "cherry_pick",
     { commit: commit.hash },
-    (result) =>
-      ({
-        // Git stops when the changes are on the branch already, with nothing
-        // to fix, so that's undone below
-        empty: { failed: `${what}: its changes are on ${onto} already, so there's nothing to copy.` },
-        conflicts: {
+    (result) => {
+      // Git stops when the changes are on the branch already, with nothing
+      // to fix, so that's undone below, and said once it has been
+      if (result === "empty") return null;
+      if (result === "conflicts") {
+        return {
           warning: `Cherry-picking ${what} stopped for conflicts. Fix them, stage the files and commit to finish.`,
-        },
-      })[result] ?? `Copied ${what} onto ${onto}`
+        };
+      }
+      return `Copied ${what} onto ${onto}`;
+    }
   );
   if (!done) return null;
   if (done.result === "empty") {
     await act(tab, "Undoing the cherry-pick…", "cherry_pick_abort", {});
+    note(tab, { warning: `${what}: its changes are on ${onto} already, so there's nothing to copy.` });
     return null;
   }
   if (done.result === "conflicts") {
@@ -968,7 +981,7 @@ export async function setAmend(on) {
         if (tab.message.trim() === "") tab.message = tab.amendMessage = message;
       }
     } catch (error) {
-      fail(error);
+      fail(error, tab);
     }
   } else if (!on && tab.message === tab.amendMessage) {
     tab.message = "";

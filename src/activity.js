@@ -10,7 +10,13 @@ export const KEEP = 50;
 export function begin(log, text, now = new Date()) {
   const entry = { state: "working", label: text, text, detail: null, started: now, finished: null };
   log.push(entry);
-  if (log.length > KEEP) log.splice(0, log.length - KEEP);
+  // The oldest finished ones go; one still running stays, so it can say how
+  // it went
+  while (log.length > KEEP) {
+    const oldest = log.findIndex((other) => other.state !== "working");
+    if (oldest === -1) break;
+    log.splice(oldest, 1);
+  }
   return entry;
 }
 
