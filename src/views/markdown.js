@@ -4,17 +4,23 @@
 
 import { a, blockquote, code, div, em, h3, h4, h5, h6, hr, li, ol, p, pre, strong, ul } from "klods-js";
 
-import { openLink, openPullRequest, state } from "../app.js";
+import { openLink, state } from "../app.js";
 import { parseMarkdown } from "../git/markdown.js";
 
 // Headings stay small: the commit's subject is the biggest thing here
 const HEADINGS = [h3, h4, h5, h6, h6, h6];
 
-export function markdownView(text, attrs = {}) {
-  return div({ ...attrs, class: ["graft-md", attrs.class] }, parseMarkdown(text).map(block));
+// `github` is the page #12 links to: the open repository's, unless it's
+// someone else's notes, like Graft's own release notes
+export function markdownView(text, attrs = {}, { github = state.github } = {}) {
+  return div(
+    { ...attrs, class: ["graft-md", attrs.class] },
+    parseMarkdown(text).map((part) => block(part, github))
+  );
 }
 
-function block(part) {
+function block(part, github) {
+  const inline = (content) => inlineParts(content, github);
   switch (part.type) {
     case "heading":
       return HEADINGS[part.level - 1]({ class: "graft-md__heading" }, inline(part.content));
@@ -27,7 +33,7 @@ function block(part) {
     case "code":
       return pre(code(part.text));
     case "quote":
-      return blockquote(part.blocks.map(block));
+      return blockquote(part.blocks.map((inner) => block(inner, github)));
     case "rule":
       return hr();
     default:
@@ -52,7 +58,8 @@ function linkTo(href, title, open, content) {
   );
 }
 
-function inline(parts) {
+function inlineParts(parts, github) {
+  const inline = (content) => inlineParts(content, github);
   return parts.map((part) => {
     switch (part.type) {
       case "code":
@@ -64,11 +71,11 @@ function inline(parts) {
       case "link":
         return linkTo(part.href, part.href, () => openLink(part.href), inline(part.content));
       case "ref":
-        return state.github
+        return github
           ? linkTo(
-              `${state.github}/pull/${part.number}`,
+              `${github}/pull/${part.number}`,
               `Open #${part.number} on GitHub`,
-              () => openPullRequest(part.number),
+              () => openLink(`${github}/pull/${part.number}`),
               `#${part.number}`
             )
           : `#${part.number}`;

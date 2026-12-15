@@ -1167,3 +1167,9 @@ body,
   max-height: 16rem;
   overflow: auto;
 }
+
+/* While an update installs, it can't be closed */
+.graft-updates .klods-modal__close:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}

@@ -220,7 +220,7 @@ function download() {
     ]),
     p(
       { class: "site-section__lead" },
-      "Once it's installed, Check for updates in Graft's menu installs each new version. Only the .msi and .deb need downloading again."
+      "Once it's installed, Check for updates in Graft's menu finds each new version."
     ),
     grid({ class: "site-downloads", gap: 5 }, [
       downloadCard(

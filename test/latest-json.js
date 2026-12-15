@@ -41,10 +41,23 @@ test("says where each system's update is, signed", () => {
   });
 });
 
-test("won't leave a system out", () => {
+test("adds the .msi and .deb when they're signed", () => {
+  const json = latestJson({
+    tag: "v1.2.0",
+    notes: "",
+    date: new Date(),
+    signatures: { ...signatures, "Graft-Windows.msi": "msi-signature", "Graft-Linux.deb": "deb-signature" },
+  });
+  assert.deepEqual(json.platforms["windows-x86_64-msi"], {
+    signature: "msi-signature",
+    url: "https://github.com/druewilding/graft/releases/download/v1.2.0/Graft-Windows.msi",
+  });
+  assert.equal(json.platforms["linux-x86_64-deb"].signature, "deb-signature");
+});
+
+test("leaves out a system whose build failed, so the others can still update", () => {
   const { "Graft-Linux.AppImage": _, ...rest } = signatures;
-  assert.throws(
-    () => latestJson({ tag: "v1.2.0", notes: "", date: new Date(), signatures: rest }),
-    /no signature for Graft-Linux\.AppImage/
-  );
+  const json = latestJson({ tag: "v1.2.0", notes: "", date: new Date(), signatures: rest });
+  assert.deepEqual(Object.keys(json.platforms), ["darwin-aarch64", "darwin-x86_64", "windows-x86_64"]);
+  assert.throws(() => latestJson({ tag: "v1.2.0", notes: "", date: new Date(), signatures: {} }), /no signed updates/);
 });

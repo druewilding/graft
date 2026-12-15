@@ -71,8 +71,13 @@ jobs:
 
       - name: Build
         # tauri.updates.conf.json adds the signed updates, which need the key,
-        # so building on your own computer doesn't
-        run: npm run build -- ${{ matrix.args }} --config src-tauri/tauri.updates.conf.json
+        # so building on your own computer doesn't. Releases from before Graft
+        # could update itself don't have it, and build as they did.
+        shell: bash
+        run: |
+          updates=()
+          if [ -f src-tauri/tauri.updates.conf.json ]; then updates=(--config src-tauri/tauri.updates.conf.json); fi
+          npm run build -- ${{ matrix.args }} "${updates[@]}"
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -84,34 +89,43 @@ jobs:
         run: |
           bundle=src-tauri/target/release/bundle
           mkdir upload
+          # Each update's signature, when the build signed it: latest.json
+          # only lists the ones that were
+          signature() {
+            if [ -f "$1.sig" ]; then cp "$1.sig" "upload/$2.sig"; fi
+          }
           case "${{ matrix.system }}" in
             macOS)
               mac=src-tauri/target/universal-apple-darwin/release/bundle
               cp "$mac"/dmg/*.dmg upload/Graft-macOS.dmg
-              # The update: the app, packed, and its signature
-              cp "$mac"/macos/Graft.app.tar.gz upload/Graft-macOS.app.tar.gz
-              cp "$mac"/macos/Graft.app.tar.gz.sig upload/Graft-macOS.app.tar.gz.sig
+              # The update is the app, packed
+              if [ -f "$mac"/macos/Graft.app.tar.gz ]; then
+                cp "$mac"/macos/Graft.app.tar.gz upload/Graft-macOS.app.tar.gz
+                signature "$mac"/macos/Graft.app.tar.gz Graft-macOS.app.tar.gz
+              fi
               ;;
             Windows)
-              # The setup is also the update, so it has a signature
+              # The installers are their own updates
               cp "$bundle"/nsis/*-setup.exe upload/Graft-Windows-setup.exe
-              cp "$bundle"/nsis/*-setup.exe.sig upload/Graft-Windows-setup.exe.sig
               cp "$bundle"/msi/*.msi upload/Graft-Windows.msi
+              signature "$(ls "$bundle"/nsis/*-setup.exe)" Graft-Windows-setup.exe
+              signature "$(ls "$bundle"/msi/*.msi)" Graft-Windows.msi
               ;;
             Linux)
-              # The AppImage can update itself; the .deb can't
               cp "$bundle"/appimage/*.AppImage upload/Graft-Linux.AppImage
-              cp "$bundle"/appimage/*.AppImage.sig upload/Graft-Linux.AppImage.sig
               cp "$bundle"/deb/*.deb upload/Graft-Linux.deb
+              signature "$(ls "$bundle"/appimage/*.AppImage)" Graft-Linux.AppImage
+              signature "$(ls "$bundle"/deb/*.deb)" Graft-Linux.deb
               ;;
           esac
           ls -l upload
           gh release upload "$TAG" upload/* --clobber
 
-  # Only once every system's app is built, so Graft is never offered an
-  # update that isn't there
+  # Once the apps are built, so Graft is never offered an update that isn't
+  # there. If one system's build fails, the others still get theirs.
   updates:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.version }}
@@ -128,6 +142,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ ! -f scripts/latest-json.js ]; then
+            echo "$TAG is from before Graft could update itself"
+            exit 0
+          fi
           mkdir updates
           gh release download "$TAG" --pattern '*.sig' --dir updates
           gh release view "$TAG" --json body --jq .body > updates/notes.md
