@@ -25,7 +25,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⌘1         | History                                                   |
 | ⌘2         | Changes                                                   |
 | ⇧⌘B        | New branch, from the commit you're on                     |
-| ⌘↩         | Commit                                                    |
+| ⌘↩         | Commit, and go back to the history to see it              |
 | ⇧⌘P        | Push the current branch, or force push it                 |
 | ⇧⌘L        | Pull into the current branch, choosing from where and how |
 | ⇧⌘M        | Merge the selected commit's branch into yours             |

@@ -862,6 +862,15 @@ export async function commit() {
     tab.amendMessage = tab.lastMessage = null;
     return (amend ? "Amended" : "Committed") + ` “${subject}”`;
   };
-  await act(tab, amend ? "Amending…" : "Committing…", "commit", { message, amend }, done);
+  const committed = await act(tab, amend ? "Amending…" : "Committing…", "commit", { message, amend }, done);
+  // Back to the history, with the new commit chosen, to see it there
+  if (committed) {
+    tab.view = "history";
+    tab.historyFocus = "commits";
+    if (tab === current() && tab.status?.branch.oid) await selectCommit(tab.status.branch.oid);
+  }
   redraw();
+  if (committed && tab === current()) {
+    document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+  }
 }
