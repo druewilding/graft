@@ -1,13 +1,14 @@
-// The little the page does in the browser: offer the download for your system,
-// and show the latest version. Without it, the page still has every download.
+// The little the page does in the browser: offer the download for your
+// system, and grow the leaves by each heading as it comes into view. Without
+// it, the page still has every download, and the leaves are simply there.
 
 import "klods-css";
 import "./style.css";
 
-const systems = {
-  mac: { label: "Download for macOS", file: "Graft-macOS.dmg" },
-  windows: { label: "Download for Windows", file: "Graft-Windows-setup.exe" },
-  linux: { label: "Download for Linux", file: "Graft-Linux.AppImage" },
+const labels = {
+  mac: "Download for macOS",
+  windows: "Download for Windows",
+  linux: "Download for Linux",
 };
 
 function yourSystem() {
@@ -20,17 +21,30 @@ function yourSystem() {
 
 const system = yourSystem();
 const download = document.getElementById("download-yours");
-if (system && download) {
-  download.textContent = systems[system].label;
-  download.href = `https://github.com/druewilding/graft/releases/latest/download/${systems[system].file}`;
-  document.querySelector(`[data-system="${system}"]`)?.classList.add("site-download--yours");
+// Your system's card has the main download for it, of the version this page
+// was built from, so the button at the top takes the same one
+const card = system && document.querySelector(`[data-system="${system}"]`);
+const link = card?.querySelector("a.klods-button");
+if (download && link) {
+  download.textContent = labels[system];
+  download.href = link.href;
+  card.classList.add("site-download--yours");
 }
 
-// The page was built with the version of its release; a newer one may be out
-fetch("https://api.github.com/repos/druewilding/graft/releases/latest")
-  .then((response) => (response.ok ? response.json() : null))
-  .then((release) => {
-    const version = release?.tag_name?.replace(/^v/, "");
-    if (version) for (const el of document.querySelectorAll("[data-version]")) el.textContent = version;
-  })
-  .catch(() => {});
+// The leaves by each heading grow in as it comes into view. Without this,
+// they're simply there.
+if ("IntersectionObserver" in window) {
+  document.documentElement.classList.add("site-js");
+  const watcher = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("site-heading--in");
+        watcher.unobserve(entry.target);
+      }
+    },
+    // Once it's a quarter of the way up the window, so the growing is seen
+    { rootMargin: "0px 0px -25% 0px" }
+  );
+  for (const heading of document.querySelectorAll(".site-heading")) watcher.observe(heading);
+}

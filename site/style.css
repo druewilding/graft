@@ -33,15 +33,28 @@ body {
 
 /* Header */
 
+/* It stays at the top as you scroll, see-through and blurred. It's as wide as
+   the window, so its background is too, with what's in it lined up with the
+   page below. */
 .site-header.klods-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   justify-content: space-between;
-  max-width: var(--site-width);
-  margin-inline: auto;
-  background: transparent;
-  border: none;
+  padding-inline: max(var(--klods-gutter), calc((100% - var(--site-width)) / 2 + var(--klods-gutter)));
+  background: color-mix(in srgb, var(--klods-color-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid color-mix(in srgb, var(--klods-color-fg) 8%, transparent);
+}
+
+/* So a link to #download doesn't land under the header */
+html {
+  scroll-padding-top: calc(var(--klods-header-height) + var(--klods-space-4));
 }
 
 .site-brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--klods-space-2);
@@ -60,6 +73,7 @@ body {
 }
 
 .site-nav a {
+  white-space: nowrap;
   color: var(--klods-color-muted);
   text-decoration: none;
 }
@@ -85,6 +99,97 @@ body {
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   text-align: center;
   text-wrap: balance;
+}
+
+/* Leaves */
+
+/* A sprig of leaves either side of each heading (site/leaves.js) */
+
+:root {
+  --site-leaf: #4f9a5f;
+  --site-stem: #d9963a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --site-leaf: #6fbf7c;
+    --site-stem: var(--site-amber);
+  }
+}
+
+.site-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--klods-space-3);
+}
+
+.site-heading__text {
+  text-wrap: balance;
+}
+
+.site-sprig {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.site-sprig--right {
+  scale: -1 1;
+}
+
+.site-sprig__stem {
+  fill: none;
+  stroke: var(--site-stem);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.site-sprig__leaf {
+  fill: var(--site-leaf);
+}
+
+/* They grow in when the heading comes into view, which site.js notices: the
+   stem draws outwards, and each leaf unfurls once it's grown past, each
+   sprig at its own pace (site/leaves.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .site-sprig__stem {
+    stroke-dasharray: 1;
+  }
+
+  .site-sprig__leaf {
+    transform-box: fill-box;
+    transform-origin: 0 100%;
+  }
+
+  /* Only growing in is animated: hiding them, when site.js starts, is
+     instant, so they're never seen shrinking away */
+  .site-heading--in .site-sprig__stem {
+    transition: stroke-dashoffset var(--time) cubic-bezier(0.4, 0, 0.2, 1) var(--delay);
+  }
+
+  .site-heading--in .site-sprig__leaf {
+    transition:
+      scale var(--time) cubic-bezier(0.2, 0.8, 0.3, 1.4) var(--delay),
+      opacity 0.5s ease var(--delay);
+  }
+
+  .site-js .site-heading:not(.site-heading--in) .site-sprig__stem {
+    stroke-dashoffset: 1;
+  }
+
+  .site-js .site-heading:not(.site-heading--in) .site-sprig__leaf {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .site-sprig {
+    width: 2.25rem;
+  }
 }
 
 .site-section__lead {
@@ -225,6 +330,40 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
 }
 
+/* What the feature cards don't have room for */
+
+.site-also {
+  margin-top: var(--klods-space-7);
+}
+
+.site-also h3 {
+  margin: 0 0 var(--klods-space-4);
+  font-size: var(--klods-font-size-xl);
+  text-align: center;
+}
+
+.site-also ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: var(--klods-space-3) var(--klods-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-also li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--klods-space-2);
+  color: var(--klods-color-muted);
+}
+
+.site-also__check {
+  flex: none;
+  translate: 0 0.15em;
+  color: var(--klods-color-accent);
+}
+
 /* SHA-256 */
 
 .site-sha {
@@ -250,6 +389,53 @@ body {
   margin: 0;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-lg);
+}
+
+/* Why Graft exists */
+
+.site-story {
+  max-width: 40rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.site-story h2 {
+  margin-bottom: var(--klods-space-4);
+}
+
+.site-story p {
+  margin: 0;
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
+.site-story .site-story__signature {
+  margin-top: var(--klods-space-3);
+  color: var(--klods-color-muted);
+}
+
+/* An invitation to help */
+
+.site-involved {
+  max-width: 44rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.site-involved h2 {
+  margin-bottom: var(--klods-space-4);
+}
+
+.site-involved p {
+  margin: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
+.site-involved__actions {
+  justify-content: center;
+  margin-top: var(--klods-space-5);
 }
 
 /* Downloads */
@@ -328,8 +514,175 @@ body {
   margin: 0 0 var(--klods-space-3);
 }
 
-.site-footer__badges {
-  justify-content: center;
+/* Glows further down, so the page doesn't go flat after the top: green
+   behind SHA-256, and amber behind the hero's screenshot and the downloads */
+
+.site-hero .site-shot,
+.site-sha,
+#download {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-hero .site-shot::before,
+.site-sha::before,
+#download::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Centred, and never wider than the window, so a phone can't scroll sideways */
+.site-hero .site-shot::before,
+.site-sha::before {
+  left: 50%;
+  translate: -50% 0;
+}
+
+.site-hero .site-shot::before {
+  top: -6%;
+  bottom: 10%;
+  width: min(108%, 100vw);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-amber) 22%, transparent), transparent);
+}
+
+.site-sha::before {
+  top: -20%;
+  bottom: -20%;
+  width: min(160%, 100vw);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-green) 12%, transparent), transparent);
+}
+
+/* Green glows more softly on white */
+@media (prefers-color-scheme: dark) {
+  .site-sha::before {
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--site-green) 30%, transparent), transparent);
+  }
+}
+
+#download::before {
+  inset: 0 5% 30%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-amber) 12%, transparent), transparent);
+}
+
+/* Cards light up under the mouse */
+
+.site-feature.klods-card,
+.site-download.klods-card {
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.site-feature.klods-card:hover,
+.site-download.klods-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--klods-color-accent) 55%, var(--klods-color-border));
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--klods-color-accent) 50%, transparent);
+}
+
+.site-feature__icon {
+  transition:
+    scale 0.25s ease,
+    filter 0.25s ease;
+}
+
+.site-feature:hover .site-feature__icon {
+  scale: 1.12;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--klods-color-accent) 60%, transparent));
+}
+
+/* Movement, unless the visitor's asked for less: the hero rises into place
+   one part after another, and its icon floats */
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-hero > * {
+    animation: site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .site-hero > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .site-hero > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+
+  .site-hero > :nth-child(4) {
+    animation-delay: 240ms;
+  }
+
+  .site-hero > :nth-child(5),
+  .site-hero > :nth-child(6) {
+    animation-delay: 320ms;
+  }
+
+  .site-hero > :nth-child(7) {
+    animation-delay: 420ms;
+  }
+
+  .site-hero__icon {
+    animation:
+      site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+      site-float 6s ease-in-out 0.8s infinite;
+  }
+}
+
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes site-float {
+  50% {
+    transform: translateY(-8px) rotate(-2deg);
+  }
+}
+
+/* As you scroll, where the browser can tie movement to it: the hero's
+   screenshot tips up like a laptop's screen, and what's further down fades
+   up as it comes into view. Elsewhere, the page is simply still. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-hero .site-shot__frame {
+      transform-origin: 50% 100%;
+      animation: site-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+
+    .site-feature,
+    .site-gallery .site-shot,
+    .site-also,
+    .site-sha > *,
+    .site-story,
+    .site-involved,
+    .site-download,
+    .site-unsigned {
+      animation: site-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes site-tilt {
+  from {
+    transform: perspective(1600px) rotateX(18deg) scale(0.94);
+  }
+}
+
+@keyframes site-reveal {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.97;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -337,7 +690,29 @@ body {
     gap: var(--klods-space-3);
   }
 
+  /* Just the icon, so the links fit on a phone */
+  .site-brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .site-section {
     padding-block: var(--klods-space-7);
+  }
+}
+
+/* The smallest phones */
+@media (max-width: 24rem) {
+  .site-header.klods-header {
+    gap: var(--klods-space-2);
+    padding-inline: var(--klods-space-3);
+  }
+
+  .site-nav ul {
+    gap: var(--klods-space-2);
+    font-size: var(--klods-font-size-sm);
   }
 }

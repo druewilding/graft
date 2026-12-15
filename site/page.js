@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 
 import {
   a,
-  badge,
   button,
   card,
   cardBody,
@@ -21,6 +20,7 @@ import {
   grid,
   h1,
   h2,
+  h3,
   header,
   img,
   kbd,
@@ -35,10 +35,14 @@ import {
 } from "klods-js";
 
 import { branchIcon, pullIcon, pushIcon } from "../src/icons.js";
+import { sprig } from "./leaves.js";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const github = "https://github.com/druewilding/graft";
-const latest = `${github}/releases/latest/download`;
+// The downloads of the version this page was built from, which Build please
+// only deploys once they're all there. releases/latest would point at a new
+// release as soon as it's made, before its downloads are built.
+const downloads = `${github}/releases/download/v${version}`;
 
 // A few more icons for the features, drawn like Graft's own
 const icon = (paths) =>
@@ -56,13 +60,40 @@ const keysIcon = () =>
   icon(
     '<rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5 9.5h6"/>'
   );
+const checkIcon = () =>
+  span(
+    { class: "site-also__check", "aria-hidden": "true" },
+    raw(
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>'
+    )
+  );
+
+// What the cards don't have room for
+const ALSO = [
+  "Amend the last commit, and force push it",
+  "Cherry-pick a commit onto your branch",
+  "Merge, and fix any conflicts in Changes",
+  "Stash just the files you choose, with a name",
+  "Discard changes, after asking first",
+  "Delete branches, here or on a remote",
+  "Messages with Markdown, emoji and links",
+  "Friendly dates: today, yesterday, Friday",
+  "A status bar that says what git is doing",
+  "Keyboard shortcuts for everyday git",
+  "Open repositories from a Mac's terminal",
+];
+
 const tabsIcon = () =>
   icon(
     '<path d="M2 13V4.5c0-.55.45-1 1-1h3.5l1 1.5H13c.55 0 1 .45 1 1V13"/><path d="M1.5 13h13"/><path d="M8.5 3.5h3l1 1.5"/>'
   );
 const hashIcon = () => icon('<path d="M6 2.5L4.5 13.5M11.5 2.5L10 13.5M2.5 6h11M2 10h11"/>');
 
-function shot(name, alt, caption) {
+// The screenshots' sizes, from scripts/screenshots.js: the gallery's are
+// taller, so the pictures being compared show whole
+const GALLERY = 1040;
+
+function shot(name, alt, caption, height = 860) {
   return figure({ class: "site-shot" }, [
     div(
       { class: "site-shot__frame" },
@@ -70,7 +101,7 @@ function shot(name, alt, caption) {
         src: `./screenshots/${name}.png`,
         alt,
         width: 1280,
-        height: 860,
+        height,
         loading: name === "history" ? "eager" : "lazy",
       })
     ),
@@ -84,17 +115,30 @@ function feature(iconNode, title, text) {
 
 function siteHeader() {
   return header({ class: "site-header" }, [
-    a({ class: "site-brand", href: "./" }, [img({ src: "./icon.svg", alt: "", width: 32, height: 32 }), "Graft"]),
+    a({ class: "site-brand", href: "./" }, [
+      img({ src: "./icon.svg", alt: "", width: 32, height: 32 }),
+      span({ class: "site-brand__name" }, "Graft"),
+    ]),
     nav(
       { class: "site-nav", "aria-label": "Graft" },
       ul([
         li(a({ href: "#features" }, "Features")),
         li(a({ href: "#download" }, "Download")),
+        // The release notes of the version this page was built from
+        li(a({ href: `${github}/releases/tag/v${version}` }, "What's new")),
         li(a({ href: github }, "GitHub")),
       ])
     ),
   ]);
 }
+
+// A section's heading, with a sprig of leaves either side
+const heading = (text) =>
+  h2({ class: "site-heading" }, [
+    raw(sprig("left", text)),
+    span({ class: "site-heading__text" }, text),
+    raw(sprig("right", text)),
+  ]);
 
 function hero() {
   return section({ class: "site-hero" }, [
@@ -109,7 +153,7 @@ function hero() {
       button({ variant: "primary", id: "download-yours", href: "#download" }, "Download Graft"),
       button({ variant: "ghost", href: github }, "See it on GitHub"),
     ]),
-    p({ class: "site-hero__version" }, ["Version ", span({ "data-version": "" }, version)]),
+    p({ class: "site-hero__version" }, `Version ${version}`),
     shot(
       "history",
       "Graft showing the history of a project as a graph of coloured branches, with one commit's details and changes below it"
@@ -119,7 +163,7 @@ function hero() {
 
 function features() {
   return section({ id: "features", class: "site-section" }, [
-    h2("Everything you do every day, in one window"),
+    heading("Everything you do every day, in one window"),
     grid({ class: "site-features", gap: 5 }, [
       feature(
         span({ class: "site-feature__icon" }, branchIcon({ size: 28 })),
@@ -162,6 +206,7 @@ function features() {
         "Open as many as you like. Graft opens them all again next time, with your recent ones a click away."
       ),
     ]),
+    div({ class: "site-also" }, [h3("And also"), ul(ALSO.map((thing) => li([checkIcon(), thing])))]),
   ]);
 }
 
@@ -171,12 +216,14 @@ function gallery() {
       shot(
         "changes",
         "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
-        "Stage files one at a time, or a whole selection at once, and see exactly what's changed."
+        "Stage files one at a time, or a whole selection at once, and see exactly what's changed.",
+        GALLERY
       ),
       shot(
         "pictures",
-        "Graft comparing an old and a new logo with a swipe line between them",
-        "Swipe between the old and new versions of a picture."
+        "Graft showing an old and a new logo side by side",
+        "Compare the old and new versions of a picture side by side, with a swipe, or as an onion skin.",
+        GALLERY
       ),
     ]),
   ]);
@@ -185,7 +232,7 @@ function gallery() {
 function sha256() {
   return section({ class: "site-section site-sha" }, [
     hashIcon(),
-    h2("Ready for SHA-256"),
+    heading("Ready for SHA-256"),
     p([
       "Git is moving from SHA-1 to SHA-256, and GitHub now hosts SHA-256 repositories. Graft runs your own ",
       code("git"),
@@ -194,16 +241,41 @@ function sha256() {
   ]);
 }
 
+// An invitation to help: Graft is made in the open
+function involved() {
+  return section({ id: "involved", class: "site-section site-involved" }, [
+    heading("Get involved"),
+    p(
+      "Graft is free, open source and made in the open, and it's better for everyone who joins in. Ideas, bug reports and pull requests are all welcome, big or small. If something's missing, or doesn't work the way you'd like, open an issue and let's talk about it."
+    ),
+    cluster({ class: "site-involved__actions" }, [
+      button({ variant: "primary", href: `${github}/issues/new/choose` }, "Open an issue"),
+      button({ variant: "ghost", href: github }, "See the code"),
+    ]),
+  ]);
+}
+
+// Why Graft exists, in Drue's words
+function story() {
+  return section({ class: "site-section site-story" }, [
+    heading("Why I made Graft"),
+    p(
+      "My favourite git client couldn't open SHA-256 repositories, so I built my own. I've used Graft for my own work every day since its first version, and I keep making it better."
+    ),
+    p({ class: "site-story__signature" }, ["— ", a({ href: "https://www.druewilding.com/" }, "Drue")]),
+  ]);
+}
+
 function downloadCard(system, title, detail, main, others) {
   return card({ class: "site-download", "data-system": system }, [
     cardBody([
       cardTitle(title),
       p({ class: "site-download__detail" }, detail),
-      button({ variant: "primary", href: `${latest}/${main.file}` }, main.label),
+      button({ variant: "primary", href: `${downloads}/${main.file}` }, main.label),
       others.length
         ? p(
             { class: "site-download__others" },
-            others.flatMap((other, i) => [i ? " · " : "", a({ href: `${latest}/${other.file}` }, other.label)])
+            others.flatMap((other, i) => [i ? " · " : "", a({ href: `${downloads}/${other.file}` }, other.label)])
           )
         : null,
     ]),
@@ -212,12 +284,8 @@ function downloadCard(system, title, detail, main, others) {
 
 function download() {
   return section({ id: "download", class: "site-section" }, [
-    h2("Download"),
-    p({ class: "site-section__lead" }, [
-      "Version ",
-      span({ "data-version": "" }, version),
-      ". Graft needs git 2.30 or later.",
-    ]),
+    heading("Download"),
+    p({ class: "site-section__lead" }, ["Version ", version, ". Graft needs git 2.30 or later."]),
     p(
       { class: "site-section__lead" },
       "Once it's installed, Check for updates in Graft's menu finds each new version."
@@ -226,21 +294,21 @@ function download() {
       downloadCard(
         "mac",
         "macOS",
-        "For Apple silicon and Intel Macs",
+        "macOS 11 or later, any Mac",
         { label: "Download .dmg", file: "Graft-macOS.dmg" },
         []
       ),
       downloadCard(
         "windows",
         "Windows",
-        "For Windows 10 and 11",
+        "Windows 10 or 11",
         { label: "Download installer", file: "Graft-Windows-setup.exe" },
         [{ label: ".msi", file: "Graft-Windows.msi" }]
       ),
       downloadCard(
         "linux",
         "Linux",
-        "For most distributions",
+        "Ubuntu 22.04 or later, or similar",
         { label: "Download AppImage", file: "Graft-Linux.AppImage" },
         [{ label: ".deb", file: "Graft-Linux.deb" }]
       ),
@@ -287,19 +355,20 @@ function siteFooter() {
       "Graft is made by ",
       a({ href: "https://www.druewilding.com/" }, "Drue Wilding"),
       " with ",
+      a({ href: "https://tauri.app/" }, "Tauri"),
+      " and ",
       a({ href: "https://www.druewilding.com/klods/" }, "klods"),
       ". It's free and open source, under the ",
       a({ href: `${github}/blob/main/LICENSE` }, "MIT licence"),
       ".",
     ]),
-    p(cluster({ class: "site-footer__badges" }, [badge("SHA-256"), badge("macOS"), badge("Windows"), badge("Linux")])),
   ]);
 }
 
 export function renderPage() {
   return [
     siteHeader(),
-    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), download()]),
+    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), story(), download(), involved()]),
     siteFooter(),
   ]
     .map((node) => node.toString())

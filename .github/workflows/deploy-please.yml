@@ -1,9 +1,12 @@
 name: Deploy please
 
-# Puts Graft's website (site/) on GitHub Pages when a release is made, built
-# from that release. Run it by hand (Actions → Deploy please → Run workflow)
-# to deploy the latest release again, name another one, or name main to
-# deploy main without a release.
+# Puts Graft's website (site/) on GitHub Pages. A release doesn't start it:
+# Build please does the same as its last step, once the release's downloads
+# are all built, since the site links to them (#47). Run it by hand (Actions →
+# Deploy please → Run workflow) to deploy the latest release again, name
+# another one, or name main to deploy main without a release. Don't deploy
+# main between merging a release pull request and its apps being built: main
+# then has the new version, whose downloads aren't there yet.
 #
 # Settings → Pages → Source must be GitHub Actions, and the github-pages
 # environment must allow the release tags (a tag rule for v*).
@@ -11,8 +14,6 @@ name: Deploy please
 # The steps are shared: https://github.com/druewilding/workflows
 
 on:
-  release:
-    types: [created]
   workflow_dispatch:
     inputs:
       version:

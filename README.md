@@ -66,6 +66,8 @@ It needs git 2.30 or later.
 
 ## Developing
 
+Contributions are welcome! [CONTRIBUTING.md](CONTRIBUTING.md) says how to get started.
+
 You'll need Node.js 24 and [Rust](https://www.rust-lang.org/tools/install), plus Tauri's [prerequisites](https://tauri.app/start/prerequisites/) for your system.
 
 ```sh
