@@ -2,13 +2,14 @@
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
-import { headCommit, push, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
+import { headCommit, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
 import { openNewBranch } from "./new-branch.js";
+import { openPush } from "./push.js";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -79,8 +80,9 @@ function refItems(ref) {
     return [
       { label: `Switch to ${ref.name}`, disabled: ref.current, run: () => switchBranch(ref) },
       "-",
-      { label: `Push ${ref.name}`, run: () => push(ref.name) },
-      { label: `Push ${ref.name} and create a pull request`, run: () => push(ref.name, { pullRequest: true }) },
+      { label: `Push ${ref.name}…`, run: () => openPush(ref.name) },
+      { label: `Push ${ref.name} and create a pull request…`, run: () => openPush(ref.name, { pullRequest: true }) },
+      { label: `Force push ${ref.name}…`, run: () => openPush(ref.name, { force: true }) },
       "-",
       { ...remove, disabled: ref.current },
       "-",

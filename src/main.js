@@ -18,8 +18,6 @@ import {
   openAskedFor,
   openInNewTab,
   openRecent,
-  pull,
-  push,
   recentRepos,
   refresh,
   restoreTabs,
@@ -40,6 +38,8 @@ import { openFetch } from "./views/fetch.js";
 import { historyView } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
+import { openPull } from "./views/pull.js";
+import { openPush } from "./views/push.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 
 function branchInfo() {
@@ -93,27 +93,29 @@ function actions() {
         icon: pullIcon,
         label: "Pull",
         title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
-        onclick: () => pull(),
+        onclick: () => openPull(),
         disabled: !branch || busy,
         count: behind,
         menu: [
-          { label: "Pull", run: () => pull() },
+          { label: "Pull…", run: () => openPull() },
           "-",
-          { label: "Pull, fast-forward only", run: () => pull("ff-only") },
-          { label: "Pull with rebase", run: () => pull("rebase") },
-          { label: "Pull with a merge", run: () => pull("merge") },
+          { label: "Pull, fast-forward only…", run: () => openPull("ff-only") },
+          { label: "Pull with rebase…", run: () => openPull("rebase") },
+          { label: "Pull with a merge…", run: () => openPull("merge") },
         ],
       }),
       toolbarButton({
         icon: pushIcon,
         label: "Push",
         title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
-        onclick: () => push(branch),
+        onclick: () => openPush(branch),
         disabled: !branch || busy,
         count: ahead,
         menu: [
-          { label: "Push", run: () => push(branch) },
-          { label: "Push and create a pull request", run: () => push(branch, { pullRequest: true }) },
+          { label: "Push…", run: () => openPush(branch) },
+          { label: "Push and create a pull request…", run: () => openPush(branch, { pullRequest: true }) },
+          "-",
+          { label: "Force push…", run: () => openPush(branch, { force: true }) },
         ],
       }),
     ]),
@@ -290,9 +292,9 @@ listen([
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
-  { key: "p", shift: true, run: () => push(currentBranch()) },
+  { key: "p", shift: true, run: () => openPush(currentBranch()) },
   { key: "f", shift: true, run: openFetch },
-  { key: "l", shift: true, run: () => pull() },
+  { key: "l", shift: true, run: () => openPull() },
   { key: "Backspace", run: deleteSelectedBranch },
   {
     key: "Enter",

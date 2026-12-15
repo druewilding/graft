@@ -596,6 +596,18 @@ body,
   padding: var(--klods-space-3);
 }
 
+/* A dialog's contents, spaced by the stack they're in */
+.graft-dialog > p {
+  margin: 0;
+}
+
+.graft-push__note,
+.graft-pull__note {
+  margin: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
 .graft-commit-box__note {
   margin: 0;
   color: var(--klods-color-muted);
