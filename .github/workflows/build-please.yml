@@ -1,7 +1,8 @@
 name: Build please
 
-# Builds Graft for macOS, Windows and Linux when a release is made, and adds
-# the apps to the release. They're named the same every time (Graft-macOS.dmg
+# Builds Graft for macOS, Windows and Linux when a release is made, adds the
+# apps to the release, and then, only once they're all there, puts the website
+# up with links to them (#47). They're named the same every time (Graft-macOS.dmg
 # and so on), so the website can always link to
 # releases/latest/download/<name>. Run it by hand (Actions → Build please →
 # Run workflow) to build a release again.
@@ -151,3 +152,38 @@ jobs:
           gh release view "$TAG" --json body --jq .body > updates/notes.md
           node scripts/latest-json.js "$TAG" updates
           gh release upload "$TAG" updates/latest.json --clobber
+
+  # Whether this is still the newest release, so building an older one again
+  # by hand never puts its website back up
+  newest:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      newest: ${{ steps.check.outputs.newest }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.version }}
+        run: |
+          newest="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          echo "The newest release is $newest"
+          echo "newest=$([ "$newest" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  # The website goes up last, linking to this release's downloads, and only
+  # when every system's app built: if one failed, the site stays as it was,
+  # with the last release's downloads, which are all there
+  website:
+    needs: [build, newest]
+    if: needs.newest.outputs.newest == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: druewilding/workflows/.github/workflows/deploy-please.yml@v1
+    with:
+      version: ${{ github.event.release.tag_name || inputs.version }}
+      build: |
+        npm ci
+        npm run site:build
+      path: _site

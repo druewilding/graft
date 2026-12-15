@@ -4,7 +4,9 @@
 //
 //   node scripts/sample-repo.js <folder>
 //
-// Everything here is invented: the people, the project and the history.
+// Everything here is invented: the people, the project and the history. The
+// messages are written the way people often write them: conventional commits,
+// a few :emoji: shortcodes, and Markdown in the longer ones.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -17,8 +19,11 @@ const people = {
   sam: ["Sam Reyes", "sam@lantern.example"],
 };
 
-// Commits are dated from here, a few hours apart
-let clock = Date.parse("2026-10-02T09:14:00Z");
+// Commits are a few hours apart (5h 40m at most), starting far enough back that
+// the newest is a few hours old, so the history shows "Today", "Yesterday" and
+// days of the week
+const HOUR = 3600 * 1000;
+let clock = Math.floor(Date.now() / HOUR) * HOUR - 110 * HOUR;
 
 export function makeSampleRepos(folder) {
   rmSync(folder, { recursive: true, force: true });
@@ -99,41 +104,47 @@ function makeLantern(folder) {
 
   write("README.md", "# Lantern\n\nA little static site generator: Markdown in, HTML out.\n");
   write("package.json", '{\n  "name": "lantern",\n  "version": "0.1.0",\n  "type": "module"\n}\n');
-  commit("ines", "Start Lantern");
+  commit("ines", "chore: Start Lantern :tada:");
   write(
     "src/build.js",
     'import { readdir } from "node:fs/promises";\n\nexport async function build(folder) {\n  const pages = await readdir(folder);\n  return pages.filter((page) => page.endsWith(".md"));\n}\n'
   );
-  commit("ines", "Find the pages to build");
+  commit("ines", "feat: Find the pages to build");
   write(
     "src/markdown.js",
     'export function markdown(text) {\n  return text\n    .split(/\\n{2,}/)\n    .map((block) => `<p>${block}</p>`)\n    .join("\\n");\n}\n'
   );
-  commit("tomas", "Turn Markdown paragraphs into HTML");
+  commit("tomas", "feat(markdown): Turn Markdown paragraphs into HTML");
   write("assets/logo.svg", logo("#e0a030", "#24324a"));
-  commit("mira", "Add a logo");
+  commit("mira", "feat: Add a logo");
   git("tag", "v0.1.0");
 
   git("switch", "--quiet", "--create", "templates");
   write("templates/page.html", "<!doctype html>\n<title>{{title}}</title>\n<main>{{content}}</main>\n");
-  commit("sam", "Add a page template");
+  commit("sam", "feat(templates): Add a page template");
   write(
     "src/template.js",
     'export function fill(template, values) {\n  return template.replace(/{{(\\w+)}}/g, (_, key) => values[key] ?? "");\n}\n'
   );
-  commit("sam", "Fill templates with each page's title and content");
+  commit(
+    "sam",
+    "feat(templates): Fill templates with each page's title and content\n\nPlaceholders look like `{{title}}`. Any the page doesn't have are left empty."
+  );
   git("switch", "--quiet", "main");
   write(
     "src/markdown.js",
     'export function markdown(text) {\n  return text\n    .split(/\\n{2,}/)\n    .map((block) => (block.startsWith("# ") ? `<h1>${block.slice(2)}</h1>` : `<p>${block}</p>`))\n    .join("\\n");\n}\n'
   );
-  commit("tomas", "Turn # lines into headings");
+  commit("tomas", "feat(markdown): Turn # lines into headings");
   git("switch", "--quiet", "templates");
   write(
     "templates/page.html",
     '<!doctype html>\n<html lang="en">\n<title>{{title}}</title>\n<main>{{content}}</main>\n</html>\n'
   );
-  commit("sam", "Say which language a page is in");
+  commit(
+    "sam",
+    "fix(templates): Say which language a page is in\n\nScreen readers use `lang` to choose a voice.\n\nCloses #4"
+  );
   git("switch", "--quiet", "main");
   merge("ines", "templates", "Merge branch 'templates'");
 
@@ -142,24 +153,57 @@ function makeLantern(folder) {
     "src/feed.js",
     'export function feed(pages) {\n  return pages.map((page) => `<item><title>${page.title}</title></item>`).join("");\n}\n'
   );
-  commit("mira", "Make an RSS feed of the latest pages");
+  commit(
+    "mira",
+    [
+      "feat(feed): Make an RSS feed of the latest pages :sparkles:",
+      "",
+      "Each page becomes an `<item>` with its title, so readers can follow",
+      "along in their feed reader.",
+      "",
+      "- Newest pages first",
+      "- **Drafts** are left out",
+      "",
+      "Closes #7",
+    ].join("\n")
+  );
   write("README.md", "# Lantern\n\nA little static site generator: Markdown in, HTML out, with an RSS feed.\n");
-  commit("mira", "Mention the feed in the README");
+  commit("mira", "docs: Mention the feed in the README");
   git("switch", "--quiet", "main");
   write(
     "src/build.js",
     'import { readdir } from "node:fs/promises";\n\nexport async function build(folder) {\n  const pages = await readdir(folder);\n  return pages.filter((page) => page.endsWith(".md") && !page.startsWith("_"));\n}\n'
   );
-  commit("tomas", "Skip drafts, whose names start with _");
+  commit("tomas", "fix(build): Skip drafts, whose names start with _ :bug:");
   merge("ines", "feeds", "Merge branch 'feeds'");
   git("tag", "v0.2.0");
   git("branch", "--delete", "--quiet", "templates");
   git("branch", "--delete", "--quiet", "feeds");
 
   write("assets/logo.svg", logo("#f2b35a", "#2f6b45"));
-  commit("mira", "Refresh the logo: a warmer flame on green");
+  commit("mira", "style: Refresh the logo: a warmer flame on green :art:");
   write("package.json", '{\n  "name": "lantern",\n  "version": "0.3.0",\n  "type": "module"\n}\n');
-  commit("ines", "Release 0.3.0");
+  commit(
+    "ines",
+    [
+      "chore(main): Release 0.3.0 (#12)",
+      "",
+      ":robot: I have created a release *beep* *boop*",
+      "",
+      "---",
+      "",
+      "## 0.3.0",
+      "",
+      "### Features",
+      "",
+      "* **feed:** Make an RSS feed of the latest pages (#9)",
+      "* **templates:** Fill templates with each page's title and content (#5)",
+      "",
+      "### Bug Fixes",
+      "",
+      "* **build:** Skip drafts, whose names start with _ (#10)",
+    ].join("\n")
+  );
   git("tag", "v0.3.0");
   git("push", "--quiet", "origin", "main", "--tags");
   git("branch", "--quiet", "--set-upstream-to=origin/main");
@@ -169,22 +213,22 @@ function makeLantern(folder) {
     "templates/page.html",
     '<!doctype html>\n<html lang="en">\n<meta name="color-scheme" content="light dark">\n<title>{{title}}</title>\n<main>{{content}}</main>\n</html>\n'
   );
-  commit("sam", "Follow the reader's light or dark setting");
+  commit("sam", "feat(theme): Follow the reader's light or dark setting");
   git("push", "--quiet", "--set-upstream", "origin", "dark-theme");
   write("templates/theme.css", ":root {\n  color-scheme: light dark;\n  --page: light-dark(#fffdf7, #14181f);\n}\n");
-  commit("sam", "Add colours for both themes");
+  commit("sam", "feat(theme): Add colours for both themes");
   git("switch", "--quiet", "main");
 
   write(
     "src/build.js",
     'import { readdir } from "node:fs/promises";\n\nexport async function build(folder) {\n  const pages = await readdir(folder);\n  return pages.filter((page) => page.endsWith(".md") && !page.startsWith("_"));\n}\n\nexport function slug(name) {\n  return name.replace(/\\.md$/, "").toLowerCase().replace(/\\s+/g, "-");\n}\n'
   );
-  commit("ines", "Give each page a tidy address");
+  commit("ines", "feat: Give each page a tidy address (#11)");
   write(
     "src/markdown.js",
     'export function markdown(text) {\n  return text\n    .split(/\\n{2,}/)\n    .map((block) => (block.startsWith("# ") ? `<h1>${block.slice(2)}</h1>` : `<p>${block}</p>`))\n    .join("\\n");\n}\n\nexport function excerpt(text) {\n  return text.split(/\\n{2,}/).find((block) => !block.startsWith("#")) ?? "";\n}\n'
   );
-  commit("tomas", "Take an excerpt from each page for the feed");
+  commit("tomas", "feat(feed): Take an excerpt from each page for the feed");
 
   // Work in progress, for the changes view
   write(

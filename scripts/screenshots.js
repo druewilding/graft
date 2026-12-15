@@ -47,7 +47,18 @@ const commands = {
   log: ({ repo }) =>
     git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=5000", "-z", LOG_FORMAT]),
   status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
-  remotes: ({ repo }) => git(repo, ["remote", "--verbose"]),
+  // origin is really a folder, so the fetch works, but Graft is told it's on
+  // GitHub, so #12 in a message is a link as it would be. The screenshots
+  // are only looked at, so the address is never visited.
+  remotes: ({ repo }) =>
+    git(repo, ["remote", "--verbose"]).replace(
+      /\t\S+lantern-origin\.git /g,
+      "\thttps://github.com/lantern-example/lantern.git "
+    ),
+  fetch({ repo, remote }) {
+    git(repo, remote ? ["fetch", "--prune", remote] : ["fetch", "--all", "--prune"]);
+    return null;
+  },
   // The made-up repositories are never in the middle of a merge
   in_progress: () => null,
   diff({ repo, path, staged, untracked }) {
@@ -94,7 +105,7 @@ function bridge({ tabs }) {
     },
   };
   localStorage.setItem("graft.tabs", JSON.stringify({ paths: tabs, active: 0 }));
-  localStorage.setItem("graft.imageMode", "swipe");
+  localStorage.setItem("graft.imageMode", "side-by-side");
 }
 
 const repos = makeSampleRepos(join(tmpdir(), "graft-screenshots"));
@@ -111,6 +122,8 @@ try {
     viewport: { width: 1280, height: 860 },
     deviceScaleFactor: 2,
     colorScheme: "dark",
+    // Dates as the site's readers in Britain would see them
+    locale: "en-GB",
   });
   const page = await context.newPage();
   await page.exposeFunction("graftAnswer", answer);
@@ -127,25 +140,30 @@ try {
     console.log(`Took ${name}.png`);
   };
 
-  // The history, with a commit from a merged branch open below it
+  // The history, with a commit from a merged branch open below it, and the
+  // status bar saying how a fetch went
   await page.locator(".graft-commit").first().waitFor();
+  await page.locator(".graft-toolbar__button", { hasText: "Fetch" }).first().click();
+  await page.locator(".graft-fetch button[type=submit]").click();
+  await page.locator(".graft-status", { hasText: "Fetched" }).waitFor();
   await commit("Make an RSS feed of the latest pages");
   await page.locator(".graft-details .graft-diff").waitFor();
   await shot("history");
 
-  // Comparing the old and new logo
+  // The two below the history sit side by side on the site, both a bit
+  // taller (see GALLERY in site/page.js), so the pictures show whole
+  await page.setViewportSize({ width: 1280, height: 1040 });
+
+  // Comparing the old and new logo, side by side
   await commit("Refresh the logo");
-  await page.locator(".graft-stack").waitFor();
-  await page.locator(".graft-slider").fill("46");
-  // Moving the slider scrolled it into view
-  await page.locator(".graft-image-diff").evaluate((el) => el.scrollTo(0, 0));
+  await page.locator(".graft-side-by-side img").first().waitFor();
   await shot("pictures");
 
   // Changes: some staged, some not, and a commit message on the way
   await page.locator(".graft-header__views button", { hasText: "Changes" }).click();
   await page.locator(".graft-file", { hasText: "feed.js" }).click();
   await page.locator(".graft-changes .graft-diff").waitFor();
-  await page.locator("#graft-message").fill("Put each page's excerpt in the feed");
+  await page.locator("#graft-message").fill("feat(feed): Put each page's excerpt in the feed");
   await shot("changes");
 } finally {
   await browser.close();

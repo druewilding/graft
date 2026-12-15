@@ -38,7 +38,10 @@ import { branchIcon, pullIcon, pushIcon } from "../src/icons.js";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const github = "https://github.com/druewilding/graft";
-const latest = `${github}/releases/latest/download`;
+// The downloads of the version this page was built from, which Build please
+// only deploys once they're all there. releases/latest would point at a new
+// release as soon as it's made, before its downloads are built.
+const downloads = `${github}/releases/download/v${version}`;
 
 // A few more icons for the features, drawn like Graft's own
 const icon = (paths) =>
@@ -62,7 +65,11 @@ const tabsIcon = () =>
   );
 const hashIcon = () => icon('<path d="M6 2.5L4.5 13.5M11.5 2.5L10 13.5M2.5 6h11M2 10h11"/>');
 
-function shot(name, alt, caption) {
+// The screenshots' sizes, from scripts/screenshots.js: the gallery's are
+// taller, so the pictures being compared show whole
+const GALLERY = 1040;
+
+function shot(name, alt, caption, height = 860) {
   return figure({ class: "site-shot" }, [
     div(
       { class: "site-shot__frame" },
@@ -70,7 +77,7 @@ function shot(name, alt, caption) {
         src: `./screenshots/${name}.png`,
         alt,
         width: 1280,
-        height: 860,
+        height,
         loading: name === "history" ? "eager" : "lazy",
       })
     ),
@@ -109,7 +116,7 @@ function hero() {
       button({ variant: "primary", id: "download-yours", href: "#download" }, "Download Graft"),
       button({ variant: "ghost", href: github }, "See it on GitHub"),
     ]),
-    p({ class: "site-hero__version" }, ["Version ", span({ "data-version": "" }, version)]),
+    p({ class: "site-hero__version" }, `Version ${version}`),
     shot(
       "history",
       "Graft showing the history of a project as a graph of coloured branches, with one commit's details and changes below it"
@@ -171,12 +178,14 @@ function gallery() {
       shot(
         "changes",
         "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
-        "Stage files one at a time, or a whole selection at once, and see exactly what's changed."
+        "Stage files one at a time, or a whole selection at once, and see exactly what's changed.",
+        GALLERY
       ),
       shot(
         "pictures",
-        "Graft comparing an old and a new logo with a swipe line between them",
-        "Swipe between the old and new versions of a picture."
+        "Graft showing an old and a new logo side by side",
+        "Compare the old and new versions of a picture side by side, with a swipe, or as an onion skin.",
+        GALLERY
       ),
     ]),
   ]);
@@ -199,11 +208,11 @@ function downloadCard(system, title, detail, main, others) {
     cardBody([
       cardTitle(title),
       p({ class: "site-download__detail" }, detail),
-      button({ variant: "primary", href: `${latest}/${main.file}` }, main.label),
+      button({ variant: "primary", href: `${downloads}/${main.file}` }, main.label),
       others.length
         ? p(
             { class: "site-download__others" },
-            others.flatMap((other, i) => [i ? " · " : "", a({ href: `${latest}/${other.file}` }, other.label)])
+            others.flatMap((other, i) => [i ? " · " : "", a({ href: `${downloads}/${other.file}` }, other.label)])
           )
         : null,
     ]),
@@ -213,11 +222,7 @@ function downloadCard(system, title, detail, main, others) {
 function download() {
   return section({ id: "download", class: "site-section" }, [
     h2("Download"),
-    p({ class: "site-section__lead" }, [
-      "Version ",
-      span({ "data-version": "" }, version),
-      ". Graft needs git 2.30 or later.",
-    ]),
+    p({ class: "site-section__lead" }, ["Version ", version, ". Graft needs git 2.30 or later."]),
     p(
       { class: "site-section__lead" },
       "Once it's installed, Check for updates in Graft's menu finds each new version."
