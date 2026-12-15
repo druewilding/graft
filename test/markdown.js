@@ -108,3 +108,13 @@ test("text that looks like HTML stays text", () => {
     { type: "paragraph", content: [text("<img src=x onerror=alert(1)>")] },
   ]);
 });
+
+test("turns common emoji shortcodes into emoji, but not in code or unknown ones", () => {
+  assert.deepEqual(parseInline(":robot: I have created a release :+1: :heart:"), [
+    text("🤖 I have created a release 👍 ❤️"),
+  ]);
+  assert.deepEqual(parseInline("`:robot:` :not_an_emoji: 12:30:45 a:robot:b"), [
+    { type: "code", text: ":robot:" },
+    text(" :not_an_emoji: 12:30:45 a:robot:b"),
+  ]);
+});

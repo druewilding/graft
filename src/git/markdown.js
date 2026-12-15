@@ -5,7 +5,7 @@
 // Lines next to each other join into one paragraph, since commit messages
 // are usually wrapped by hand. Only the parts commit messages tend to use
 // are read: headings, lists (nested ones flattened), quotes, code blocks,
-// rules, and in a line, `code`, **bold**, *italic*, [links](…), bare
+// rules, and in a line, `code`, **bold**, *italic*, [links](…), :emoji:, bare
 // addresses and #12 for a pull request or issue.
 //
 // Blocks: { type: "heading", level, content }, { type: "paragraph", content },
@@ -105,6 +105,58 @@ function parseBlocks(lines) {
 // Links only go to web pages and email addresses
 const SAFE = /^(?:https?:|mailto:)/i;
 
+// GitHub's shortcodes for the emoji commit messages use most, like the
+// :robot: in release-please's. Others stay as they're written.
+const EMOJI = {
+  "+1": "👍",
+  "-1": "👎",
+  thumbsup: "👍",
+  thumbsdown: "👎",
+  heart: "❤️",
+  robot: "🤖",
+  tada: "🎉",
+  rocket: "🚀",
+  sparkles: "✨",
+  bug: "🐛",
+  fire: "🔥",
+  wrench: "🔧",
+  hammer: "🔨",
+  lock: "🔒",
+  memo: "📝",
+  pencil: "📝",
+  books: "📚",
+  art: "🎨",
+  zap: "⚡",
+  recycle: "♻️",
+  white_check_mark: "✅",
+  heavy_check_mark: "✔️",
+  x: "❌",
+  warning: "⚠️",
+  construction: "🚧",
+  arrow_up: "⬆️",
+  arrow_down: "⬇️",
+  package: "📦",
+  lipstick: "💄",
+  rotating_light: "🚨",
+  green_heart: "💚",
+  bookmark: "🔖",
+  smile: "😄",
+  joy: "😂",
+  wink: "😉",
+  eyes: "👀",
+  thinking: "🤔",
+  pray: "🙏",
+  wave: "👋",
+  star: "⭐",
+  bulb: "💡",
+  boom: "💥",
+  ok_hand: "👌",
+  clap: "👏",
+  muscle: "💪",
+  coffee: "☕",
+  see_no_evil: "🙈",
+};
+
 // Each alternative is one kind of inline part, tried left to right
 const INLINE = new RegExp(
   [
@@ -116,6 +168,7 @@ const INLINE = new RegExp(
     /(?<![\w_])_(?![\s_])(.+?)(?<![\s_])_(?![\w_])/.source,
     /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/.source,
     /(?<![\w&/#])#(\d+)\b/.source,
+    /(?<!\w):([a-z0-9_+-]+):(?!\w)/.source,
   ].join("|"),
   "g"
 );
@@ -129,7 +182,7 @@ export function parseInline(text, { links = true } = {}) {
   };
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
-    const [whole, code, linkText, href, strong1, strong2, em1, em2, url, ref] = match;
+    const [whole, code, linkText, href, strong1, strong2, em1, em2, url, ref, shortcode] = match;
     let part;
     if (code !== undefined) part = { type: "code", text: code };
     else if (linkText !== undefined) {
@@ -148,6 +201,7 @@ export function parseInline(text, { links = true } = {}) {
     else if (url !== undefined)
       part = links ? { type: "link", href: url, content: [{ type: "text", text: url }] } : null;
     else if (ref !== undefined) part = links ? { type: "ref", number: Number(ref) } : null;
+    else if (shortcode !== undefined) part = EMOJI[shortcode] ? { type: "text", text: EMOJI[shortcode] } : null;
     if (!part) continue;
     if (match.index > last) add({ type: "text", text: text.slice(last, match.index) });
     add(part);
