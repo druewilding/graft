@@ -70,12 +70,11 @@ export function layoutGraph(commits) {
       colors.pop();
     }
 
-    return { column, color, incoming, passing, outgoing };
+    // How many lanes this row's lines reach across, so its message can start
+    // right after them rather than after the widest row's
+    const width = 1 + Math.max(column, ...[...incoming, ...passing, ...outgoing].map((line) => line.lane));
+    return { column, color, incoming, passing, outgoing, width };
   });
 
-  const width = Math.max(
-    0,
-    ...rows.flatMap((row) => [row.column, ...[...row.incoming, ...row.passing, ...row.outgoing].map((l) => l.lane)])
-  );
-  return { rows, lanes: rows.length === 0 ? 0 : width + 1 };
+  return { rows, lanes: Math.max(0, ...rows.map((row) => row.width)) };
 }

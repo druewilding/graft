@@ -90,3 +90,26 @@ test("draws a row's lines and its commit", async () => {
   assert.match(svg, /<path class="graft-lane-0" d="M8 14V28"\/>/);
   assert.match(svg, /<path class="graft-lane-1" d="M8 14C8 28 24 14 24 28"\/>/);
 });
+
+test("each row is only as wide as the lanes it reaches", () => {
+  //   m      merge of b into a2
+  //   | \
+  //   a2 |
+  //   |  b
+  //   | /
+  //   a1
+  //   |
+  //   a0
+  const { rows, lanes: width } = layoutGraph([
+    commit("m", "a2", "b"),
+    commit("a2", "a1"),
+    commit("b", "a1"),
+    commit("a1", "a0"),
+    commit("a0"),
+  ]);
+  assert.equal(width, 2);
+  assert.deepEqual(
+    rows.map((row) => row.width),
+    [2, 2, 2, 2, 1]
+  );
+});
