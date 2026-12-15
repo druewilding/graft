@@ -163,6 +163,9 @@ function commitRow(commit, row) {
       role: "row",
       "aria-selected": String(selected),
       "data-hash": commit.hash,
+      // Each row's graph is only as wide as its own lanes, so the message
+      // starts right after them
+      style: `--graft-graph-width: ${row.width * LANE_WIDTH}px`,
       onclick: () => {
         setHistoryFocus("commits");
         selectCommit(commit.hash);
@@ -172,9 +175,7 @@ function commitRow(commit, row) {
     [
       div(
         { class: "graft-commit__graph" },
-        raw(
-          drawRow(row, state.graph.lanes, { current: commit.hash === headCommit(), merge: commit.parents.length > 1 })
-        )
+        raw(drawRow(row, row.width, { current: commit.hash === headCommit(), merge: commit.parents.length > 1 }))
       ),
       div({ class: "graft-commit__subject" }, [
         commit.refs.length > 0 ? span({ class: "graft-commit__refs" }, refBadges(commit.refs)) : null,
@@ -195,7 +196,6 @@ export function historyView() {
       role: "grid",
       "aria-label": "Commits",
       "data-scroll": "history",
-      style: `--graft-graph-width: ${Math.max(1, state.graph.lanes) * LANE_WIDTH}px`,
     },
     state.commits.map((commit, i) => commitRow(commit, state.graph.rows[i]))
   );
