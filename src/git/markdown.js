@@ -16,6 +16,8 @@
 // { type: "strong", content }, { type: "em", content },
 // { type: "link", href, content } and { type: "ref", number }.
 
+import { EMOJI } from "./emoji.js";
+
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const RULE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
@@ -104,58 +106,6 @@ function parseBlocks(lines) {
 
 // Links only go to web pages and email addresses
 const SAFE = /^(?:https?:|mailto:)/i;
-
-// GitHub's shortcodes for the emoji commit messages use most, like the
-// :robot: in release-please's. Others stay as they're written.
-const EMOJI = {
-  "+1": "👍",
-  "-1": "👎",
-  thumbsup: "👍",
-  thumbsdown: "👎",
-  heart: "❤️",
-  robot: "🤖",
-  tada: "🎉",
-  rocket: "🚀",
-  sparkles: "✨",
-  bug: "🐛",
-  fire: "🔥",
-  wrench: "🔧",
-  hammer: "🔨",
-  lock: "🔒",
-  memo: "📝",
-  pencil: "📝",
-  books: "📚",
-  art: "🎨",
-  zap: "⚡",
-  recycle: "♻️",
-  white_check_mark: "✅",
-  heavy_check_mark: "✔️",
-  x: "❌",
-  warning: "⚠️",
-  construction: "🚧",
-  arrow_up: "⬆️",
-  arrow_down: "⬇️",
-  package: "📦",
-  lipstick: "💄",
-  rotating_light: "🚨",
-  green_heart: "💚",
-  bookmark: "🔖",
-  smile: "😄",
-  joy: "😂",
-  wink: "😉",
-  eyes: "👀",
-  thinking: "🤔",
-  pray: "🙏",
-  wave: "👋",
-  star: "⭐",
-  bulb: "💡",
-  boom: "💥",
-  ok_hand: "👌",
-  clap: "👏",
-  muscle: "💪",
-  coffee: "☕",
-  see_no_evil: "🙈",
-};
 
 // Each alternative is one kind of inline part, tried left to right
 const INLINE = new RegExp(
