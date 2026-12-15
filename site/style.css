@@ -328,10 +328,6 @@ body {
   margin: 0 0 var(--klods-space-3);
 }
 
-.site-footer__badges {
-  justify-content: center;
-}
-
 @media (max-width: 40rem) {
   .site-nav ul {
     gap: var(--klods-space-3);

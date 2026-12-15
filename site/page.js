@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 
 import {
   a,
-  badge,
   button,
   card,
   cardBody,
@@ -299,7 +298,6 @@ function siteFooter() {
       a({ href: `${github}/blob/main/LICENSE` }, "MIT licence"),
       ".",
     ]),
-    p(cluster({ class: "site-footer__badges" }, [badge("SHA-256"), badge("macOS"), badge("Windows"), badge("Linux")])),
   ]);
 }
 
