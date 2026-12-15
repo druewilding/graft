@@ -8,6 +8,15 @@ body,
   overflow: hidden;
 }
 
+/* klods dims disabled inputs, selects and tick boxes, but not buttons yet.
+   This matches them, until klods does it itself. */
+.klods-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
 .graft-app {
   display: grid;
   grid-template-rows: auto auto 1fr;
