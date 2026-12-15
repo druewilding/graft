@@ -596,6 +596,12 @@ body,
   padding: var(--klods-space-3);
 }
 
+.graft-commit-box__note {
+  margin: 0;
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
 .graft-commit-box__message {
   resize: vertical;
   font-family: var(--klods-font-mono);
