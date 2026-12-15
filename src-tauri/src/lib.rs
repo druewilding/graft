@@ -729,18 +729,31 @@ fn merge_head(repo: &str) -> Result<Option<String>, String> {
     git_maybe(repo, &["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])
 }
 
-/// While a merge is waiting for its conflicts to be fixed, the message git
-/// has written for its commit (with lines starting with # to leave out);
+fn cherry_pick_head(repo: &str) -> Result<Option<String>, String> {
+    git_maybe(
+        repo,
+        &["rev-parse", "--quiet", "--verify", "CHERRY_PICK_HEAD"],
+    )
+}
+
+/// While a merge or a cherry-pick is waiting for its conflicts to be fixed,
+/// which one ("merge" or "cherry-pick") on the first line, then the message
+/// git has written for its commit (with lines starting with # to leave out);
 /// otherwise nothing
 #[tauri::command]
-async fn merging(repo: String) -> Result<Option<String>, String> {
-    if merge_head(&repo)?.is_none() {
+async fn in_progress(repo: String) -> Result<Option<String>, String> {
+    let kind = if merge_head(&repo)?.is_some() {
+        "merge"
+    } else if cherry_pick_head(&repo)?.is_some() {
+        "cherry-pick"
+    } else {
         return Ok(None);
-    }
+    };
     let path = git(&repo, &["rev-parse", "--git-path", "MERGE_MSG"])?;
     // Relative to the repository, unless git gave a whole path
     let path = Path::new(&repo).join(path.trim());
-    Ok(Some(std::fs::read_to_string(path).unwrap_or_default()))
+    let message = std::fs::read_to_string(path).unwrap_or_default();
+    Ok(Some(format!("{kind}\n{message}")))
 }
 
 /// Gives up on a merge that stopped for conflicts, putting everything back as
@@ -748,6 +761,46 @@ async fn merging(repo: String) -> Result<Option<String>, String> {
 #[tauri::command]
 async fn merge_abort(repo: String) -> Result<(), String> {
     git(&repo, &["merge", "--abort"]).map(|_| ())
+}
+
+/// Copies a commit onto the current branch, as a new commit with the same
+/// changes, message and author. Returns "picked"; "conflicts" when it stopped
+/// for them, and committing finishes it; or "empty" when it stopped with
+/// nothing to commit, because the changes are on the branch already.
+///
+/// Refusing to start because one is already in progress would look like
+/// stopping, so that's checked first.
+#[tauri::command]
+async fn cherry_pick(repo: String, commit: String) -> Result<String, String> {
+    check_commit(&commit)?;
+    if merge_head(&repo)?.is_some() || cherry_pick_head(&repo)?.is_some() {
+        return Err("Finish or abort the merge or cherry-pick that's waiting first".to_string());
+    }
+    match git(&repo, &["cherry-pick", &commit]) {
+        Ok(_) => Ok("picked".to_string()),
+        Err(error) => {
+            if cherry_pick_head(&repo)?.is_none() {
+                return Err(error);
+            }
+            // Exits with 1 when something's staged, which may be every
+            // conflict fixed already by rerere, and git_maybe reads that as
+            // None. Conflicted files aren't staged, so they're asked about too.
+            let staged = git_maybe(&repo, &["diff", "--cached", "--quiet"])?.is_none();
+            let unmerged = !git(&repo, &["ls-files", "--unmerged"])?.trim().is_empty();
+            Ok(if staged || unmerged {
+                "conflicts"
+            } else {
+                "empty"
+            }
+            .to_string())
+        }
+    }
+}
+
+/// Gives up on a cherry-pick that stopped for conflicts
+#[tauri::command]
+async fn cherry_pick_abort(repo: String) -> Result<(), String> {
+    git(&repo, &["cherry-pick", "--abort"]).map(|_| ())
 }
 
 /// Pulls a remote branch into the current branch. `mode` is "default" for the
@@ -844,8 +897,10 @@ pub fn run_app() {
             branch_upstream,
             branches,
             merge,
-            merging,
-            merge_abort
+            in_progress,
+            merge_abort,
+            cherry_pick,
+            cherry_pick_abort
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Graft")

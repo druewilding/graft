@@ -11,6 +11,7 @@ Graft can:
 - show a commit's details and the files it changed
 - make, switch between and delete branches, here or on a remote
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
+- cherry-pick a commit onto the branch you're on
 - stage and unstage files, show what's changed in them, and commit, or amend the last commit
 - stash the changes to the files you choose, with a name for the stash, or discard them
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub
@@ -43,7 +44,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ↩ or Space | Stage or unstage the selected files                       |
 | ⌫ or ⌘⌫    | Discard the changes to the selected files, after asking   |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, or to make a branch from it, or to push one of its branches or delete it.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push or delete one of its branches.
 
 ## Opening Graft from a terminal
 

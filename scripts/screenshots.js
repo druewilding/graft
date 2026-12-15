@@ -49,7 +49,7 @@ const commands = {
   status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
   remotes: ({ repo }) => git(repo, ["remote", "--verbose"]),
   // The made-up repositories are never in the middle of a merge
-  merging: () => null,
+  in_progress: () => null,
   diff({ repo, path, staged, untracked }) {
     if (untracked) return git(repo, ["diff", "--no-color", "--no-index", "--", "/dev/null", path], { ok: [1] });
     return git(repo, ["diff", "--no-color", "--no-ext-diff", ...(staged ? ["--cached"] : []), "--", path]);

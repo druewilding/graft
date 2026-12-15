@@ -3,8 +3,10 @@
 import { badge, code, div, p, raw, span } from "klods-js";
 
 import { currentBranch, headCommit, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
+import { isAncestor } from "../graph/ancestry.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
+import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
@@ -148,6 +150,19 @@ function commitMenu(event, commit) {
       shortcut: shortcutLabel("M", { shift: true }),
       disabled: !into || commit.hash === headCommit(),
       run: () => openMerge(...mergeChoice(commit)),
+    },
+    {
+      label: `Cherry-pick onto ${into ?? "the current branch"}…`,
+      // A merge commit has two sets of changes to choose from, one already
+      // in the branch's history has nothing to copy, and git does one merge
+      // or cherry-pick at a time
+      disabled:
+        !into ||
+        Boolean(state.busy || state.inProgress) ||
+        commit.parents.length > 1 ||
+        !headCommit() ||
+        isAncestor(state.commits, commit.hash, headCommit()),
+      run: () => openCherryPick(commit),
     },
     { label: "New branch from here…", run: () => openNewBranch(commit.hash) },
     "-",

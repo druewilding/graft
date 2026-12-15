@@ -3,16 +3,22 @@
 // would only be a copy of the last one, which can't be pushed without forcing.
 //
 // A merge that stopped for conflicts is committed once they're fixed, even
-// if that leaves nothing different from the branch you're on.
+// if that leaves nothing different from the branch you're on. A cherry-pick
+// isn't: git won't make it if nothing's left to commit.
 //
 // staged: how many files are staged since the last commit. conflicted: how
 // many files still have conflicts. lastMessage: the last commit's message
 // while amending, or null until it's loaded.
 
-export function whyNotCommit({ busy, merging, conflicted, amend, hasCommit, staged, message, lastMessage }) {
+// finishing: "merge" or "cherry-pick" while one waits for its conflicts to
+// be fixed, otherwise null
+export function whyNotCommit({ busy, finishing, conflicted, amend, hasCommit, staged, message, lastMessage }) {
   if (busy) return "Graft is busy";
-  if (merging) {
+  if (finishing) {
     if (conflicted > 0) return "Fix the conflicts and stage the files first";
+    if (finishing === "cherry-pick" && staged === 0) {
+      return "Nothing's left to commit, so abort the cherry-pick instead";
+    }
     return message.trim() === "" ? "Write a commit message first" : null;
   }
   if (amend && !hasCommit) return "There's no commit to amend yet";
