@@ -340,6 +340,174 @@ html {
   margin: 0 0 var(--klods-space-3);
 }
 
+/* Glows further down, so the page doesn't go flat after the top: green
+   behind SHA-256, and amber behind the hero's screenshot and the downloads */
+
+.site-hero .site-shot,
+.site-sha,
+#download {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-hero .site-shot::before,
+.site-sha::before,
+#download::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Centred, and never wider than the window, so a phone can't scroll sideways */
+.site-hero .site-shot::before,
+.site-sha::before {
+  left: 50%;
+  translate: -50% 0;
+}
+
+.site-hero .site-shot::before {
+  top: -6%;
+  bottom: 10%;
+  width: min(108%, 100vw);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-amber) 22%, transparent), transparent);
+}
+
+.site-sha::before {
+  top: -20%;
+  bottom: -20%;
+  width: min(160%, 100vw);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-green) 12%, transparent), transparent);
+}
+
+/* Green glows more softly on white */
+@media (prefers-color-scheme: dark) {
+  .site-sha::before {
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--site-green) 30%, transparent), transparent);
+  }
+}
+
+#download::before {
+  inset: 0 5% 30%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-amber) 12%, transparent), transparent);
+}
+
+/* Cards light up under the mouse */
+
+.site-feature.klods-card,
+.site-download.klods-card {
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.site-feature.klods-card:hover,
+.site-download.klods-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--klods-color-accent) 55%, var(--klods-color-border));
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--klods-color-accent) 50%, transparent);
+}
+
+.site-feature__icon {
+  transition:
+    scale 0.25s ease,
+    filter 0.25s ease;
+}
+
+.site-feature:hover .site-feature__icon {
+  scale: 1.12;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--klods-color-accent) 60%, transparent));
+}
+
+/* Movement, unless the visitor's asked for less: the hero rises into place
+   one part after another, and its icon floats */
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-hero > * {
+    animation: site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .site-hero > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .site-hero > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+
+  .site-hero > :nth-child(4) {
+    animation-delay: 240ms;
+  }
+
+  .site-hero > :nth-child(5),
+  .site-hero > :nth-child(6) {
+    animation-delay: 320ms;
+  }
+
+  .site-hero > :nth-child(7) {
+    animation-delay: 420ms;
+  }
+
+  .site-hero__icon {
+    animation:
+      site-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+      site-float 6s ease-in-out 0.8s infinite;
+  }
+}
+
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes site-float {
+  50% {
+    transform: translateY(-8px) rotate(-2deg);
+  }
+}
+
+/* As you scroll, where the browser can tie movement to it: the hero's
+   screenshot tips up like a laptop's screen, and what's further down fades
+   up as it comes into view. Elsewhere, the page is simply still. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-hero .site-shot__frame {
+      transform-origin: 50% 100%;
+      animation: site-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+
+    .site-feature,
+    .site-gallery .site-shot,
+    .site-sha > *,
+    .site-download,
+    .site-unsigned {
+      animation: site-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes site-tilt {
+  from {
+    transform: perspective(1600px) rotateX(18deg) scale(0.94);
+  }
+}
+
+@keyframes site-reveal {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.97;
+  }
+}
+
 @media (max-width: 40rem) {
   .site-nav ul {
     gap: var(--klods-space-3);
