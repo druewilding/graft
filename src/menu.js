@@ -26,8 +26,10 @@ import { mergeSelected } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
+import { checkForUpdates } from "./views/updates.js";
 
 const separator = { item: "Separator" };
+const updates = { text: "Check for updates…", action: () => checkForUpdates() };
 
 async function build() {
   const tabs = tabList();
@@ -38,6 +40,7 @@ async function build() {
     text: "Graft",
     items: [
       { item: { About: null } },
+      updates,
       separator,
       { item: "Services" },
       separator,
@@ -125,7 +128,12 @@ async function build() {
     ],
   });
 
-  const menu = await Menu.new({ items: [...(isMac ? [app] : []), file, edit, view, repository, windowMenu] });
+  // On a Mac, checking for updates is in the Graft menu
+  const help = isMac ? null : await Submenu.new({ text: "Help", items: [updates] });
+
+  const menu = await Menu.new({
+    items: [...(isMac ? [app] : []), file, edit, view, repository, windowMenu, ...(help ? [help] : [])],
+  });
   const previous = await menu.setAsAppMenu();
   // On a Mac, this is also where it lists the app's windows
   if (isMac) await windowMenu.setAsWindowsMenuForNSApp();

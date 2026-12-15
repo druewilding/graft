@@ -1141,3 +1141,35 @@ body,
   justify-content: flex-start;
   text-align: left;
 }
+
+/* Checking for updates */
+
+.graft-updates__working {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-2);
+  color: var(--klods-color-muted);
+}
+
+.graft-updates__note {
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}
+
+.graft-updates__error {
+  color: var(--klods-color-danger);
+  font-size: var(--klods-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* What's new, from the release notes */
+.graft-updates__notes {
+  max-height: 16rem;
+  overflow: auto;
+}
+
+/* While an update installs, it can't be closed */
+.graft-updates .klods-modal__close:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}

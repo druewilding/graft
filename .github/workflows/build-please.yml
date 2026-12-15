@@ -6,7 +6,10 @@ name: Build please
 # releases/latest/download/<name>. Run it by hand (Actions → Build please →
 # Run workflow) to build a release again.
 #
-# The apps aren't signed yet: the website says how to open them anyway.
+# The apps aren't signed by Apple or Microsoft yet: the website says how to
+# open them anyway. Their updates are signed with Graft's own key (the
+# TAURI_SIGNING_PRIVATE_KEY secrets), and once all three are built, latest.json
+# tells Graft's "Check for updates" about them.
 
 on:
   release:
@@ -67,7 +70,17 @@ jobs:
       - run: npm ci
 
       - name: Build
-        run: npm run build -- ${{ matrix.args }}
+        # tauri.updates.conf.json adds the signed updates, which need the key,
+        # so building on your own computer doesn't. Releases from before Graft
+        # could update itself don't have it, and build as they did.
+        shell: bash
+        run: |
+          updates=()
+          if [ -f src-tauri/tauri.updates.conf.json ]; then updates=(--config src-tauri/tauri.updates.conf.json); fi
+          npm run build -- ${{ matrix.args }} "${updates[@]}"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Add the apps to the release
         shell: bash
@@ -76,18 +89,65 @@ jobs:
         run: |
           bundle=src-tauri/target/release/bundle
           mkdir upload
+          # Each update's signature, when the build signed it: latest.json
+          # only lists the ones that were
+          signature() {
+            if [ -f "$1.sig" ]; then cp "$1.sig" "upload/$2.sig"; fi
+          }
           case "${{ matrix.system }}" in
             macOS)
-              cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg upload/Graft-macOS.dmg
+              mac=src-tauri/target/universal-apple-darwin/release/bundle
+              cp "$mac"/dmg/*.dmg upload/Graft-macOS.dmg
+              # The update is the app, packed
+              if [ -f "$mac"/macos/Graft.app.tar.gz ]; then
+                cp "$mac"/macos/Graft.app.tar.gz upload/Graft-macOS.app.tar.gz
+                signature "$mac"/macos/Graft.app.tar.gz Graft-macOS.app.tar.gz
+              fi
               ;;
             Windows)
+              # The installers are their own updates
               cp "$bundle"/nsis/*-setup.exe upload/Graft-Windows-setup.exe
               cp "$bundle"/msi/*.msi upload/Graft-Windows.msi
+              signature "$(ls "$bundle"/nsis/*-setup.exe)" Graft-Windows-setup.exe
+              signature "$(ls "$bundle"/msi/*.msi)" Graft-Windows.msi
               ;;
             Linux)
               cp "$bundle"/appimage/*.AppImage upload/Graft-Linux.AppImage
               cp "$bundle"/deb/*.deb upload/Graft-Linux.deb
+              signature "$(ls "$bundle"/appimage/*.AppImage)" Graft-Linux.AppImage
+              signature "$(ls "$bundle"/deb/*.deb)" Graft-Linux.deb
               ;;
           esac
           ls -l upload
           gh release upload "$TAG" upload/* --clobber
+
+  # Once the apps are built, so Graft is never offered an update that isn't
+  # there. If one system's build fails, the others still get theirs.
+  updates:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Tell Graft about the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f scripts/latest-json.js ]; then
+            echo "$TAG is from before Graft could update itself"
+            exit 0
+          fi
+          mkdir updates
+          gh release download "$TAG" --pattern '*.sig' --dir updates
+          gh release view "$TAG" --json body --jq .body > updates/notes.md
+          node scripts/latest-json.js "$TAG" updates
+          gh release upload "$TAG" updates/latest.json --clobber
