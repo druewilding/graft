@@ -20,7 +20,7 @@ import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { parseInProgress } from "./git/merge.js";
-import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
+import { defaultRemote, githubRepo, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
@@ -68,6 +68,8 @@ function newTab() {
     // The pictures' addresses, kept by the view showing them, so each can let
     // go of its own when it moves on
     imageUrls: { changes: new Set(), details: new Set() },
+    // origin's page on GitHub, for linking to pull requests, or null
+    github: null,
   };
 }
 
@@ -270,7 +272,13 @@ export async function refresh(tab = current()) {
   if (!tab.repo) return redraw();
   const git = gitIn(tab);
   try {
-    const [log, status, inProgress] = await Promise.all([git("log"), git("status"), git("in_progress")]);
+    const [log, status, inProgress, remotes] = await Promise.all([
+      git("log"),
+      git("status"),
+      git("in_progress"),
+      git("remotes"),
+    ]);
+    tab.github = githubRepo(parseRemotes(remotes).find((remote) => remote.name === "origin")?.url ?? "");
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
@@ -581,6 +589,13 @@ export async function push(branch, remote, { force = false, tags = false, pullRe
   }
   if (url) await openUrl(url);
   else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`);
+}
+
+// Opens a pull request (or issue: GitHub sends you to whichever it is) on
+// origin's page on GitHub
+export function openPullRequest(number) {
+  const { github } = current();
+  if (github) openUrl(`${github}/pull/${number}`);
 }
 
 // The repository's remotes, for the fetch dialog

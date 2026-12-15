@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "../src/git/remotes.js";
+import { defaultRemote, githubRepo, parseRemotes, parseUpstream, pullRequestUrl } from "../src/git/remotes.js";
 
 test("reads each remote once, with its push address", () => {
   const output = [
@@ -50,4 +50,10 @@ test("reads the remote branch a local one tracks", () => {
   assert.equal(parseUpstream(""), null);
   // Tracking another local branch isn't a remote one to delete
   assert.equal(parseUpstream(".\x1frefs/heads/main\n"), null);
+});
+
+test("finds a repository's page on GitHub", () => {
+  assert.equal(githubRepo("git@github.com:druewilding/graft.git"), "https://github.com/druewilding/graft");
+  assert.equal(githubRepo("https://github.com/druewilding/graft"), "https://github.com/druewilding/graft");
+  assert.equal(githubRepo("git@gitlab.com:me/repo.git"), null);
 });

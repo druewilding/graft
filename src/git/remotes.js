@@ -18,15 +18,22 @@ export function defaultRemote(remotes) {
   return remotes.find((remote) => remote.name === "origin") ?? (remotes.length === 1 ? remotes[0] : null);
 }
 
-// The page on GitHub for opening a pull request from a branch, or null for a
-// remote that isn't on GitHub
-export function pullRequestUrl(remoteUrl, branch) {
+// A remote's page on GitHub, like "https://github.com/me/repo", or null for
+// a remote that isn't on GitHub
+export function githubRepo(remoteUrl) {
   const match = remoteUrl.match(
     /^(?:https:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+)\/(.+?)(?:\.git)?\/?$/
   );
   if (!match) return null;
   const [, owner, repo] = match;
-  return `https://github.com/${owner}/${repo}/pull/new/${branch.split("/").map(encodeURIComponent).join("/")}`;
+  return `https://github.com/${owner}/${repo}`;
+}
+
+// The page on GitHub for opening a pull request from a branch, or null for a
+// remote that isn't on GitHub
+export function pullRequestUrl(remoteUrl, branch) {
+  const repo = githubRepo(remoteUrl);
+  return repo && `${repo}/pull/new/${branch.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 // Reads which remote branch a local one tracks (branch_upstream in lib.rs),

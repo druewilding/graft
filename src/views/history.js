@@ -13,6 +13,7 @@ import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";
+import { subjectView } from "./subject.js";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -194,7 +195,7 @@ function commitRow(commit, row) {
       ),
       div({ class: "graft-commit__subject" }, [
         commit.refs.length > 0 ? span({ class: "graft-commit__refs" }, refBadges(commit.refs)) : null,
-        span({ class: "graft-commit__message" }, commit.subject),
+        span({ class: "graft-commit__message" }, subjectView(commit.subject)),
       ]),
       div({ class: "graft-commit__author", title: commit.email }, commit.author),
       div({ class: "graft-commit__date" }, dateFormat.format(commit.date)),
