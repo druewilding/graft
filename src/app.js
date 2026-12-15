@@ -20,7 +20,7 @@ import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { mergeMessage } from "./git/merge.js";
 import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
-import { parseStatus } from "./git/status.js";
+import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
@@ -275,7 +275,7 @@ export async function refresh(tab = current()) {
     tab.merging = merging == null ? null : { message: mergeMessage(merging) };
     if (tab.merging && !wasMerging && tab.message.trim() === "") tab.message = tab.merging.message;
     if (tab.merging) tab.amend = false;
-    tab.amendStaged = tab.amend && tab.status.branch.oid ? await amendStagedFiles(tab) : [];
+    tab.amendStaged = tab.amend && tab.status.branch.oid ? parseAmendStaged(await git("amend_staged")) : [];
     if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
       tab.selectedCommit = null;
       tab.details = null;
@@ -286,11 +286,6 @@ export async function refresh(tab = current()) {
     fail(error);
   }
   redraw();
-}
-
-async function amendStagedFiles(tab) {
-  const files = parseNameStatus(await gitIn(tab)("amend_staged"));
-  return files.map(({ status, path, oldPath }) => ({ path, status, ...(oldPath && { origPath: oldPath }) }));
 }
 
 export function setView(view) {
@@ -852,8 +847,7 @@ export async function setAmend(on) {
 // The commit amending would replace is on the branch's upstream already, so
 // pushing afterwards would need a force push
 export function amendingPushed() {
-  const branch = current().status?.branch;
-  return Boolean(branch?.oid && branch.upstream && branch.ahead === 0);
+  return isPushed(current().status?.branch);
 }
 
 export async function commit() {
