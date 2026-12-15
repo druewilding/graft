@@ -292,6 +292,8 @@ function siteFooter() {
       "Graft is made by ",
       a({ href: "https://www.druewilding.com/" }, "Drue Wilding"),
       " with ",
+      a({ href: "https://tauri.app/" }, "Tauri"),
+      " and ",
       a({ href: "https://www.druewilding.com/klods/" }, "klods"),
       ". It's free and open source, under the ",
       a({ href: `${github}/blob/main/LICENSE` }, "MIT licence"),
