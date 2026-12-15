@@ -35,7 +35,7 @@ import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openFetch } from "./views/fetch.js";
-import { historyView } from "./views/history.js";
+import { historyView, mergeSelected } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
@@ -295,6 +295,7 @@ listen([
   { key: "p", shift: true, run: () => openPush(currentBranch()) },
   { key: "f", shift: true, run: openFetch },
   { key: "l", shift: true, run: () => openPull() },
+  { key: "m", shift: true, run: mergeSelected },
   { key: "Backspace", run: deleteSelectedBranch },
   {
     key: "Enter",

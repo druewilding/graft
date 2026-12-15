@@ -496,6 +496,11 @@ body,
   border-right: 1px solid var(--klods-color-border);
 }
 
+/* With the merge banner above the lists */
+.graft-changes__side--merging {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
 .graft-files {
   display: flex;
   flex-direction: column;
@@ -589,6 +594,22 @@ body,
   visibility: visible;
 }
 
+.graft-merge-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--klods-space-2);
+  margin: var(--klods-space-3) var(--klods-space-3) 0;
+}
+
+.graft-merge-banner__text {
+  margin: 0;
+}
+
+.graft-merge-banner__title {
+  font-weight: 600;
+}
+
 .graft-commit-box {
   display: flex;
   flex-direction: column;
@@ -602,7 +623,8 @@ body,
 }
 
 .graft-push__note,
-.graft-pull__note {
+.graft-pull__note,
+.graft-merge__note {
   margin: 0;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);

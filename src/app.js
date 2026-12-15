@@ -17,6 +17,7 @@ import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
+import { mergeMessage } from "./git/merge.js";
 import { defaultRemote, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
 import { parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
@@ -49,6 +50,8 @@ function newTab() {
     // Whether the commit button amends the last commit, and the message it
     // filled in, so unticking can take that away again
     amend: false,
+    // A merge waiting for its conflicts to be fixed: { message }, or null
+    merging: null,
     amendMessage: null,
     // While amending, the staged files compared with the commit before the
     // last one, so the last commit's own files are among them
@@ -260,10 +263,15 @@ export async function refresh(tab = current()) {
   if (!tab.repo) return redraw();
   const git = gitIn(tab);
   try {
-    const [log, status] = await Promise.all([git("log"), git("status")]);
+    const [log, status, merging] = await Promise.all([git("log"), git("status"), git("merging")]);
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
+    // When a merge stops for conflicts, its commit message is ready to use
+    const wasMerging = tab.merging;
+    tab.merging = merging == null ? null : { message: mergeMessage(merging) };
+    if (tab.merging && !wasMerging && tab.message.trim() === "") tab.message = tab.merging.message;
+    if (tab.merging) tab.amend = false;
     tab.amendStaged = tab.amend && tab.status.branch.oid ? await amendStagedFiles(tab) : [];
     if (tab.selectedCommit && !tab.commits.some((c) => c.hash === tab.selectedCommit)) {
       tab.selectedCommit = null;
@@ -610,6 +618,36 @@ export function pull(remote, branch, mode = "default") {
   );
 }
 
+// Merges a branch, remote branch, tag or commit into the current branch.
+// If git stops for conflicts, the changes view shows them.
+export async function merge(what, label, mode = "default") {
+  const tab = current();
+  const into = currentBranch();
+  if (!into || !what) return;
+  const done = await act(tab, `Merging ${label} into ${into}…`, "merge", { what, mode });
+  if (!done) return;
+  if (done.result === "conflicts") {
+    tab.view = "changes";
+    showToast(
+      { variant: "warning", duration: 10000 },
+      `Merging ${label} into ${into} stopped for conflicts. Fix them, stage the files and commit to finish.`
+    );
+    redraw();
+  } else {
+    showToast({ variant: "success" }, `Merged ${label} into ${into}`);
+  }
+}
+
+// Gives up on a merge that stopped for conflicts, and on its message
+export async function abortMerge() {
+  const tab = current();
+  const message = tab.merging?.message;
+  if (await act(tab, "Aborting the merge…", "merge_abort", {}, () => "Aborted the merge")) {
+    if (tab.message === message) tab.message = "";
+    redraw();
+  }
+}
+
 // Changes. Each list (unstaged and staged) can have several files selected;
 // the diff shows the one the arrow keys are on.
 
@@ -768,6 +806,9 @@ export function setMessage(message) {
 export function canCommit() {
   const tab = current();
   if (tab.busy || tab.message.trim() === "") return false;
+  // A merge is committed once its conflicts are fixed, even if that leaves
+  // nothing different from the branch you're on
+  if (tab.merging) return tab.status?.conflicted.length === 0;
   // Amending can change only the message, so it needn't have anything staged
   return tab.amend ? tab.status?.branch.oid != null : tab.status?.staged.length > 0;
 }
