@@ -113,6 +113,7 @@ test("turns common emoji shortcodes into emoji, but not in code or unknown ones"
   assert.deepEqual(parseInline(":robot: I have created a release :+1: :heart:"), [
     text("🤖 I have created a release 👍 ❤️"),
   ]);
+  assert.deepEqual(parseInline("Looking so good :heart_eyes: :partying_face:"), [text("Looking so good 😍 🥳")]);
   assert.deepEqual(parseInline("`:robot:` :not_an_emoji: 12:30:45 a:robot:b"), [
     { type: "code", text: ":robot:" },
     text(" :not_an_emoji: 12:30:45 a:robot:b"),
