@@ -3,6 +3,7 @@
 import { badge, code, div, p, raw, span } from "klods-js";
 
 import { currentBranch, headCommit, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
+import { friendlyDate, fullDate } from "../dates.js";
 import { isAncestor } from "../graph/ancestry.js";
 import { drawRow, LANE_WIDTH } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
@@ -14,8 +15,6 @@ import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";
 import { subjectView } from "./subject.js";
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 const refVariants = {
   branch: "accent",
@@ -198,7 +197,7 @@ function commitRow(commit, row) {
         span({ class: "graft-commit__message" }, subjectView(commit.subject)),
       ]),
       div({ class: "graft-commit__author", title: commit.email }, commit.author),
-      div({ class: "graft-commit__date" }, dateFormat.format(commit.date)),
+      div({ class: "graft-commit__date", title: fullDate(commit.date) }, friendlyDate(commit.date)),
       div({ class: "graft-commit__hash" }, code({ title: commit.hash }, commit.shortHash)),
     ]
   );

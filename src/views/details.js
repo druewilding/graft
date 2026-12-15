@@ -4,12 +4,11 @@
 import { badge, code, div, p, span } from "klods-js";
 
 import { selectCommit, selectCommitFile, setHistoryFocus, state } from "../app.js";
+import { friendlyDate, fullDate } from "../dates.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { fileDiff } from "./diff.js";
 import { markdownView } from "./markdown.js";
 import { subjectView } from "./subject.js";
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
 
 const statusVariants = { M: "info", T: "info", A: "success", D: "danger", R: "accent", C: "accent" };
 
@@ -18,7 +17,11 @@ function shortHash(hash) {
 }
 
 function person(name, email, date) {
-  return span([span({ class: "graft-details__name", title: email }, name), ` · ${dateFormat.format(date)}`]);
+  return span([
+    span({ class: "graft-details__name", title: email }, name),
+    " · ",
+    span({ title: fullDate(date) }, friendlyDate(date, { long: true })),
+  ]);
 }
 
 function refList(refs, variant) {
