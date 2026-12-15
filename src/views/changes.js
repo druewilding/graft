@@ -23,6 +23,7 @@ import {
 import { STATUS_NAMES } from "../git/status.js";
 import { shortcutLabel } from "../keys.js";
 import { fileDiff } from "./diff.js";
+import { openDiscard } from "./discard.js";
 import { showMenu } from "./menu.js";
 import { openStash } from "./stash.js";
 
@@ -42,6 +43,11 @@ async function fileMenu(event, file, staged) {
   event.preventDefault();
   const files = await filesFor(file.path, staged);
   const count = files.length === 1 ? "" : ` ${files.length} files`;
+  // A conflicted file is fixed by the merge, not discarded. When some of the
+  // files are, the count says how many of them are discarded.
+  const discards = files.filter((f) => f.status !== "U");
+  const discardCount =
+    discards.length === files.length ? count && ` to${count}` : ` to ${discards.length} of the files`;
   showMenu(event, [
     {
       label: `${staged ? "Unstage" : "Stage"}${count}`,
@@ -50,6 +56,13 @@ async function fileMenu(event, file, staged) {
     },
     "-",
     { label: `Stash${count}…`, disabled: state.busy, run: () => openStash(files) },
+    "-",
+    {
+      label: `Discard changes${discardCount}…`,
+      disabled: state.busy || discards.length === 0,
+      shortcut: shortcutLabel("Backspace", { mod: false }),
+      run: () => openDiscard(discards, staged),
+    },
   ]);
 }
 

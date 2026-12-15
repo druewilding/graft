@@ -34,6 +34,7 @@ import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
+import { openDiscard } from "./views/discard.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
@@ -296,7 +297,10 @@ listen([
   { key: "f", shift: true, run: openFetch },
   { key: "l", shift: true, run: () => openPull() },
   { key: "m", shift: true, run: mergeSelected },
-  { key: "Backspace", run: deleteSelectedBranch },
+  // In the history, ⌘⌫ deletes a branch; in the changes, ⌫ or ⌘⌫ discards
+  // the selected files' changes, after asking
+  { key: "Backspace", run: () => (state.view === "changes" ? openDiscard() : deleteSelectedBranch()) },
+  { key: "Backspace", mod: false, run: () => state.view === "changes" && openDiscard() },
   {
     key: "Enter",
     inText: true,

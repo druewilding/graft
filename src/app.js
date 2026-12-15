@@ -16,6 +16,7 @@ import { whyNotCommit } from "./commit-check.js";
 import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
+import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { mergeMessage } from "./git/merge.js";
@@ -794,6 +795,44 @@ export async function stashFiles(files, message) {
   const what = files.length === 1 ? files[0].path : `${files.length} files`;
   const done = await act(tab, "Stashing…", "stash_files", { paths, message }, () => `Stashed ${what}`);
   if (done) await selectFiles(tab, tab.files.staged, selection.EMPTY);
+  return done;
+}
+
+// The selected files that can be discarded, in the list the selection is in
+export function discardable() {
+  const tab = current();
+  const { staged, selection: chosen } = tab.files;
+  const files = filesIn(tab, staged).filter((file) => chosen.paths.includes(file.path));
+  // A conflicted file is fixed by the merge, not discarded
+  return { files: files.filter((file) => file.status !== "U"), staged };
+}
+
+// Throws away the changes to some files, for good (see src/git/discard.js).
+// The file after them is selected next, as after staging.
+export async function discardFiles(files, staged) {
+  const tab = current();
+  clearTimeout(narrowing);
+  const plan = discardPlan(files, staged);
+  if (plan.count === 0) return null;
+  const before = listPaths(tab, staged);
+  const what = plan.count === 1 ? files.find((file) => file.status !== "U").path : `${plan.count} files`;
+  const success = () => `Discarded the changes to ${what}`;
+  let done = true;
+  if (plan.clean.length > 0) {
+    done = await act(tab, "Discarding…", "clean", { paths: plan.clean }, plan.restore.length ? null : success);
+  }
+  if (done && plan.restore.length > 0) {
+    done = await act(tab, "Discarding…", "discard", { paths: plan.restore, staged }, success);
+  }
+  const after = listPaths(tab, staged);
+  const next = done
+    ? selection.afterRemoving(
+        before,
+        files.map((file) => file.path),
+        after
+      )
+    : selection.prune(tab.files.selection, after);
+  await selectFiles(tab, staged, next);
   return done;
 }
 

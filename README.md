@@ -12,7 +12,7 @@ Graft can:
 - make, switch between and delete branches, here or on a remote
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - stage and unstage files, show what's changed in them, and commit, or amend the last commit
-- stash the changes to the files you choose, with a name for the stash
+- stash the changes to the files you choose, with a name for the stash, or discard them
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub
 - compare pictures side by side, with a swipe, or as an onion skin
 
@@ -30,7 +30,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⇧⌘L        | Pull into the current branch, choosing from where and how |
 | ⇧⌘M        | Merge the selected commit's branch into yours             |
 | ⇧⌘F        | Fetch, from every remote or the one you choose            |
-| ⌘⌫         | Delete the selected commit's branch, local or remote      |
+| ⌘⌫         | In the history, delete the selected commit's branch       |
 | ⌘R         | Refresh                                                   |
 | ⌘O         | Open a repository in this tab                             |
 | ⌘T         | Open a repository in a new tab                            |
@@ -41,6 +41,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⇧↑ ⇧↓      | Select more changed files                                 |
 | ⌘A         | Select every file in the list                             |
 | ↩ or Space | Stage or unstage the selected files                       |
+| ⌫ or ⌘⌫    | Discard the changes to the selected files, after asking   |
 
 Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, or to make a branch from it, or to push one of its branches or delete it.
 
