@@ -2,6 +2,8 @@
 // Records are separated by NUL. A renamed file's record is followed by a
 // record of its own with the old path.
 
+import { parseNameStatus } from "./commit.js";
+
 export const STATUS_NAMES = {
   M: "Modified",
   T: "Type changed",
@@ -55,4 +57,20 @@ export function parseStatus(output) {
   }
 
   return { branch, staged, unstaged, conflicted };
+}
+
+// The Rust `amend_staged` command's `--name-status -z`, read into the same
+// shape as the staged files above
+export function parseAmendStaged(output) {
+  return parseNameStatus(output).map(({ status, path, oldPath }) => ({
+    path,
+    status,
+    ...(oldPath && { origPath: oldPath }),
+  }));
+}
+
+// Whether the last commit is on the branch's upstream already, so changing it
+// means a force push
+export function isPushed(branch) {
+  return Boolean(branch?.oid && branch.upstream && branch.ahead === 0);
 }

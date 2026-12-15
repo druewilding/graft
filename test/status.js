@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseStatus } from "../src/git/status.js";
+import { isPushed, parseAmendStaged, parseStatus } from "../src/git/status.js";
 
 const zero = "0".repeat(64);
 const blob = "9".repeat(64);
@@ -41,4 +41,24 @@ test("a new repository has no commit yet, and a detached HEAD has no branch", ()
 test("reads conflicts", () => {
   const output = `u UU N... 100644 100644 100644 100644 ${blob} ${blob} ${blob} both changed.txt\0`;
   assert.deepEqual(parseStatus(output).conflicted, [{ path: "both changed.txt", status: "U" }]);
+});
+
+test("reads the staged files while amending, with the old path of a rename", () => {
+  const output = ["A", "new.txt", "M", "with space.txt", "R100", "old name.txt", "new name.txt", ""].join("\0");
+  assert.deepEqual(parseAmendStaged(output), [
+    { path: "new.txt", status: "A" },
+    { path: "with space.txt", status: "M" },
+    { path: "new name.txt", status: "R", origPath: "old name.txt" },
+  ]);
+  assert.deepEqual(parseAmendStaged(""), []);
+});
+
+test("knows whether the last commit has been pushed", () => {
+  const branch = { head: "main", oid: "a".repeat(64), upstream: "origin/main", ahead: 0, behind: 0 };
+  assert.equal(isPushed(branch), true);
+  assert.equal(isPushed({ ...branch, behind: 3 }), true, "behind, but the commit is on the upstream");
+  assert.equal(isPushed({ ...branch, ahead: 1 }), false, "the last commit is only here");
+  assert.equal(isPushed({ ...branch, upstream: null }), false, "nowhere to push to");
+  assert.equal(isPushed({ ...branch, oid: null }), false, "no commit yet");
+  assert.equal(isPushed(undefined), false);
 });
