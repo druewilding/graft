@@ -35,3 +35,15 @@ test("finds pull request numbers in brackets", () => {
   // Only in brackets, as GitHub writes them
   assert.deepEqual(subjectParts("Fix #12"), [{ text: "Fix #12" }]);
 });
+
+test("turns emoji shortcodes into emoji, as gitmoji subjects use", () => {
+  assert.deepEqual(subjectParts(":sparkles: Add dark mode (#7)"), [
+    { text: "✨ Add dark mode (" },
+    { text: "#7", number: 7 },
+    { text: ")" },
+  ]);
+  assert.deepEqual(subjectParts("fix: :bug: Stop the crash"), [
+    { text: "fix:", prefix: true },
+    { text: " 🐛 Stop the crash" },
+  ]);
+});

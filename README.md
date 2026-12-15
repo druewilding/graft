@@ -8,7 +8,7 @@ Graft can:
 
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag, conventional commit types in bold, and links to pull requests on GitHub
-- show a commit's details and the files it changed
+- show a commit's details and the files it changed, with its message's Markdown and links
 - make, switch between and delete branches, here or on a remote
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - cherry-pick a commit onto the branch you're on

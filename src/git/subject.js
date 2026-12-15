@@ -1,12 +1,15 @@
 // Splits a commit's subject into parts to show differently: a conventional
 // commit's type, up to and including its colon ("feat(graph)!:"), and
 // references to pull requests or issues, like the "(#45)" GitHub adds to a
-// squash merge. Everything else is plain text.
+// squash merge. Everything else is plain text, with emoji shortcodes like
+// gitmoji's ":sparkles:" turned into emoji.
 //
 // Types are lower case, as they are in practice, so "Note: …" stays plain.
 //
 // Parts: { text }, { text, prefix: true } or { text, number } (with the
 // text "#45", without the brackets).
+
+import { withEmoji } from "./emoji.js";
 
 const PREFIX = /^[a-z]+(?:\([^()\n]*\))?!?:(?=\s)/;
 const REFERENCE = /\(#(\d+)\)/g;
@@ -24,5 +27,7 @@ export function subjectParts(subject) {
     last = match.index + match[0].length - 1;
   }
   parts.push({ text: rest.slice(last) });
-  return parts.filter((part) => part.text !== "");
+  return parts
+    .map((part) => (part.prefix || part.number ? part : { text: withEmoji(part.text) }))
+    .filter((part) => part.text !== "");
 }
