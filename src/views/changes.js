@@ -9,6 +9,7 @@ import {
   changeList,
   clickFile,
   commit,
+  commitBlocker,
   filesFor,
   isSelected,
   setAmend,
@@ -113,6 +114,9 @@ function fileList(title, files, staged) {
   ]);
 }
 
+// The commit button's shortcut, or why it can't be pressed yet
+const commitTitle = () => commitBlocker() ?? shortcutLabel("Enter");
+
 function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
@@ -139,7 +143,9 @@ function commitBox() {
         "aria-label": "Commit message",
         oninput: (event) => {
           setMessage(event.target.value);
-          document.getElementById("graft-commit").disabled = !canCommit();
+          const button = document.getElementById("graft-commit");
+          button.disabled = !canCommit();
+          button.title = commitTitle();
         },
       },
       state.message
@@ -150,7 +156,7 @@ function commitBox() {
         variant: "primary",
         disabled: !canCommit(),
         onclick: commit,
-        title: shortcutLabel("Enter"),
+        title: commitTitle(),
       },
       amend ? "Amend" : "Commit"
     ),

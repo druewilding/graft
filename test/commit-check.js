@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { whyNotCommit } from "../src/commit-check.js";
+
+const ready = {
+  busy: false,
+  amend: false,
+  hasCommit: true,
+  staged: 2,
+  message: "feat: Add a thing",
+  lastMessage: null,
+};
+
+test("commits when something's staged and there's a message", () => {
+  assert.equal(whyNotCommit(ready), null);
+});
+
+test("doesn't commit with nothing staged, no message, or while busy", () => {
+  assert.equal(whyNotCommit({ ...ready, staged: 0 }), "Stage some changes first");
+  assert.equal(whyNotCommit({ ...ready, message: "  \n " }), "Write a commit message first");
+  assert.equal(whyNotCommit({ ...ready, busy: true }), "Graft is busy");
+});
+
+test("amends with only a new message, or only new files", () => {
+  const amending = { ...ready, amend: true, staged: 0, lastMessage: "feat: Add a thing" };
+  assert.equal(whyNotCommit({ ...amending, message: "feat: Add a better thing" }), null);
+  assert.equal(whyNotCommit({ ...amending, staged: 1 }), null);
+});
+
+test("doesn't amend when nothing would change", () => {
+  const amending = { ...ready, amend: true, staged: 0, lastMessage: "feat: Add a thing\n" };
+  assert.equal(
+    whyNotCommit(amending),
+    "Stage some changes, or change the message, to amend the commit",
+    "the same message, give or take spaces at the end"
+  );
+  assert.equal(whyNotCommit({ ...amending, hasCommit: false }), "There's no commit to amend yet");
+  assert.equal(whyNotCommit({ ...amending, message: "" }), "Write a commit message first");
+});

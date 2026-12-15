@@ -12,6 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
 
+import { whyNotCommit } from "./commit-check.js";
 import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
@@ -50,6 +51,8 @@ function newTab() {
     // filled in, so unticking can take that away again
     amend: false,
     amendMessage: null,
+    // While amending, the last commit's message, to tell whether it's changed
+    lastMessage: null,
     // While amending, the staged files compared with the commit before the
     // last one, so the last commit's own files are among them
     amendStaged: [],
@@ -765,29 +768,43 @@ export function setMessage(message) {
   current().message = message;
 }
 
-export function canCommit() {
+// Why the commit button can't be pressed yet, or null when it can
+export function commitBlocker() {
   const tab = current();
-  if (tab.busy || tab.message.trim() === "") return false;
-  // Amending can change only the message, so it needn't have anything staged
-  return tab.amend ? tab.status?.branch.oid != null : tab.status?.staged.length > 0;
+  return whyNotCommit({
+    busy: Boolean(tab.busy),
+    amend: tab.amend,
+    hasCommit: tab.status?.branch.oid != null,
+    staged: tab.status?.staged.length ?? 0,
+    message: tab.message,
+    lastMessage: tab.lastMessage,
+  });
+}
+
+export function canCommit() {
+  return commitBlocker() === null;
 }
 
 // Amending starts from the last commit's message, unless one's been written
 export async function setAmend(on) {
   const tab = current();
   tab.amend = on;
-  if (on && tab.message.trim() === "" && tab.status?.branch.oid) {
+  if (on && tab.status?.branch.oid) {
     try {
       const { message } = parseCommitInfo(await gitIn(tab)("commit_info", { commit: tab.status.branch.oid }));
-      // Unless it was unticked, or a message typed, while that loaded
-      if (tab.amend && tab.message.trim() === "") tab.message = tab.amendMessage = message;
+      // Unless it was unticked while that loaded
+      if (tab.amend) {
+        tab.lastMessage = message;
+        // Unless a message has been typed
+        if (tab.message.trim() === "") tab.message = tab.amendMessage = message;
+      }
     } catch (error) {
       fail(error);
     }
   } else if (!on && tab.message === tab.amendMessage) {
     tab.message = "";
   }
-  if (!on) tab.amendMessage = null;
+  if (!on) tab.amendMessage = tab.lastMessage = null;
   // The staged files change, to include the last commit's or not
   await refresh(tab);
 }
@@ -808,7 +825,7 @@ export async function commit() {
   const done = () => {
     tab.message = "";
     tab.amend = false;
-    tab.amendMessage = null;
+    tab.amendMessage = tab.lastMessage = null;
     return (amend ? "Amended" : "Committed") + ` “${subject}”`;
   };
   await act(tab, amend ? "Amending…" : "Committing…", "commit", { message, amend }, done);
