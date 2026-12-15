@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { begin, KEEP, record, settle } from "../src/activity.js";
+
+const started = new Date(2026, 11, 15, 14, 0);
+const finished = new Date(2026, 11, 15, 14, 1);
+
+test("says what git is doing, then how it went", () => {
+  const log = [];
+  const entry = begin(log, "Pushing main to origin…", started);
+  const label = "Pushing main to origin…";
+  assert.deepEqual(log, [{ state: "working", label, text: label, detail: null, started, finished: null }]);
+  settle(log, entry, "Pushed main to origin", finished);
+  assert.deepEqual(log, [{ state: "done", label, text: "Pushed main to origin", detail: null, started, finished }]);
+});
+
+test("keeps warnings and failures, with what went wrong", () => {
+  const log = [];
+  settle(log, begin(log, "Merging…", started), { warning: "Merging stopped for conflicts" }, finished);
+  settle(
+    log,
+    begin(log, "Pushing main to origin…", started),
+    { failed: "To github.com:me/lantern.git\n ! [rejected] main -> main (fetch first)\n" },
+    finished
+  );
+  record(log, { failed: "Couldn't read the remotes\nfatal: not a git repository" }, finished);
+  assert.deepEqual(
+    log.map((entry) => [entry.state, entry.text, entry.detail]),
+    [
+      ["warning", "Merging stopped for conflicts", null],
+      [
+        "failed",
+        "Pushing main to origin didn't work",
+        "To github.com:me/lantern.git\n ! [rejected] main -> main (fetch first)",
+      ],
+      ["failed", "Couldn't read the remotes", "fatal: not a git repository"],
+    ]
+  );
+});
+
+test("lets go of actions with nothing to say, like staging", () => {
+  const log = [];
+  settle(log, begin(log, "Fetching…"), "Fetched");
+  settle(log, begin(log, "Staging…"), null);
+  assert.deepEqual(
+    log.map((entry) => entry.text),
+    ["Fetched"]
+  );
+});
+
+test(`keeps the last ${KEEP}`, () => {
+  const log = [];
+  for (let i = 1; i <= KEEP + 5; i++) settle(log, begin(log, `${i}…`), `${i}`);
+  assert.equal(log.length, KEEP);
+  assert.equal(log[0].text, "6");
+  assert.equal(log.at(-1).text, String(KEEP + 5));
+});
