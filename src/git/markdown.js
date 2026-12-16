@@ -5,13 +5,16 @@
 // Lines next to each other join into one paragraph, since commit messages
 // are usually wrapped by hand. Only the parts commit messages tend to use
 // are read: headings, lists (nested ones flattened), quotes, code blocks,
-// rules, and in a line, `code`, **bold**, *italic*, [links](…), :emoji:, bare
+// rules, tables (GitHub's, with a | in the header and the line of dashes
+// under it), and in a line, `code`, **bold**, *italic*, [links](…), :emoji:, bare
 // addresses, and references like #12, !12 or group/project!12 to a pull
 // request, merge request or issue.
 //
 // Blocks: { type: "heading", level, content }, { type: "paragraph", content },
 // { type: "list", ordered, start, items: [content] }, { type: "code", text },
-// { type: "quote", blocks } and { type: "rule" }.
+// { type: "quote", blocks }, { type: "rule" } and
+// { type: "table", align, head: [content], rows: [[content]] }, where align
+// has "left", "center", "right" or null for each column.
 //
 // Content is a list of { type: "text", text }, { type: "code", text },
 // { type: "strong", content }, { type: "em", content },
@@ -26,8 +29,35 @@ const RULE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
 const QUOTE = /^\s*>/;
 const ITEM = /^\s*([-*+]|\d{1,9}[.)])\s+(.*)$/;
 
+const DELIMITER = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
 const startsBlock = (line) =>
   FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || ITEM.test(line);
+
+// A table row's cells. A \| is a | in a cell, not the edge of one.
+function cells(line) {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
+// The columns' alignment, if lines[i] starts a table: a header with a | in
+// it, then dashes under each of its cells
+function tableAt(lines, i) {
+  const [header, delimiter] = [lines[i], lines[i + 1]];
+  if (delimiter === undefined || !header.includes("|") || !delimiter.includes("|")) return null;
+  if (!DELIMITER.test(delimiter)) return null;
+  const marks = cells(delimiter);
+  if (marks.length !== cells(header).length) return null;
+  return marks.map((mark) => {
+    const left = mark.startsWith(":");
+    const right = mark.endsWith(":");
+    return left && right ? "center" : right ? "right" : left ? "left" : null;
+  });
+}
 
 export function parseMarkdown(text) {
   return parseBlocks(text.replace(/\r\n?/g, "\n").split("\n"));
@@ -98,9 +128,24 @@ function parseBlocks(lines) {
       continue;
     }
 
+    const align = tableAt(lines, i);
+    if (align) {
+      // Each row has as many cells as the header, filled or cut to fit
+      const row = (line) => {
+        const found = cells(line);
+        return align.map((_, k) => parseInline(found[k] ?? ""));
+      };
+      const head = row(lines[i]);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim() !== "" && !startsBlock(lines[i])) rows.push(row(lines[i++]));
+      blocks.push({ type: "table", align, head, rows });
+      continue;
+    }
+
     const paragraph = [];
     do paragraph.push(lines[i++].trim());
-    while (i < lines.length && lines[i].trim() !== "" && !startsBlock(lines[i]));
+    while (i < lines.length && lines[i].trim() !== "" && !startsBlock(lines[i]) && !tableAt(lines, i));
     blocks.push({ type: "paragraph", content: parseInline(paragraph.join(" ")) });
   }
   return blocks;
