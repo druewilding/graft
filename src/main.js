@@ -42,7 +42,7 @@ import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openFetch } from "./views/fetch.js";
-import { historyView, mergeSelected } from "./views/history.js";
+import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
@@ -253,6 +253,7 @@ function render() {
   updateMenu();
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
+  showRowsInView();
   if (focused) document.getElementById(focused)?.focus();
 }
 
@@ -265,7 +266,7 @@ async function arrow(step, shift = false) {
       document.querySelector(".graft-details .graft-file--selected")?.scrollIntoView({ block: "nearest" });
     } else {
       moveSelection(step);
-      document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+      revealSelectedCommit();
     }
   } else {
     await moveFileCursor(step, { shift });
@@ -287,6 +288,7 @@ function deleteSelectedBranch() {
   ];
   if (branches.length === 1) return openDeleteBranch(branches[0]);
   if (branches.length === 0) return;
+  revealSelectedCommit();
   const row = document.querySelector(".graft-commit--selected .graft-commit__subject")?.getBoundingClientRect();
   showMenu(
     { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },

@@ -1,11 +1,13 @@
-// Every commit, with the branch graph down the left
+// Every commit, with the branch graph down the left. Only the rows in view
+// are drawn (and some either side), in a spacer as tall as all of them, so a
+// big repository's history draws as fast as a small one's.
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
 import { currentBranch, headCommit, requestName, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
 import { isAncestor } from "../graph/ancestry.js";
-import { drawRow, LANE_WIDTH } from "../graph/draw.js";
+import { drawRow, LANE_WIDTH, ROW_HEIGHT } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
@@ -175,12 +177,13 @@ function commitMenu(event, commit) {
   ]);
 }
 
-function commitRow(commit, row) {
+function commitRow(commit, row, index) {
   const selected = commit.hash === state.selectedCommit;
   return div(
     {
       class: ["graft-commit", selected && "graft-commit--selected"],
       role: "row",
+      "aria-rowindex": index + 1,
       "aria-selected": String(selected),
       "data-hash": commit.hash,
       // Each row's graph is only as wide as its own lanes, so the message
@@ -208,16 +211,76 @@ function commitRow(commit, row) {
   );
 }
 
+// Rows drawn beyond each edge of the view, so scrolling a little doesn't
+// need any more
+const EXTRA_ROWS = 20;
+
+// Where the list was last scrolled to, for drawing it again, and which rows
+// are drawn
+let scrolledTo = 0;
+let drawn = null;
+
+// The rows from first up to (not including) last, moved down to where they go
+function rowsView(first, last) {
+  drawn = { first, last };
+  return div(
+    { class: "graft-history__rows", style: `transform: translateY(${first * ROW_HEIGHT}px)` },
+    state.commits.slice(first, last).map((commit, k) => commitRow(commit, state.graph.rows[first + k], first + k))
+  );
+}
+
+// The rows in view, between top and top + height
+function inView(top, height) {
+  const first = Math.max(0, Math.floor(top / ROW_HEIGHT));
+  return { first, last: Math.min(state.commits.length, Math.ceil((top + height) / ROW_HEIGHT)) };
+}
+
+function rowsAround(top, height) {
+  const { first, last } = inView(top, height);
+  return rowsView(Math.max(0, first - EXTRA_ROWS), Math.min(state.commits.length, last + EXTRA_ROWS));
+}
+
+// Draws the rows that have come into view since they were last drawn. Runs
+// as the list scrolls, and after each redraw, once the list's been scrolled
+// back to where it was.
+export function showRowsInView() {
+  const list = document.querySelector(".graft-history");
+  if (!list) return;
+  scrolledTo = list.scrollTop;
+  const { first, last } = inView(list.scrollTop, list.clientHeight);
+  if (drawn && first >= drawn.first && last <= drawn.last) return;
+  list.querySelector(".graft-history__rows").replaceWith(rowsAround(list.scrollTop, list.clientHeight).render());
+}
+
+// Scrolls the selected commit into view, if it isn't. Its row may not have
+// been drawn, so it goes by where the row would be.
+export function revealSelectedCommit() {
+  const list = document.querySelector(".graft-history");
+  const index = state.commits.findIndex((commit) => commit.hash === state.selectedCommit);
+  if (!list || index === -1) return;
+  const top = index * ROW_HEIGHT;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (top + ROW_HEIGHT > list.scrollTop + list.clientHeight) list.scrollTop = top + ROW_HEIGHT - list.clientHeight;
+  showRowsInView();
+}
+
 export function historyView() {
   if (state.commits.length === 0) return p({ class: "graft-empty" }, "There are no commits yet.");
+  // The list isn't on the page yet, so it's drawn for where it was scrolled
+  // to, as high as the window, which it can't be taller than
   const list = div(
     {
       class: "graft-history graft-scroll",
       role: "grid",
       "aria-label": "Commits",
+      "aria-rowcount": state.commits.length,
       "data-scroll": "history",
+      onscroll: showRowsInView,
     },
-    state.commits.map((commit, i) => commitRow(commit, state.graph.rows[i]))
+    div(
+      { class: "graft-history__spacer", style: `height: ${state.commits.length * ROW_HEIGHT}px` },
+      rowsAround(scrolledTo, window.innerHeight)
+    )
   );
   if (!state.selectedCommit) return list;
   return div({ class: ["graft-history-split", `graft-history-split--${state.historyFocus}`] }, [list, commitDetails()]);

@@ -37,6 +37,7 @@ import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
 import { applyTheme, MODES, PALETTES } from "./theme.js";
+import { revealSelectedCommit } from "./views/history.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
 const TABS = "graft.tabs";
@@ -1234,7 +1235,5 @@ export async function commit() {
     if (tab === current() && tab.status?.branch.oid) await selectCommit(tab.status.branch.oid);
   }
   redraw();
-  if (committed && tab === current()) {
-    document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
-  }
+  if (committed && tab === current()) revealSelectedCommit();
 }
