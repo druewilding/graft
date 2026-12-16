@@ -21,7 +21,7 @@ import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { parseInProgress } from "./git/merge.js";
-import { defaultRemote, githubRepo, parseRemotes, parseUpstream, pullRequestUrl } from "./git/remotes.js";
+import { defaultRemote, forgeOf, newRequestUrl, parseRemotes, parseUpstream, webPage } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
@@ -71,8 +71,9 @@ function newTab() {
     // The pictures' addresses, kept by the view showing them, so each can let
     // go of its own when it moves on
     imageUrls: { changes: new Set(), details: new Set() },
-    // origin's page on GitHub, for linking to pull requests, or null
-    github: null,
+    // The site origin is on, for linking to pull and merge requests (see
+    // forgeOf in src/git/remotes.js), or null
+    forge: null,
   };
 }
 
@@ -314,7 +315,8 @@ export async function refresh(tab = current()) {
       git("in_progress"),
       git("remotes"),
     ]);
-    tab.github = githubRepo(parseRemotes(remotes).find((remote) => remote.name === "origin")?.url ?? "");
+    const origin = parseRemotes(remotes).find((remote) => remote.name === "origin");
+    tab.forge = origin ? await forgeIn(tab, origin.url) : null;
     tab.commits = parseLog(log);
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
@@ -597,6 +599,8 @@ export async function branchChoices(branch) {
       remotes.map((remote) => remote.name)
     );
     const upstream = branch ? await upstreamOf(branch) : null;
+    // Which site each is on, so the push dialog can offer a pull or merge request
+    await Promise.all(remotes.map(async (remote) => (remote.forge = await forgeIn(tab, remote.url))));
     return { remotes, branches, upstream, defaultRemote: defaultRemote(remotes)?.name ?? remotes[0]?.name };
   } catch (error) {
     fail(error, tab);
@@ -604,10 +608,30 @@ export async function branchChoices(branch) {
   }
 }
 
+// The site a remote is on (see forgeOf), going by its address and by what
+// git's config says (`graft.forge`, for a server Graft can't tell by name)
+async function forgeIn(tab, remoteUrl) {
+  const page = webPage(remoteUrl);
+  if (!page) return null;
+  let setting = null;
+  try {
+    setting = await gitIn(tab)("forge", { url: page });
+  } catch {
+    // Without the setting, the address is enough to go on
+  }
+  return forgeOf(remoteUrl, setting);
+}
+
+// What origin's site calls a request to merge a branch: a merge request on
+// GitLab, and a pull request anywhere else
+export function requestName() {
+  return state.forge?.request ?? "pull request";
+}
+
 // Pushes a local branch to a branch of the same name on `remote`, and opens
-// GitHub's page for a new pull request from it if asked. A force push
-// replaces the branch there (see the Rust).
-export async function push(branch, remote, { force = false, tags = false, pullRequest = false } = {}) {
+// the page for a new pull request (or merge request, on GitLab) from it if
+// asked. A force push replaces the branch there (see the Rust).
+export async function push(branch, remote, { force = false, tags = false, request = false } = {}) {
   const tab = current();
   if (!tab.repo || !branch || !remote) return;
   const done = await act(
@@ -617,24 +641,22 @@ export async function push(branch, remote, { force = false, tags = false, pullRe
     { branch, remote, force, tags },
     () => `${force ? "Force pushed" : "Pushed"} ${branch} to ${remote}`
   );
-  if (!done || !pullRequest) return;
+  if (!done || !request) return;
 
-  let url = null;
+  let forge = null;
   try {
     const remotes = parseRemotes(await gitIn(tab)("remotes"));
-    url = pullRequestUrl(remotes.find((r) => r.name === remote)?.url ?? "", branch);
+    const url = remotes.find((r) => r.name === remote)?.url;
+    forge = url && (await forgeIn(tab, url));
   } catch {
     // The push worked; only the page can't be found
   }
-  if (url) await openUrl(url);
-  else fail(`Pushed ${branch}, but ${remote} isn't on GitHub, so Graft can't open a pull request there.`, tab);
-}
-
-// Opens a pull request (or issue: GitHub sends you to whichever it is) on
-// origin's page on GitHub
-export function openPullRequest(number) {
-  const { github } = current();
-  if (github) openUrl(`${github}/pull/${number}`);
+  if (forge) await openUrl(newRequestUrl(forge, branch));
+  else
+    fail(
+      `Pushed ${branch}, but Graft can't tell whether ${remote} is on GitHub or GitLab, so it can't open a pull request there.`,
+      tab
+    );
 }
 
 // Opens a link from a commit message in the browser: only web pages and

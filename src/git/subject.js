@@ -1,18 +1,19 @@
 // Splits a commit's subject into parts to show differently: a conventional
 // commit's type, up to and including its colon ("feat(graph)!:"), and
-// references to pull requests or issues, like the "(#45)" GitHub adds to a
-// squash merge. Everything else is plain text, with emoji shortcodes like
+// references to pull requests, merge requests or issues in brackets, like
+// the "(#45)" GitHub adds to a squash merge, or GitLab's "(!45)" and
+// "(group/project!45)". Everything else is plain text, with emoji shortcodes like
 // gitmoji's ":sparkles:" turned into emoji.
 //
 // Types are lower case, as they are in practice, so "Note: …" stays plain.
 //
-// Parts: { text }, { text, prefix: true } or { text, number } (with the
-// text "#45", without the brackets).
+// Parts: { text }, { text, prefix: true } or { text, sign, number, project }
+// (with the text "#45", without the brackets, and project only when named).
 
 import { withEmoji } from "./emoji.js";
 
 const PREFIX = /^[a-z]+(?:\([^()\n]*\))?!?:(?=\s)/;
-const REFERENCE = /\(#(\d+)\)/g;
+const REFERENCE = /\((?:([\w.-]+(?:\/[\w.-]+)+))?([#!])(\d+)\)/g;
 
 export function subjectParts(subject) {
   const parts = [];
@@ -23,7 +24,8 @@ export function subjectParts(subject) {
   for (const match of rest.matchAll(REFERENCE)) {
     // The brackets stay plain text, so only "#45" is a link
     parts.push({ text: rest.slice(last, match.index + 1) });
-    parts.push({ text: `#${match[1]}`, number: Number(match[1]) });
+    const [, project, sign, number] = match;
+    parts.push({ text: match[0].slice(1, -1), sign, number: Number(number), ...(project && { project }) });
     last = match.index + match[0].length - 1;
   }
   parts.push({ text: rest.slice(last) });

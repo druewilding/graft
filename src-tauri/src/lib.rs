@@ -185,6 +185,17 @@ async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
 }
 
+/// Which kind of site a remote's page is on ("github" or "gitlab"), when
+/// someone has said so in git's config, as `graft.forge` or, for one server,
+/// `graft.<address>.forge` (see src/git/remotes.js); otherwise nothing
+#[tauri::command]
+async fn forge(repo: String, url: String) -> Result<Option<String>, String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err(format!("“{url}” isn't a web address"));
+    }
+    git_maybe(&repo, &["config", "--get-urlmatch", "graft.forge", &url])
+}
+
 /// An empty tree, whose hash depends on whether the repository uses SHA-1 or
 /// SHA-256
 fn empty_tree(repo: &str) -> Result<String, String> {
@@ -877,6 +888,7 @@ pub fn run_app() {
             log,
             status,
             remotes,
+            forge,
             diff,
             amend_staged,
             commit_info,

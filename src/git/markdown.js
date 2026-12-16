@@ -6,7 +6,8 @@
 // are usually wrapped by hand. Only the parts commit messages tend to use
 // are read: headings, lists (nested ones flattened), quotes, code blocks,
 // rules, and in a line, `code`, **bold**, *italic*, [links](…), :emoji:, bare
-// addresses and #12 for a pull request or issue.
+// addresses, and references like #12, !12 or group/project!12 to a pull
+// request, merge request or issue.
 //
 // Blocks: { type: "heading", level, content }, { type: "paragraph", content },
 // { type: "list", ordered, start, items: [content] }, { type: "code", text },
@@ -14,7 +15,8 @@
 //
 // Content is a list of { type: "text", text }, { type: "code", text },
 // { type: "strong", content }, { type: "em", content },
-// { type: "link", href, content } and { type: "ref", number }.
+// { type: "link", href, content } and { type: "ref", sign, number, project }
+// (project only when the reference names one).
 
 import { EMOJI } from "./emoji.js";
 
@@ -117,7 +119,7 @@ const INLINE = new RegExp(
     /(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])/.source,
     /(?<![\w_])_(?![\s_])(.+?)(?<![\s_])_(?![\w_])/.source,
     /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/.source,
-    /(?<![\w&/#])#(\d+)\b/.source,
+    /(?<![\w&/#!])(?:([\w.-]+(?:\/[\w.-]+)+))?([#!])(\d+)\b/.source,
     /(?<!\w):([a-z0-9_+-]+):(?!\w)/.source,
   ].join("|"),
   "g"
@@ -132,7 +134,7 @@ export function parseInline(text, { links = true } = {}) {
   };
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
-    const [whole, code, linkText, href, strong1, strong2, em1, em2, url, ref, shortcode] = match;
+    const [whole, code, linkText, href, strong1, strong2, em1, em2, url, project, sign, ref, shortcode] = match;
     let part;
     if (code !== undefined) part = { type: "code", text: code };
     else if (linkText !== undefined) {
@@ -150,7 +152,8 @@ export function parseInline(text, { links = true } = {}) {
     else if (em1 !== undefined || em2 !== undefined) part = { type: "em", content: parseInline(em1 ?? em2, { links }) };
     else if (url !== undefined)
       part = links ? { type: "link", href: url, content: [{ type: "text", text: url }] } : null;
-    else if (ref !== undefined) part = links ? { type: "ref", number: Number(ref) } : null;
+    else if (ref !== undefined)
+      part = links ? { type: "ref", sign, number: Number(ref), ...(project && { project }) } : null;
     else if (shortcode !== undefined) part = EMOJI[shortcode] ? { type: "text", text: EMOJI[shortcode] } : null;
     if (!part) continue;
     if (match.index > last) add({ type: "text", text: text.slice(last, match.index) });

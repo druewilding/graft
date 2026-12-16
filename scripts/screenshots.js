@@ -55,6 +55,8 @@ const commands = {
       /\t\S+lantern-origin\.git /g,
       "\thttps://github.com/lantern-example/lantern.git "
     ),
+  // No graft.forge setting: github.com is enough to go on
+  forge: () => null,
   fetch({ repo, remote }) {
     git(repo, remote ? ["fetch", "--prune", remote] : ["fetch", "--all", "--prune"]);
     return null;
