@@ -1,0 +1,115 @@
+// How Graft looks: light, dark or following the system, and its colours,
+// either klods' own or a palette made from one colour (a fixed one, or the
+// day's colour from daily-color, which changes at midnight).
+//
+// A palette is written as klods tokens, light and dark, the way
+// druewilding.com makes its daily theme: backgrounds faintly tinted with the
+// colour's hue, and an accent of that hue made lighter or darker until it
+// reads at 4.5:1.
+
+import { contrastColor, getDailyColor, oklch, readableOn, toOklch } from "daily-color";
+
+export const MODES = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+// "graft" is klods' own colours. The rest are named after things that grow,
+// which suits a git client named after grafting.
+export const PALETTES = [
+  { value: "graft", label: "Graft", colour: null },
+  { value: "daily", label: "Today's colour", colour: null },
+  { value: "moss", label: "Moss", colour: "#5f8f3e" },
+  { value: "heather", label: "Heather", colour: "#9b6fb8" },
+  { value: "fjord", label: "Fjord", colour: "#3a7fb0" },
+  { value: "amber", label: "Amber", colour: "#d9922e" },
+  { value: "rose", label: "Rose", colour: "#d9607e" },
+];
+
+// The colour a palette is made from, or null for klods' own
+export function paletteColour(palette, date = new Date()) {
+  if (palette === "daily") return getDailyColor(date);
+  return PALETTES.find((p) => p.value === palette)?.colour ?? null;
+}
+
+// Light and dark klods tokens from one colour
+export function schemeFrom(hex) {
+  const { l, c, h } = toOklch(hex);
+  // Grey days get plain greys
+  const tint = c < 0.04 ? 0 : Math.min(c, 0.12);
+  const accentChroma = Math.min(c, 0.2);
+
+  const side = (bg, lightness, parts) => {
+    const accent = readableOn({ l: lightness, c: accentChroma, h }, bg);
+    return {
+      "--klods-color-bg": bg,
+      "--klods-color-surface": oklch(parts.surface, tint * parts.surfaceTint, h),
+      "--klods-color-surface-2": oklch(parts.surface2, tint * parts.surface2Tint, h),
+      "--klods-color-border": oklch(parts.border, tint * parts.borderTint, h),
+      "--klods-color-fg": oklch(parts.fg, tint * parts.fgTint, h),
+      "--klods-color-muted": oklch(parts.muted, tint * parts.mutedTint, h),
+      "--klods-color-accent": accent,
+      "--klods-color-accent-fg": contrastColor(accent),
+    };
+  };
+
+  return {
+    light: side(oklch(0.985, tint * 0.1, h), Math.min(l, 0.68), {
+      surface: 0.958,
+      surfaceTint: 0.22,
+      surface2: 0.93,
+      surface2Tint: 0.26,
+      border: 0.895,
+      borderTint: 0.3,
+      fg: 0.24,
+      fgTint: 0.18,
+      muted: 0.5,
+      mutedTint: 0.2,
+    }),
+    dark: side(oklch(0.185, tint * 0.14, h), Math.max(l, 0.55), {
+      surface: 0.228,
+      surfaceTint: 0.2,
+      surface2: 0.27,
+      surface2Tint: 0.22,
+      border: 0.32,
+      borderTint: 0.25,
+      fg: 0.94,
+      fgTint: 0.08,
+      muted: 0.74,
+      mutedTint: 0.15,
+    }),
+  };
+}
+
+// The style sheet for a scheme. Light unless the mode is dark, or the mode
+// follows the system and the system is dark, as klods' own themes do.
+export function schemeCss({ light, dark }) {
+  const decls = (tokens) =>
+    Object.entries(tokens)
+      .map(([name, value]) => `${name}: ${value};`)
+      .join(" ");
+  return [
+    `:root { ${decls(light)} }`,
+    `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${decls(dark)} } }`,
+    `:root[data-theme="dark"] { ${decls(dark)} }`,
+  ].join("\n");
+}
+
+// Puts a mode and palette on the page. The day's colour is worked out afresh
+// each time, so calling it again after midnight brings the new one.
+export function applyTheme({ mode, palette }) {
+  const root = document.documentElement;
+  if (mode === "light" || mode === "dark") root.dataset.theme = mode;
+  else delete root.dataset.theme;
+
+  let style = document.getElementById("graft-palette");
+  const colour = paletteColour(palette);
+  if (!colour) return style?.remove();
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "graft-palette";
+    document.head.append(style);
+  }
+  style.textContent = schemeCss(schemeFrom(colour));
+}

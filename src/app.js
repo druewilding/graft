@@ -8,6 +8,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "klods-js";
@@ -34,6 +35,7 @@ import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
+import { applyTheme, MODES, PALETTES } from "./theme.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
 const TABS = "graft.tabs";
@@ -42,6 +44,8 @@ const RECENT = "graft.recent";
 const MAX_RECENT = 10;
 const IMAGE_MODE = "graft.imageMode";
 const CHECK_FOR_UPDATES = "graft.checkForUpdates";
+const MODE = "graft.mode";
+const PALETTE = "graft.palette";
 
 function newTab() {
   return {
@@ -108,7 +112,16 @@ export const prefs = {
   imageMode: localStorage.getItem(IMAGE_MODE) ?? "side-by-side",
   // Whether to look for a new Graft each time it opens
   checkForUpdates: localStorage.getItem(CHECK_FOR_UPDATES) === "yes",
+  // Light, dark or "system", and the colours (src/theme.js)
+  mode: stored(MODE, MODES, "system"),
+  palette: stored(PALETTE, PALETTES, "graft"),
 };
+
+// A stored choice, if it's still one of the choices
+function stored(key, choices, fallback) {
+  const value = localStorage.getItem(key);
+  return choices.some((choice) => choice.value === value) ? value : fallback;
+}
 
 let redraw = () => {};
 export function onChange(fn) {
@@ -411,6 +424,27 @@ export function setImageMode(mode) {
   prefs.imageMode = mode;
   localStorage.setItem(IMAGE_MODE, mode);
   redraw();
+}
+
+// Changes the page at once. The window's own title bar follows the mode too,
+// where the system lets it.
+export function showTheme() {
+  applyTheme(prefs);
+  getCurrentWindow()
+    .setTheme(prefs.mode === "system" ? null : prefs.mode)
+    .catch(() => {});
+}
+
+export function setMode(mode) {
+  prefs.mode = mode;
+  localStorage.setItem(MODE, mode);
+  showTheme();
+}
+
+export function setPalette(palette) {
+  prefs.palette = palette;
+  localStorage.setItem(PALETTE, palette);
+  showTheme();
 }
 
 export function setCheckForUpdates(on) {
