@@ -145,7 +145,22 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   mkdirSync(out, { recursive: true });
 
-  const commit = (subject) => page.locator(".graft-commit", { hasText: subject }).click();
+  // Only the history rows near the view are drawn, so this scrolls down until
+  // the commit's is
+  const commit = async (subject) => {
+    const row = page.locator(".graft-commit", { hasText: subject });
+    while ((await row.count()) === 0) {
+      const moved = await page.evaluate(() => {
+        const list = document.querySelector(".graft-history");
+        const before = list.scrollTop;
+        list.scrollTop += list.clientHeight;
+        return list.scrollTop !== before;
+      });
+      if (!moved) throw new Error(`There's no commit "${subject}" in the history`);
+      await page.waitForTimeout(50);
+    }
+    await row.click();
+  };
   const shot = async (name) => {
     // Let pictures load and nothing be moving
     await page.waitForLoadState("networkidle");

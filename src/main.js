@@ -34,6 +34,7 @@ import {
   tabList,
   toggleFiles,
 } from "./app.js";
+import { ROW_HEIGHT } from "./graph/draw.js";
 import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
@@ -235,13 +236,24 @@ function mainView() {
   return state.view === "changes" ? changesView() : historyView();
 }
 
-// Redraws the whole window, keeping where each list was scrolled to and which
-// box had the focus
+// Every row in the history is this tall, in the CSS as well, since its
+// scrolling counts on it
+document.documentElement.style.setProperty("--graft-row-height", `${ROW_HEIGHT}px`);
+
+// The scroll positions of the tab the window was last drawn for
+let drawnScroll = null;
+
+// Redraws the whole window, keeping where each list was scrolled to (in each
+// tab) and which box had the focus
 function render() {
   const app = document.getElementById("app");
-  const scroll = Object.fromEntries(
-    [...app.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop])
-  );
+  // Kept for the tab that was on screen, which may not be the one about to be
+  if (drawnScroll) {
+    for (const key of Object.keys(drawnScroll)) delete drawnScroll[key];
+    for (const el of app.querySelectorAll("[data-scroll]")) drawnScroll[el.dataset.scroll] = el.scrollTop;
+  }
+  drawnScroll = state.scroll ?? null;
+  const scroll = drawnScroll ?? {};
   const focused = document.activeElement?.id;
   app.replaceChildren();
   div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [

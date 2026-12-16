@@ -215,10 +215,12 @@ function commitRow(commit, row, index) {
 // need any more
 const EXTRA_ROWS = 20;
 
-// Where the list was last scrolled to, for drawing it again, and which rows
-// are drawn
-let scrolledTo = 0;
+// Which rows are drawn
 let drawn = null;
+
+// The list draws more rows when it's made taller, as by a bigger window
+const resized = new ResizeObserver(() => showRowsInView());
+let observed = null;
 
 // The rows from first up to (not including) last, moved down to where they go
 function rowsView(first, last) {
@@ -246,7 +248,11 @@ function rowsAround(top, height) {
 export function showRowsInView() {
   const list = document.querySelector(".graft-history");
   if (!list) return;
-  scrolledTo = list.scrollTop;
+  if (list !== observed) {
+    resized.disconnect();
+    resized.observe(list);
+    observed = list;
+  }
   const { first, last } = inView(list.scrollTop, list.clientHeight);
   if (drawn && first >= drawn.first && last <= drawn.last) return;
   list.querySelector(".graft-history__rows").replaceWith(rowsAround(list.scrollTop, list.clientHeight).render());
@@ -266,8 +272,8 @@ export function revealSelectedCommit() {
 
 export function historyView() {
   if (state.commits.length === 0) return p({ class: "graft-empty" }, "There are no commits yet.");
-  // The list isn't on the page yet, so it's drawn for where it was scrolled
-  // to, as high as the window, which it can't be taller than
+  // The list isn't on the page yet, so it's drawn for where this tab's was
+  // scrolled to, as high as the window, which it can't be taller than
   const list = div(
     {
       class: "graft-history graft-scroll",
@@ -279,7 +285,7 @@ export function historyView() {
     },
     div(
       { class: "graft-history__spacer", style: `height: ${state.commits.length * ROW_HEIGHT}px` },
-      rowsAround(scrolledTo, window.innerHeight)
+      rowsAround(state.scroll.history ?? 0, window.innerHeight)
     )
   );
   if (!state.selectedCommit) return list;
