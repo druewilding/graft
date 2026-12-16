@@ -7,6 +7,7 @@ import iconUrl from "../assets/icon.svg";
 import {
   canCommit,
   chooseRepo,
+  clearChosenLines,
   closeTab,
   commit,
   currentBranch,
@@ -27,6 +28,7 @@ import {
   setHistoryFocus,
   setView,
   showTheme,
+  stageLines,
   state,
   switchTab,
   tabList,
@@ -327,9 +329,16 @@ listen([
   { key: "ArrowDown", mod: false, shift: true, run: () => arrow(1, true) },
   { key: "ArrowUp", mod: false, shift: true, run: () => arrow(-1, true) },
   { key: "a", run: () => state.view === "changes" && selectAllFiles() },
-  { key: " ", mod: false, run: () => state.view === "changes" && toggleFiles() },
-  { key: "Enter", mod: false, run: () => state.view === "changes" && toggleFiles() },
+  // Space or ↩ stages or unstages the selected files, or the lines chosen in
+  // the diff, and Escape lets go of those lines
+  { key: " ", mod: false, run: () => state.view === "changes" && stageChosen() },
+  { key: "Enter", mod: false, run: () => state.view === "changes" && stageChosen() },
+  { key: "Escape", mod: false, run: () => state.view === "changes" && clearChosenLines() },
 ]);
+
+function stageChosen() {
+  return state.diff?.chosen?.length ? stageLines() : toggleFiles();
+}
 
 // Pick up what's changed in a terminal or editor whenever Graft comes back
 // into focus, and the day's colour if it's a new day

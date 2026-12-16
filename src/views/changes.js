@@ -8,20 +8,24 @@ import {
   amendingPushed,
   canCommit,
   changeList,
+  chooseLine,
   clickFile,
   commit,
   commitBlocker,
+  diffHunks,
+  dragToLine,
   filesFor,
   isSelected,
   setAmend,
   setMessage,
   stage,
+  stageLines,
   state,
   toggleFiles,
   unstage,
 } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
-import { shortcutLabel } from "../keys.js";
+import { isMac, shortcutLabel } from "../keys.js";
 import { fileDiff } from "./diff.js";
 import { openDiscard } from "./discard.js";
 import { showMenu } from "./menu.js";
@@ -194,6 +198,57 @@ function mergeBanner() {
   ]);
 }
 
+// Choosing lines in the diff. A plain click starts a drag, which chooses the
+// lines dragged over once it's left the line it started on (so a click that
+// lets go of a line isn't undone as the line's redrawn under the pointer).
+let dragging = null;
+document.addEventListener("mouseup", () => (dragging = null));
+
+function staging() {
+  return {
+    hunks: diffHunks(),
+    staged: state.diff.staged,
+    choose: (i, event) => {
+      const toggle = isMac ? event.metaKey : event.ctrlKey;
+      dragging = event.shiftKey || toggle ? null : { from: i, moved: false };
+      chooseLine(i, { shift: event.shiftKey, toggle });
+    },
+    drag: (i) => {
+      if (!dragging) return;
+      if (i !== dragging.from) dragging.moved = true;
+      if (dragging.moved) dragToLine(i);
+    },
+    stage: (hunk) => stageLines(hunk),
+  };
+}
+
+// The file's name over its diff, and once lines are chosen, a button to stage
+// (or unstage) them all, from every hunk
+function diffBar() {
+  const { diff } = state;
+  if (!diff) return null;
+  const n = diff.chosen?.length ?? 0;
+  return div({ class: "graft-changes__path" }, [
+    span({ class: "graft-changes__name" }, diff.path),
+    n > 0
+      ? span({ class: "graft-changes__chosen" }, [
+          span({ class: "graft-changes__hint" }, `${shortcutLabel("Escape", { mod: false })} to let go`),
+          button(
+            {
+              class: "graft-changes__stage",
+              variant: "primary",
+              onclick: () => stageLines(),
+              disabled: Boolean(state.busy),
+            },
+            `${diff.staged ? "Unstage" : "Stage"} ${n === 1 ? "1 line" : `${n} lines`}`
+          ),
+        ])
+      : diff.partial
+        ? span({ class: "graft-changes__hint" }, "Click line numbers to choose lines")
+        : null,
+  ]);
+}
+
 export function changesView() {
   const { status } = state;
   if (!status) return null;
@@ -205,8 +260,12 @@ export function changesView() {
       commitBox(),
     ]),
     div({ class: "graft-changes__diff" }, [
-      state.diff ? div({ class: "graft-changes__path" }, state.diff.path) : null,
-      fileDiff(state.diff, { scrollKey: "diff", empty: "Choose a file to see what's changed." }),
+      diffBar(),
+      fileDiff(state.diff, {
+        scrollKey: "diff",
+        empty: "Choose a file to see what's changed.",
+        staging: state.diff?.partial ? staging() : null,
+      }),
     ]),
   ]);
 }

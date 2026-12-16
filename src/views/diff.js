@@ -1,6 +1,6 @@
 // One file's changes: lines of text, or a picture before and after
 
-import { div, el, figcaption, figure, img, p, segmented, span } from "klods-js";
+import { button, div, el, figcaption, figure, img, p, segmented, span } from "klods-js";
 
 import { prefs, setImageMode } from "../app.js";
 
@@ -82,7 +82,10 @@ function imageDiff({ before, after, vector }) {
   );
 }
 
-export function fileDiff(diff, { scrollKey, empty }) {
+// `staging`, in the changes, lets lines be chosen by their numbers and
+// staged, or unstaged, a hunk or a few lines at a time:
+// { hunks, staged, choose(i, event), drag(i), stage(hunk) }
+export function fileDiff(diff, { scrollKey, empty, staging = null }) {
   if (!diff) return p({ class: "graft-empty" }, empty);
   if (diff.error) return p({ class: "graft-empty" }, diff.error);
   if (diff.image) return imageDiff(diff.image);
@@ -90,14 +93,60 @@ export function fileDiff(diff, { scrollKey, empty }) {
   if (diff.lines.length === 0) {
     return p({ class: "graft-empty" }, "No changes to the text (perhaps only its permissions changed).");
   }
+  const byHeader = new Map(staging?.hunks.map((hunk) => [hunk.header, hunk]));
+  const chosen = new Set(staging?.hunks.flatMap((hunk) => hunk.chosen));
   return div(
-    { class: "graft-diff graft-scroll", "data-scroll": scrollKey },
-    diff.lines.map((line) =>
-      div({ class: `graft-diff__line graft-diff__line--${line.type}` }, [
-        span({ class: "graft-diff__number" }, line.oldLine ?? ""),
-        span({ class: "graft-diff__number" }, line.newLine ?? ""),
-        span({ class: "graft-diff__text" }, line.text),
-      ])
-    )
+    { class: ["graft-diff graft-scroll", staging && "graft-diff--staging"], "data-scroll": scrollKey },
+    diff.lines.map((line, i) => {
+      if (line.type === "hunk" && byHeader.has(i)) return hunkHeader(line, byHeader.get(i), staging);
+      const changed = staging && (line.type === "add" || line.type === "delete");
+      const number = (n) =>
+        span(
+          {
+            class: "graft-diff__number",
+            ...(changed && {
+              onmousedown: (event) => {
+                if (event.button !== 0) return;
+                // Not the start of choosing text
+                event.preventDefault();
+                staging.choose(i, event);
+              },
+              onmouseenter: (event) => {
+                if (event.buttons & 1) staging.drag(i);
+              },
+            }),
+          },
+          n ?? ""
+        );
+      return div(
+        {
+          class: [
+            `graft-diff__line graft-diff__line--${line.type}`,
+            changed && "graft-diff__line--choosable",
+            chosen.has(i) && "graft-diff__line--chosen",
+          ],
+        },
+        [number(line.oldLine), number(line.newLine), span({ class: "graft-diff__text" }, line.text)]
+      );
+    })
   );
+}
+
+// A hunk's header, with a button to stage (or unstage) it, or just the lines
+// chosen in it
+function hunkHeader(line, hunk, { staged, stage }) {
+  const verb = staged ? "Unstage" : "Stage";
+  const n = hunk.chosen.length;
+  const what = n === 0 ? "hunk" : n === 1 ? "line" : `${n} lines`;
+  return div({ class: "graft-diff__line graft-diff__line--hunk" }, [
+    span({ class: "graft-diff__text" }, line.text),
+    button(
+      {
+        class: "graft-diff__stage",
+        variant: n > 0 ? "primary" : "default",
+        onclick: () => stage(hunk.header),
+      },
+      `${verb} ${what}`
+    ),
+  ]);
 }

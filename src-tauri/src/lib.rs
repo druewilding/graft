@@ -373,6 +373,19 @@ async fn stage(repo: String, paths: Vec<String>) -> Result<(), String> {
     git(&repo, &args).map(|_| ())
 }
 
+/// Stages or unstages part of a file. The patch, which the window makes from a
+/// diff it was given (src/git/patch.js), goes through standard input. Unstaging
+/// takes it back off the index, so it's applied in reverse.
+#[tauri::command]
+async fn apply_patch(repo: String, patch: String, reverse: bool) -> Result<(), String> {
+    let mut args = vec!["apply", "--cached", "--whitespace=nowarn"];
+    if reverse {
+        args.push("--reverse");
+    }
+    args.push("-");
+    run(&repo, &args, Some(&patch), &[]).map(|_| ())
+}
+
 /// Stashes the changes to some files, staged or not and new ones too, with a
 /// message, or git's own when it's empty
 #[tauri::command]
@@ -904,6 +917,7 @@ pub fn run_app() {
             file_bytes,
             stage,
             unstage,
+            apply_patch,
             discard,
             clean,
             stash_files,
