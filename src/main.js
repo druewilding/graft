@@ -26,6 +26,7 @@ import {
   selectAllFiles,
   setHistoryFocus,
   setView,
+  showTheme,
   state,
   switchTab,
   tabList,
@@ -34,6 +35,7 @@ import {
 import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
+import { applyTheme } from "./theme.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openDiscard } from "./views/discard.js";
@@ -330,9 +332,13 @@ listen([
 ]);
 
 // Pick up what's changed in a terminal or editor whenever Graft comes back
-// into focus
-window.addEventListener("focus", () => refresh());
+// into focus, and the day's colour if it's a new day
+window.addEventListener("focus", () => {
+  applyTheme(prefs);
+  refresh();
+});
 
+showTheme();
 onChange(render);
 render();
 // The tabs from last time first, then any folder Graft was opened with
