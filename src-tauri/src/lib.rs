@@ -185,15 +185,13 @@ async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
 }
 
-/// Which kind of site a remote's page is on ("github" or "gitlab"), when
-/// someone has said so in git's config, as `graft.forge` or, for one server,
-/// `graft.<address>.forge` (see src/git/remotes.js); otherwise nothing
+/// Every `graft.forge` setting in git's config, saying which kind of site a
+/// server is ("github" or "gitlab"), like "graft.https://git.example.com.forge
+/// gitlab", one a line, which src/git/remotes.js reads; nothing if there are none
 #[tauri::command]
-async fn forge(repo: String, url: String) -> Result<Option<String>, String> {
-    if !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err(format!("“{url}” isn't a web address"));
-    }
-    git_maybe(&repo, &["config", "--get-urlmatch", "graft.forge", &url])
+async fn forge_settings(repo: String) -> Result<String, String> {
+    let settings = git_maybe(&repo, &["config", "--get-regexp", r"^graft\.(.*\.)?forge$"])?;
+    Ok(settings.unwrap_or_default())
 }
 
 /// An empty tree, whose hash depends on whether the repository uses SHA-1 or
@@ -888,7 +886,7 @@ pub fn run_app() {
             log,
             status,
             remotes,
-            forge,
+            forge_settings,
             diff,
             amend_staged,
             commit_info,

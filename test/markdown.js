@@ -104,13 +104,15 @@ test("finds #12, but not in an address, a colour or a word", () => {
 });
 
 test("finds GitLab's !12, and references that name their project", () => {
-  assert.deepEqual(parseInline("See merge request team/tools/graft!12, and !3 and me/lantern#4"), [
+  assert.deepEqual(parseInline("See merge request team/tools/graft!12, and !3"), [
     text("See merge request "),
     { type: "ref", sign: "!", number: 12, project: "team/tools/graft" },
     text(", and "),
     { type: "ref", sign: "!", number: 3 },
-    text(" and "),
-    { type: "ref", sign: "#", number: 4, project: "me/lantern" },
+  ]);
+  // Files and folders aren't projects
+  assert.deepEqual(parseInline("see docs/guide.md#3, ../graft#2 and ../graft!2"), [
+    text("see docs/guide.md#3, ../graft#2 and ../graft!2"),
   ]);
   assert.deepEqual(parseInline("Done!12 !!3 a!4"), [text("Done!12 !!3 a!4")]);
 });

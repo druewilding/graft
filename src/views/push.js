@@ -63,7 +63,8 @@ export async function openPush(branch, { force = false, request = false } = {}) 
             push(elements.branch.value, elements.remote.value, {
               force: elements.force.checked,
               tags: elements.tags.checked,
-              request: elements.request.checked,
+              // Asked for where Graft can't open one, push says why
+              request: elements.request.disabled ? wanted : elements.request.checked,
             });
           },
         },

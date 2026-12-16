@@ -4,10 +4,13 @@ import { test } from "node:test";
 import {
   defaultRemote,
   forgeOf,
+  forgeSetting,
   newRequestUrl,
+  parseForgeSettings,
   parseRemotes,
   parseUpstream,
   referenceLink,
+  requestWord,
   webPage,
 } from "../src/git/remotes.js";
 
@@ -49,6 +52,14 @@ test("finds a remote's page on the web, however git reaches it", () => {
   assert.equal(webPage("git@gitlab.work.dk:team/tools/graft.git"), "https://gitlab.work.dk/team/tools/graft");
   assert.equal(webPage("ssh://git@gitlab.work.dk:2222/team/graft.git"), "https://gitlab.work.dk/team/graft");
   assert.equal(webPage("http://gitlab.local:8080/team/graft.git"), "http://gitlab.local:8080/team/graft");
+  assert.equal(webPage("git@gitlab.work.dk:/team/graft.git"), "https://gitlab.work.dk/team/graft");
+  assert.equal(webPage("git@10.0.0.5:team/graft.git"), "https://10.0.0.5/team/graft");
+  // SSH aliases from ~/.ssh/config aren't web servers
+  assert.equal(webPage("git@gitlab.com-work:team/graft.git"), null);
+  assert.equal(webPage("git@gitlab-work:team/graft.git"), null);
+  // Nor is anything that isn't a host name
+  assert.equal(webPage("git@my host:team/repo.git"), null);
+  assert.equal(webPage("https://my host/team/repo.git"), null);
   // Folders have no page
   for (const folder of [
     "/srv/git/graft.git",
@@ -69,15 +80,54 @@ test("tells GitHub and GitLab apart", () => {
   assert.equal(forgeOf("git@my-gitlab.example.org:me/repo.git").kind, "gitlab");
   assert.equal(forgeOf("git@git.work.dk:me/repo.git"), null);
   assert.equal(forgeOf("git@notgitlabby.dk:me/repo.git"), null);
-  assert.equal(forgeOf("/srv/git/repo.git", "gitlab"), null);
+  assert.equal(forgeOf("/srv/git/repo.git", [{ url: null, kind: "gitlab" }]), null);
   // git's config can say so, for a server named something else
-  assert.deepEqual(forgeOf("git@git.work.dk:team/repo.git", "GitLab\n"), {
+  const settings = parseForgeSettings("graft.https://git.work.dk.forge GitLab\n");
+  assert.deepEqual(forgeOf("git@git.work.dk:team/repo.git", settings), {
     kind: "gitlab",
     name: "GitLab",
     request: "merge request",
     page: "https://git.work.dk/team/repo",
   });
-  assert.equal(forgeOf("git@git.work.dk:team/repo.git", "bitbucket"), null);
+  assert.equal(forgeOf("git@git.work.dk:team/repo.git", [{ url: null, kind: "bitbucket" }]), null);
+});
+
+test("reads git's graft.forge settings, and finds the one for a page", () => {
+  const settings = parseForgeSettings(
+    [
+      "graft.forge github",
+      "graft.https://git.work.dk.forge gitlab",
+      "graft.https://git.work.dk/old/.forge github",
+      "user.name Someone",
+      "",
+    ].join("\n")
+  );
+  assert.deepEqual(settings, [
+    { url: null, kind: "github" },
+    { url: "https://git.work.dk", kind: "gitlab" },
+    { url: "https://git.work.dk/old", kind: "github" },
+  ]);
+  assert.equal(forgeSetting(settings, "https://git.work.dk/team/repo"), "gitlab");
+  // The most particular address wins
+  assert.equal(forgeSetting(settings, "https://git.work.dk/old/repo"), "github");
+  assert.equal(forgeSetting(settings, "https://git.work.dk/older/repo"), "gitlab");
+  // A plain one is for every server
+  assert.equal(forgeSetting(settings, "https://elsewhere.dk/team/repo"), "github");
+  assert.equal(forgeSetting([], "https://elsewhere.dk/team/repo"), null);
+  // Only the same scheme, host and port
+  assert.equal(
+    forgeSetting(parseForgeSettings("graft.https://git.work.dk.forge gitlab"), "https://git.work.dk:8443/a/b"),
+    null
+  );
+});
+
+test("names requests for the menus by every remote's site", () => {
+  const github = forgeOf("git@github.com:me/repo.git");
+  const gitlab = forgeOf("git@gitlab.com:me/repo.git");
+  assert.equal(requestWord([gitlab, null]), "merge request");
+  assert.equal(requestWord([github]), "pull request");
+  assert.equal(requestWord([github, gitlab]), "pull or merge request");
+  assert.equal(requestWord([]), "pull request");
 });
 
 test("finds the page for a new pull request on GitHub", () => {
@@ -115,6 +165,14 @@ test("links references as each site means them", () => {
     url: "https://gitlab.work.dk/team/tools/lantern/-/merge_requests/7",
     title: "Open merge request team/tools/lantern!7 on GitLab",
   });
+  // A server of your own might be under a path, so another group's project
+  // can't be found for certain
+  assert.equal(referenceLink(gitlab, { sign: "!", number: 7, project: "others/lantern" }), null);
+  const gitlabCom = forgeOf("git@gitlab.com:me/graft.git");
+  assert.equal(
+    referenceLink(gitlabCom, { sign: "!", number: 7, project: "others/lantern" }).url,
+    "https://gitlab.com/others/lantern/-/merge_requests/7"
+  );
 });
 
 test("reads the remote branch a local one tracks", () => {

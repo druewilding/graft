@@ -47,7 +47,9 @@ test("finds GitLab's merge request numbers in brackets", () => {
     { text: "team/tools/graft!45", sign: "!", number: 45, project: "team/tools/graft" },
     { text: ")" },
   ]);
-  assert.deepEqual(subjectParts("Wow (!) and (team!4)"), [{ text: "Wow (!) and (team!4)" }]);
+  assert.deepEqual(subjectParts("Wow (!) and (team!4) and (docs/a.md#4)"), [
+    { text: "Wow (!) and (team!4) and (docs/a.md#4)" },
+  ]);
 });
 
 test("turns emoji shortcodes into emoji, as gitmoji subjects use", () => {

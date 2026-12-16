@@ -23,13 +23,15 @@ Graft can:
 
 Graft links `#12` in a commit message to that pull request on GitHub, and to that issue on GitLab, where `!12` links to a merge request. Push and create a pull request (a merge request, on GitLab) opens the page for it in your browser.
 
-It knows GitHub by github.com, and GitLab by gitlab.com or a server with "gitlab" in its name. If your GitLab server is called something else, tell Graft once, for every repository on it:
+It knows GitHub by github.com, and GitLab by gitlab.com or a server with "gitlab" as one part of its name, like gitlab.example.com or code-gitlab.example.com. If your GitLab server is called something else, tell Graft once, for every repository on it:
 
 ```sh
 git config --global graft.https://git.example.com.forge gitlab
 ```
 
-Or for one repository, run `git config graft.forge gitlab` in it.
+Use the server's web address, which is https even when you reach it over SSH (Graft opens the https pages). Or for one repository, run `git config graft.forge gitlab` in it.
+
+Over SSH, Graft needs the server's real name to find its pages, so a remote that uses a host alias from `~/.ssh/config` gets no links.
 
 ## Shortcuts
 

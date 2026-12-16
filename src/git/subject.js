@@ -13,7 +13,8 @@
 import { withEmoji } from "./emoji.js";
 
 const PREFIX = /^[a-z]+(?:\([^()\n]*\))?!?:(?=\s)/;
-const REFERENCE = /\((?:([\w.-]+(?:\/[\w.-]+)+))?([#!])(\d+)\)/g;
+// A project's name only comes before !, as GitLab writes it
+const REFERENCE = /\((?:([\w-][\w.-]*(?:\/[\w-][\w.-]*)+)(?=!))?([#!])(\d+)\)/g;
 
 export function subjectParts(subject) {
   const parts = [];

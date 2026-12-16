@@ -119,7 +119,9 @@ const INLINE = new RegExp(
     /(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])/.source,
     /(?<![\w_])_(?![\s_])(.+?)(?<![\s_])_(?![\w_])/.source,
     /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/.source,
-    /(?<![\w&/#!])(?:([\w.-]+(?:\/[\w.-]+)+))?([#!])(\d+)\b/.source,
+    // A project's name only comes before !, as in GitLab's "group/project!12",
+    // so a file like docs/guide.md#3 stays text
+    /(?<![\w&/#!.])(?:([\w-][\w.-]*(?:\/[\w-][\w.-]*)+)(?=!))?([#!])(\d+)\b/.source,
     /(?<!\w):([a-z0-9_+-]+):(?!\w)/.source,
   ].join("|"),
   "g"
