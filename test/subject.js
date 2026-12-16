@@ -22,24 +22,40 @@ test("finds pull request numbers in brackets", () => {
   assert.deepEqual(subjectParts("feat: Amend the last commit (#37)"), [
     { text: "feat:", prefix: true },
     { text: " Amend the last commit (" },
-    { text: "#37", number: 37 },
+    { text: "#37", sign: "#", number: 37 },
     { text: ")" },
   ]);
   assert.deepEqual(subjectParts("Revert (#1) and (#22)"), [
     { text: "Revert (" },
-    { text: "#1", number: 1 },
+    { text: "#1", sign: "#", number: 1 },
     { text: ") and (" },
-    { text: "#22", number: 22 },
+    { text: "#22", sign: "#", number: 22 },
     { text: ")" },
   ]);
   // Only in brackets, as GitHub writes them
   assert.deepEqual(subjectParts("Fix #12"), [{ text: "Fix #12" }]);
 });
 
+test("finds GitLab's merge request numbers in brackets", () => {
+  assert.deepEqual(subjectParts("Add the graph (!45)"), [
+    { text: "Add the graph (" },
+    { text: "!45", sign: "!", number: 45 },
+    { text: ")" },
+  ]);
+  assert.deepEqual(subjectParts("Add the graph (team/tools/graft!45)"), [
+    { text: "Add the graph (" },
+    { text: "team/tools/graft!45", sign: "!", number: 45, project: "team/tools/graft" },
+    { text: ")" },
+  ]);
+  assert.deepEqual(subjectParts("Wow (!) and (team!4) and (docs/a.md#4)"), [
+    { text: "Wow (!) and (team!4) and (docs/a.md#4)" },
+  ]);
+});
+
 test("turns emoji shortcodes into emoji, as gitmoji subjects use", () => {
   assert.deepEqual(subjectParts(":sparkles: Add dark mode (#7)"), [
     { text: "✨ Add dark mode (" },
-    { text: "#7", number: 7 },
+    { text: "#7", sign: "#", number: 7 },
     { text: ")" },
   ]);
   assert.deepEqual(subjectParts("fix: :bug: Stop the crash"), [

@@ -22,6 +22,7 @@ import {
 } from "klods-js";
 
 import { openLink } from "../app.js";
+import { forgeOf } from "../git/remotes.js";
 import { canInstall } from "../update-check.js";
 import { markdownView } from "./markdown.js";
 import { spinner } from "./status-bar.js";
@@ -84,7 +85,9 @@ export async function checkForUpdates() {
   try {
     if (!update) return show([p(`You have the newest Graft, version ${await getVersion()}.`)]);
 
-    const notes = update.body ? markdownView(update.body, { class: "graft-updates__notes" }, { github: GRAFT }) : null;
+    const notes = update.body
+      ? markdownView(update.body, { class: "graft-updates__notes" }, { forge: forgeOf(GRAFT) })
+      : null;
     // An .msi or .deb only installs an update of its own kind
     if (!canInstall(await getBundleType(), update.rawJson?.platforms)) {
       return show(

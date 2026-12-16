@@ -8,7 +8,7 @@ const text = (t) => ({ type: "text", text: t });
 test("joins wrapped lines into paragraphs", () => {
   assert.deepEqual(parseMarkdown("Git lists new files after all\nthe changed ones.\n\nCloses #31"), [
     { type: "paragraph", content: [text("Git lists new files after all the changed ones.")] },
-    { type: "paragraph", content: [text("Closes "), { type: "ref", number: 31 }] },
+    { type: "paragraph", content: [text("Closes "), { type: "ref", sign: "#", number: 31 }] },
   ]);
 });
 
@@ -95,12 +95,26 @@ test("only links to web pages and email addresses", () => {
 test("finds #12, but not in an address, a colour or a word", () => {
   assert.deepEqual(parseInline("Fixes #12 and (#3)"), [
     text("Fixes "),
-    { type: "ref", number: 12 },
+    { type: "ref", sign: "#", number: 12 },
     text(" and ("),
-    { type: "ref", number: 3 },
+    { type: "ref", sign: "#", number: 3 },
     text(")"),
   ]);
   assert.deepEqual(parseInline("issue#4 &#38; a/#5 ##6 #fff"), [text("issue#4 &#38; a/#5 ##6 #fff")]);
+});
+
+test("finds GitLab's !12, and references that name their project", () => {
+  assert.deepEqual(parseInline("See merge request team/tools/graft!12, and !3"), [
+    text("See merge request "),
+    { type: "ref", sign: "!", number: 12, project: "team/tools/graft" },
+    text(", and "),
+    { type: "ref", sign: "!", number: 3 },
+  ]);
+  // Files and folders aren't projects
+  assert.deepEqual(parseInline("see docs/guide.md#3, ../graft#2 and ../graft!2"), [
+    text("see docs/guide.md#3, ../graft#2 and ../graft!2"),
+  ]);
+  assert.deepEqual(parseInline("Done!12 !!3 a!4"), [text("Done!12 !!3 a!4")]);
 });
 
 test("text that looks like HTML stays text", () => {

@@ -7,17 +7,31 @@ A git client that draws your branches, merges and tags, for macOS, Windows and L
 Graft can:
 
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
-- draw the history as a graph, with every branch and tag, conventional commit types in bold, and links to pull requests on GitHub
+- draw the history as a graph, with every branch and tag, conventional commit types in bold, and links to pull requests on GitHub and merge requests on GitLab
 - show a commit's details and the files it changed, with its message's Markdown and links
 - make, switch between and delete branches, here or on a remote
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - cherry-pick a commit onto the branch you're on
 - stage and unstage files, show what's changed in them, and commit, or amend the last commit
 - stash the changes to the files you choose, with a name for the stash, or discard them
-- fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub
+- fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub or a merge request on GitLab
 - compare pictures side by side, with a swipe, or as an onion skin
 - check for updates, and install them, from its menu (Graft on a Mac, Help elsewhere)
 - say what git is doing in a status bar, which lists what it's done lately, with git's own message when something didn't work
+
+## GitHub and GitLab
+
+Graft links `#12` in a commit message to that pull request on GitHub, and to that issue on GitLab, where `!12` links to a merge request. Push and create a pull request (a merge request, on GitLab) opens the page for it in your browser.
+
+It knows GitHub by github.com, and GitLab by gitlab.com or a server with "gitlab" as one part of its name, like gitlab.example.com or code-gitlab.example.com. If your GitLab server is called something else, tell Graft once, for every repository on it:
+
+```sh
+git config --global graft.https://git.example.com.forge gitlab
+```
+
+Use the server's web address, which is https even when you reach it over SSH (Graft opens the https pages). Or for one repository, run `git config graft.forge gitlab` in it.
+
+Over SSH, Graft needs the server's real name to find its pages, so a remote that uses a host alias from `~/.ssh/config` gets no links.
 
 ## Shortcuts
 

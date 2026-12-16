@@ -15,6 +15,7 @@ import {
   moveTab,
   openInNewTab,
   refresh,
+  requestName,
   setView,
   state,
   switchTab,
@@ -99,9 +100,9 @@ async function build() {
       { text: "Pull…", accelerator: "CmdOrCtrl+Shift+L", enabled: branch, action: () => openPull() },
       { text: "Push…", accelerator: "CmdOrCtrl+Shift+P", enabled: branch, action: () => openPush(currentBranch()) },
       {
-        text: "Push and create a pull request…",
+        text: `Push and create a ${requestName()}…`,
         enabled: branch,
-        action: () => openPush(currentBranch(), { pullRequest: true }),
+        action: () => openPush(currentBranch(), { request: true }),
       },
       { text: "Force push…", enabled: branch, action: () => openPush(currentBranch(), { force: true }) },
       separator,
@@ -146,6 +147,7 @@ function summary() {
     tabList().map((tab) => [tab.name, tab.active]),
     Boolean(state.repo),
     Boolean(currentBranch()),
+    requestName(),
   ]);
 }
 

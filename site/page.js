@@ -188,7 +188,7 @@ function features() {
       feature(
         span({ class: "site-feature__icon" }, pushIcon({ size: 28 })),
         "Push, and open a pull request",
-        "Push the branch you're on, or any other, and open GitHub's new pull request page in one go."
+        "Push the branch you're on, or any other, and open the new pull request page on GitHub, or merge request on GitLab, in one go."
       ),
       feature(
         span({ class: "site-feature__icon" }, pullIcon({ size: 28 })),

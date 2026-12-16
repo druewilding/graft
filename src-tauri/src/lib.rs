@@ -185,6 +185,15 @@ async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
 }
 
+/// Every `graft.forge` setting in git's config, saying which kind of site a
+/// server is ("github" or "gitlab"), like "graft.https://git.example.com.forge
+/// gitlab", one a line, which src/git/remotes.js reads; nothing if there are none
+#[tauri::command]
+async fn forge_settings(repo: String) -> Result<String, String> {
+    let settings = git_maybe(&repo, &["config", "--get-regexp", r"^graft\.(.*\.)?forge$"])?;
+    Ok(settings.unwrap_or_default())
+}
+
 /// An empty tree, whose hash depends on whether the repository uses SHA-1 or
 /// SHA-256
 fn empty_tree(repo: &str) -> Result<String, String> {
@@ -877,6 +886,7 @@ pub fn run_app() {
             log,
             status,
             remotes,
+            forge_settings,
             diff,
             amend_staged,
             commit_info,

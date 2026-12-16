@@ -20,6 +20,7 @@ import {
   openRecent,
   recentRepos,
   refresh,
+  requestName,
   restoreTabs,
   selectAllFiles,
   setHistoryFocus,
@@ -115,7 +116,10 @@ function actions() {
         count: ahead,
         menu: [
           { label: "Push…", run: () => openPush(branch) },
-          { label: "Push and create a pull request…", run: () => openPush(branch, { pullRequest: true }) },
+          {
+            label: `Push and create a ${requestName()}…`,
+            run: () => openPush(branch, { request: true }),
+          },
           "-",
           { label: "Force push…", run: () => openPush(branch, { force: true }) },
         ],
