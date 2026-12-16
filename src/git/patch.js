@@ -21,7 +21,8 @@ export function hunks(lines) {
 }
 
 // A patch with only the chosen lines' changes, or null if none are chosen.
-// `output` is the diff as git gave it, header and all.
+// `output` is the diff as git gave it, header and all. Throws when the chosen
+// lines can't be taken on their own.
 export function makePatch(output, chosen, { reverse = false } = {}) {
   const all = output.split("\n");
   const header = all.slice(
@@ -63,6 +64,17 @@ export function makePatch(output, chosen, { reverse = false } = {}) {
       if (mark !== "+") olds++;
       if (mark !== "-") news++;
     }
+
+    // A line with no newline after it can only be the last. Left as context
+    // with lines after it, git would join the next one onto it.
+    kept.forEach((text, k) => {
+      if (text.startsWith("\\") && kept[k - 1]?.startsWith(" ") && k < kept.length - 1) {
+        throw new Error(
+          "The file's last line has no newline, so it can't be left out while lines after it are " +
+            `${reverse ? "unstaged" : "staged"}. Choose its change too, or the whole hunk.`
+        );
+      }
+    });
 
     const newFirst = first + shift;
     const range = (from, n) => `${n === 0 ? from - 1 : from},${n}`;

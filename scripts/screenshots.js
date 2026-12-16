@@ -38,6 +38,18 @@ function git(repo, args, { ok = [], bytes = false } = {}) {
 const LOG_FORMAT = "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s";
 const INFO_FORMAT = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%ce%x1f%ct%x1f%B";
 
+// As PATCHABLE in lib.rs
+const PATCHABLE = [
+  "-c",
+  "diff.suppressBlankEmpty=false",
+  "diff",
+  "--no-color",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+];
+
 // The Rust commands, by name
 const commands = {
   open_repo({ path }) {
@@ -64,8 +76,8 @@ const commands = {
   // The made-up repositories are never in the middle of a merge
   in_progress: () => null,
   diff({ repo, path, staged, untracked }) {
-    if (untracked) return git(repo, ["diff", "--no-color", "--no-index", "--", "/dev/null", path], { ok: [1] });
-    return git(repo, ["diff", "--no-color", "--no-ext-diff", ...(staged ? ["--cached"] : []), "--", path]);
+    if (untracked) return git(repo, [...PATCHABLE, "--no-index", "--", "/dev/null", path], { ok: [1] });
+    return git(repo, [...PATCHABLE, ...(staged ? ["--cached"] : []), "--", path]);
   },
   commit_info: ({ repo, commit }) => git(repo, ["show", "--no-patch", INFO_FORMAT, commit]),
   commit_files({ repo, commit, parent }) {

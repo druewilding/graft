@@ -127,3 +127,17 @@ test("stages the end of a file that had no newline", (t) => {
   apply(r, makePatch(diff, changed(diff, "add", "two")));
   assert.equal(r.staged("a.txt"), "one\ntwo");
 });
+
+test("won't leave out a last line with no newline when lines come after it", (t) => {
+  const r = repo();
+  t.after(r.done);
+  writeFileSync(join(r.dir, "a.txt"), "a");
+  r.git(["add", "a.txt"]);
+  r.git(["commit", "--quiet", "-m", "Add"]);
+  r.write("a.txt", ["a", "b"]);
+  const diff = r.git(["diff", "--", "a.txt"]);
+  // Choosing only +b would stage "ab", which is neither side
+  assert.throws(() => makePatch(diff, changed(diff, "add", "b")), /no newline/);
+  apply(r, makePatch(diff, [...changed(diff, "delete", "a"), ...changed(diff, "add", "a", "b")]));
+  assert.equal(r.staged("a.txt"), "a\nb\n");
+});

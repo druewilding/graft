@@ -26,7 +26,7 @@ import {
 } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
-import { fileDiff } from "./diff.js";
+import { fileDiff, pressOnly } from "./diff.js";
 import { openDiscard } from "./discard.js";
 import { showMenu } from "./menu.js";
 import { openStash } from "./stash.js";
@@ -201,13 +201,19 @@ function mergeBanner() {
 // Choosing lines in the diff. A plain click starts a drag, which chooses the
 // lines dragged over once it's left the line it started on (so a click that
 // lets go of a line isn't undone as the line's redrawn under the pointer).
+// Any other press ends it, as does letting go, or leaving the window, where
+// letting go goes unseen.
 let dragging = null;
-document.addEventListener("mouseup", () => (dragging = null));
+const stopDragging = () => (dragging = null);
+document.addEventListener("mousedown", stopDragging, { capture: true });
+document.addEventListener("mouseup", stopDragging);
+window.addEventListener("blur", stopDragging);
 
 function staging() {
   return {
     hunks: diffHunks(),
     staged: state.diff.staged,
+    busy: Boolean(state.busy),
     choose: (i, event) => {
       const toggle = isMac ? event.metaKey : event.ctrlKey;
       dragging = event.shiftKey || toggle ? null : { from: i, moved: false };
@@ -238,6 +244,7 @@ function diffBar() {
               class: "graft-changes__stage",
               variant: "primary",
               onclick: () => stageLines(),
+              onkeydown: pressOnly,
               disabled: Boolean(state.busy),
             },
             `${diff.staged ? "Unstage" : "Stage"} ${n === 1 ? "1 line" : `${n} lines`}`

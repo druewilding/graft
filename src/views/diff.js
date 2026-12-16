@@ -84,7 +84,7 @@ function imageDiff({ before, after, vector }) {
 
 // `staging`, in the changes, lets lines be chosen by their numbers and
 // staged, or unstaged, a hunk or a few lines at a time:
-// { hunks, staged, choose(i, event), drag(i), stage(hunk) }
+// { hunks, staged, busy, choose(i, event), drag(i), stage(hunk) }
 export function fileDiff(diff, { scrollKey, empty, staging = null }) {
   if (!diff) return p({ class: "graft-empty" }, empty);
   if (diff.error) return p({ class: "graft-empty" }, diff.error);
@@ -132,9 +132,15 @@ export function fileDiff(diff, { scrollKey, empty, staging = null }) {
   );
 }
 
+// Space and ↩ on a focused button press it, rather than doing what they do
+// elsewhere in the changes (staging the selected files)
+export const pressOnly = (event) => {
+  if (event.key === " " || event.key === "Enter") event.stopPropagation();
+};
+
 // A hunk's header, with a button to stage (or unstage) it, or just the lines
 // chosen in it
-function hunkHeader(line, hunk, { staged, stage }) {
+function hunkHeader(line, hunk, { staged, busy, stage }) {
   const verb = staged ? "Unstage" : "Stage";
   const n = hunk.chosen.length;
   const what = n === 0 ? "hunk" : n === 1 ? "line" : `${n} lines`;
@@ -144,7 +150,9 @@ function hunkHeader(line, hunk, { staged, stage }) {
       {
         class: "graft-diff__stage",
         variant: n > 0 ? "primary" : "default",
+        disabled: busy,
         onclick: () => stage(hunk.header),
+        onkeydown: pressOnly,
       },
       `${verb} ${what}`
     ),

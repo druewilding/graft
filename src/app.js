@@ -886,8 +886,10 @@ async function loadChangesDiff(tab) {
     staged ? { source: "index", path } : { source: "working", path }
   );
   // Lines can be staged from a text diff, but not from a file with conflicts,
-  // which is staged whole once they're fixed
-  diff.partial = !diff.image && !diff.binary && !diff.error && file.status !== "U";
+  // which is staged whole once they're fixed, nor from one that isn't UTF-8:
+  // its diff reaches the window with � in place of what it couldn't read,
+  // so a patch made from it wouldn't match the file
+  diff.partial = !diff.image && !diff.binary && !diff.error && file.status !== "U" && !diff.output.includes("\uFFFD");
   diff.staged = staged;
   // The same diff again (after coming back to the window, say) keeps the
   // lines chosen in it
@@ -962,7 +964,12 @@ export function stageLines(hunk = null) {
   const within = diffHunks().filter((h) => hunk === null || h.header === hunk);
   const chosen = within.flatMap((h) => h.chosen);
   const lines = chosen.length > 0 ? chosen : within.flatMap((h) => h.changes);
-  const patch = makePatch(diff.output, lines, { reverse: diff.staged });
+  let patch;
+  try {
+    patch = makePatch(diff.output, lines, { reverse: diff.staged });
+  } catch (error) {
+    return fail(error.message, tab);
+  }
   if (!patch) return null;
   const what = chosen.length === 0 ? "the hunk" : chosen.length === 1 ? "1 line" : `${chosen.length} lines`;
   const [doing, done] = diff.staged ? ["Unstaging", "Unstaged"] : ["Staging", "Staged"];
