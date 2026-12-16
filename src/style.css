@@ -640,6 +640,20 @@ body,
   padding: var(--klods-space-3);
 }
 
+/* Behind a dialog, the window is blurred and dimmed only a little, so it can
+   still be read (klods blurs it 4px under 69% black, with no property to
+   change either yet). The shade still fades in, as klods' does. */
+dialog.klods-modal::backdrop {
+  background: oklch(0% 0 0 / 45%);
+  backdrop-filter: blur(1px);
+}
+
+@starting-style {
+  dialog.klods-modal[open]::backdrop {
+    background: oklch(0% 0 0 / 0%);
+  }
+}
+
 /* A dialog's contents, spaced by the stack they're in */
 .graft-dialog > p {
   margin: 0;
