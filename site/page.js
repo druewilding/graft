@@ -309,8 +309,8 @@ function download() {
         "linux",
         "Linux",
         "Ubuntu 22.04 or later, or similar",
-        { label: "Download AppImage", file: "Graft-Linux.AppImage" },
-        [{ label: ".deb", file: "Graft-Linux.deb" }]
+        { label: "Download .deb", file: "Graft-Linux.deb" },
+        [{ label: "AppImage", file: "Graft-Linux.AppImage" }]
       ),
     ]),
     card({ class: "site-unsigned" }, [
@@ -334,9 +334,15 @@ function download() {
           ]),
           li([
             strong("Linux: "),
-            "make the AppImage executable (",
+            "open the .deb to install it, or run ",
+            code("sudo apt install ./Graft-Linux.deb"),
+            ". For the AppImage, make it executable (",
             code("chmod +x Graft-Linux.AppImage"),
-            ") and run it.",
+            "). On Ubuntu it also needs ",
+            code("libfuse2"),
+            " (",
+            code("libfuse2t64"),
+            " on 24.04 and later).",
           ]),
         ]),
         p({ class: "site-unsigned__more" }, [
