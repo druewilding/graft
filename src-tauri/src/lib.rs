@@ -398,6 +398,20 @@ async fn apply_patch(repo: String, patch: String, reverse: bool) -> Result<(), S
     run(&repo, &args, Some(&patch), &[]).map(|_| ())
 }
 
+/// Throws away part of a file's unstaged changes, for good. The patch, made
+/// from the unstaged diff as for `apply_patch`, comes back off the working
+/// tree, leaving those lines as they're staged.
+#[tauri::command]
+async fn discard_patch(repo: String, patch: String) -> Result<(), String> {
+    run(
+        &repo,
+        &["apply", "--reverse", "--whitespace=nowarn", "-"],
+        Some(&patch),
+        &[],
+    )
+    .map(|_| ())
+}
+
 /// Stashes the changes to some files, staged or not and new ones too, with a
 /// message, or git's own when it's empty
 #[tauri::command]
@@ -930,6 +944,7 @@ pub fn run_app() {
             stage,
             unstage,
             apply_patch,
+            discard_patch,
             discard,
             clean,
             stash_files,

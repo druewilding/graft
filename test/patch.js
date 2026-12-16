@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -140,4 +140,54 @@ test("won't leave out a last line with no newline when lines come after it", (t)
   assert.throws(() => makePatch(diff, changed(diff, "add", "b")), /no newline/);
   apply(r, makePatch(diff, [...changed(diff, "delete", "a"), ...changed(diff, "add", "a", "b")]));
   assert.equal(r.staged("a.txt"), "a\nb\n");
+});
+
+// Discarding takes the patch backwards off the working tree
+const discard = (r, patch) => r.git(["apply", "--reverse", "-"], patch);
+const working = (r, name) => readFileSync(join(r.dir, name), "utf8");
+
+test("discards some lines, keeping the rest", (t) => {
+  const r = repo();
+  t.after(r.done);
+  r.commit("a.txt", ["one", "two", "three"]);
+  r.write("a.txt", ["one", "2", "three", "four"]);
+  const diff = r.git(["diff", "--", "a.txt"]);
+  discard(r, makePatch(diff, changed(diff, "add", "four"), { reverse: true }));
+  assert.equal(working(r, "a.txt"), "one\n2\nthree\n");
+});
+
+test("discarding puts lines back as they're staged", (t) => {
+  const r = repo();
+  t.after(r.done);
+  r.commit("a.txt", ["one", "two"]);
+  r.write("a.txt", ["one", "staged"]);
+  r.git(["add", "a.txt"]);
+  r.write("a.txt", ["one", "unstaged"]);
+  const diff = r.git(["diff", "--", "a.txt"]);
+  discard(
+    r,
+    makePatch(diff, [...changed(diff, "delete", "staged"), ...changed(diff, "add", "unstaged")], { reverse: true })
+  );
+  assert.equal(working(r, "a.txt"), "one\nstaged\n");
+  assert.equal(r.staged("a.txt"), "one\nstaged\n");
+});
+
+test("discards part of a new file, or all of it, which deletes it", (t) => {
+  const r = repo();
+  t.after(r.done);
+  r.commit("keep.txt", ["x"]);
+  r.write("new.txt", ["a", "b", "c"]);
+  const untracked = () => {
+    try {
+      r.git(["diff", "--no-index", "--", "/dev/null", "new.txt"]);
+    } catch (error) {
+      return error.stdout;
+    }
+  };
+  let diff = untracked();
+  discard(r, makePatch(diff, changed(diff, "add", "b"), { reverse: true }));
+  assert.equal(working(r, "new.txt"), "a\nc\n");
+  diff = untracked();
+  discard(r, makePatch(diff, changed(diff, "add", "a", "c"), { reverse: true }));
+  assert.equal(existsSync(join(r.dir, "new.txt")), false);
 });

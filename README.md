@@ -13,7 +13,7 @@ Graft can:
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - cherry-pick a commit onto the branch you're on
 - stage and unstage files, or just some of their hunks and lines, show what's changed in them, and commit, or amend the last commit
-- stash the changes to the files you choose, with a name for the stash, or discard them
+- stash the changes to the files you choose, with a name for the stash, or discard them, whole or a hunk or a few lines at a time
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub or a merge request on GitLab
 - compare pictures side by side, with a swipe, or as an onion skin
 - check for updates, and install them, from its settings, or each time it opens
@@ -38,32 +38,32 @@ Over SSH, Graft needs the server's real name to find its pages, so a remote that
 
 On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, and the Window menu lists your tabs.
 
-| Shortcut   | What it does                                              |
-| ---------- | --------------------------------------------------------- |
-| ⌘1         | History                                                   |
-| ⌘2         | Changes                                                   |
-| ⇧⌘B        | New branch, from the commit you're on                     |
-| ⌘↩         | Commit, and go back to the history to see it              |
-| ⇧⌘P        | Push the current branch, or force push it                 |
-| ⇧⌘L        | Pull into the current branch, choosing from where and how |
-| ⇧⌘M        | Merge the selected commit's branch into yours             |
-| ⇧⌘F        | Fetch, from every remote or the one you choose            |
-| ⌘⌫         | In the history, delete the selected commit's branch       |
-| ⌘R         | Refresh                                                   |
-| ⌘O         | Open a repository in this tab                             |
-| ⌘T         | Open a repository in a new tab                            |
-| ⌘W         | Close the tab                                             |
-| ⌘,         | Settings: updates, light or dark, and colours             |
-| ⌃Tab ⌃⇧Tab | Next or previous tab (⇧⌘] and ⇧⌘[ work too)               |
-| ↑ ↓        | Move through the commits, or the changed files            |
-| ← →        | In the history, move between the commits and their files  |
-| ⇧↑ ⇧↓      | Select more changed files                                 |
-| ⌘A         | Select every file in the list                             |
-| ↩ or Space | Stage or unstage the selected files, or the chosen lines  |
-| Esc        | Let go of the chosen lines                                |
-| ⌫ or ⌘⌫    | Discard the changes to the selected files, after asking   |
+| Shortcut   | What it does                                                       |
+| ---------- | ------------------------------------------------------------------ |
+| ⌘1         | History                                                            |
+| ⌘2         | Changes                                                            |
+| ⇧⌘B        | New branch, from the commit you're on                              |
+| ⌘↩         | Commit, and go back to the history to see it                       |
+| ⇧⌘P        | Push the current branch, or force push it                          |
+| ⇧⌘L        | Pull into the current branch, choosing from where and how          |
+| ⇧⌘M        | Merge the selected commit's branch into yours                      |
+| ⇧⌘F        | Fetch, from every remote or the one you choose                     |
+| ⌘⌫         | In the history, delete the selected commit's branch                |
+| ⌘R         | Refresh                                                            |
+| ⌘O         | Open a repository in this tab                                      |
+| ⌘T         | Open a repository in a new tab                                     |
+| ⌘W         | Close the tab                                                      |
+| ⌘,         | Settings: updates, light or dark, and colours                      |
+| ⌃Tab ⌃⇧Tab | Next or previous tab (⇧⌘] and ⇧⌘[ work too)                        |
+| ↑ ↓        | Move through the commits, or the changed files                     |
+| ← →        | In the history, move between the commits and their files           |
+| ⇧↑ ⇧↓      | Select more changed files                                          |
+| ⌘A         | Select every file in the list                                      |
+| ↩ or Space | Stage or unstage the selected files, or the chosen lines           |
+| Esc        | Let go of the chosen lines                                         |
+| ⌫ or ⌘⌫    | Discard the selected files' or chosen lines' changes, after asking |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. In a file's changes, each hunk has a button to stage or unstage it, and clicking line numbers chooses lines to stage or unstage on their own: drag over them, shift-click for a range, or ⌘-click to add or take away one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push, rename or delete one of its branches.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. In a file's changes, each hunk has buttons to stage, unstage or discard it, and clicking line numbers chooses lines to stage, unstage or discard on their own: drag over them, shift-click for a range, or ⌘-click to add or take away one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push, rename or delete one of its branches.
 
 ## Opening Graft from a terminal
 

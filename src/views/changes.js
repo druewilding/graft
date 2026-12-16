@@ -27,7 +27,7 @@ import {
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
 import { fileDiff, pressOnly } from "./diff.js";
-import { openDiscard } from "./discard.js";
+import { openDiscard, openDiscardLines } from "./discard.js";
 import { showMenu } from "./menu.js";
 import { openStash } from "./stash.js";
 
@@ -225,11 +225,12 @@ function staging() {
       if (dragging.moved) dragToLine(i);
     },
     stage: (hunk) => stageLines(hunk),
+    discard: (hunk) => openDiscardLines(hunk),
   };
 }
 
-// The file's name over its diff, and once lines are chosen, a button to stage
-// (or unstage) them all, from every hunk
+// The file's name over its diff, and once lines are chosen, buttons to stage
+// (or unstage) them all, from every hunk, or discard them
 function diffBar() {
   const { diff } = state;
   if (!diff) return null;
@@ -239,6 +240,18 @@ function diffBar() {
     n > 0
       ? span({ class: "graft-changes__chosen" }, [
           span({ class: "graft-changes__hint" }, `${shortcutLabel("Escape", { mod: false })} to let go`),
+          diff.staged
+            ? null
+            : button(
+                {
+                  class: "graft-changes__stage",
+                  variant: "ghost",
+                  onclick: () => openDiscardLines(),
+                  onkeydown: pressOnly,
+                  disabled: Boolean(state.busy),
+                },
+                "Discard…"
+              ),
           button(
             {
               class: "graft-changes__stage",

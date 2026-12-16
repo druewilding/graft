@@ -1,5 +1,6 @@
 // Makes a patch from part of a file's diff, for staging or unstaging just some
-// of its lines with `git apply --cached`, the way `git add --patch` does.
+// of its lines with `git apply --cached`, the way `git add --patch` does, or
+// for discarding them, with `git apply --reverse` on the working tree.
 //
 // The lines are chosen by their place in parseDiff's lines. To stage, the patch
 // goes forward onto the index, which has the old side: an added line that
@@ -71,7 +72,7 @@ export function makePatch(output, chosen, { reverse = false } = {}) {
       if (text.startsWith("\\") && kept[k - 1]?.startsWith(" ") && k < kept.length - 1) {
         throw new Error(
           "The file's last line has no newline, so it can't be left out while lines after it are " +
-            `${reverse ? "unstaged" : "staged"}. Choose its change too, or the whole hunk.`
+            "taken. Choose its change too, or the whole hunk."
         );
       }
     });

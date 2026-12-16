@@ -1,4 +1,5 @@
-// Asks before throwing away the changes to some files, which can't be undone
+// Asks before throwing away the changes to some files, or to some lines of
+// one, which can't be undone
 
 import {
   button,
@@ -17,7 +18,7 @@ import {
   stack,
 } from "klods-js";
 
-import { discardable, discardFiles } from "../app.js";
+import { discardable, discardFiles, discardLines, linesFor, state } from "../app.js";
 
 // files: the files to discard, from the staged list or the unstaged one.
 // Without them, the selected files.
@@ -38,6 +39,22 @@ export function openDiscard(files, staged) {
         ? "It's a new file, so it'll be deleted."
         : `${added === 1 ? "1 of them is a new file" : `${added} of them are new files`}, which will be deleted.`;
 
+  ask(text, newFiles, () => discardFiles(files, staged));
+}
+
+// Some unstaged lines of the file in the diff: the chosen ones, in the hunk
+// whose header is at `hunk`, or in every hunk if it's null, or the whole hunk
+// when none are chosen there
+export function openDiscardLines(hunk = null) {
+  const chosen = linesFor(hunk);
+  if (!chosen || state.diff.staged || document.querySelector(".graft-discard")) return;
+  const { path, untracked } = state.diff;
+  const text = `This discards the unstaged changes in ${chosen.what} of ${path}.${untracked ? "" : " Staged changes stay."}`;
+  const deleted = untracked && chosen.all ? "That's all of this new file, so it'll be deleted." : null;
+  ask(text, deleted, () => discardLines(hunk));
+}
+
+function ask(text, more, discard) {
   const dialog = modal({ class: "graft-discard", onclose: (event) => event.target.remove() }, [
     modalPanel(
       form(
@@ -46,13 +63,13 @@ export function openDiscard(files, staged) {
             event.preventDefault();
             const box = event.target;
             for (const b of box.querySelectorAll("button")) b.disabled = true;
-            await discardFiles(files, staged);
+            await discard();
             closeModal(box);
           },
         },
         [
           modalHeader([modalTitle("Discard changes?"), modalClose()]),
-          modalBody(stack({ class: "graft-dialog" }, [p(text), newFiles && p(newFiles), p("This can't be undone.")])),
+          modalBody(stack({ class: "graft-dialog" }, [p(text), more && p(more), p("This can't be undone.")])),
           modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Discard")]),
         ]
       )

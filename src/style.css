@@ -797,10 +797,14 @@ body,
   line-height: 18px;
 }
 
-.graft-diff__stage {
+/* A long header runs on under the buttons, fading out before them */
+.graft-diff__actions {
   position: sticky;
-  right: var(--klods-space-2);
-  margin-block: 2px;
+  right: 0;
+  display: flex;
+  gap: var(--klods-space-1);
+  padding: 2px var(--klods-space-2) 2px var(--klods-space-6);
+  background: linear-gradient(to right, transparent, var(--klods-color-surface) var(--klods-space-5));
 }
 
 .graft-diff__line--note {

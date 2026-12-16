@@ -891,6 +891,7 @@ async function loadChangesDiff(tab) {
   // so a patch made from it wouldn't match the file
   diff.partial = !diff.image && !diff.binary && !diff.error && file.status !== "U" && !diff.output.includes("\uFFFD");
   diff.staged = staged;
+  diff.untracked = untracked;
   // The same diff again (after coming back to the window, say) keeps the
   // lines chosen in it
   const same = was && was.path === path && was.staged === staged && was.output === diff.output;
@@ -954,31 +955,70 @@ export function diffHunks() {
   return hunks(diff.lines).map((hunk) => ({ ...hunk, chosen: hunk.changes.filter((i) => diff.chosen.includes(i)) }));
 }
 
-// Stages (or, from the staged diff, unstages) some lines: the chosen ones,
-// in the hunk whose header is at `hunk`, or every hunk's if it's null. When
-// none are chosen there, it's the whole hunk.
+// The lines to stage, unstage or discard: the chosen ones, in the hunk whose
+// header is at `hunk`, or in every hunk if it's null. When none are chosen
+// there, it's the whole hunk. `what` says which, and `all` whether that's
+// every change in the file.
+export function linesFor(hunk = null) {
+  const { diff } = current();
+  if (!diff?.partial) return null;
+  const every = diffHunks();
+  const within = every.filter((h) => hunk === null || h.header === hunk);
+  const chosen = within.flatMap((h) => h.chosen);
+  const lines = chosen.length > 0 ? chosen : within.flatMap((h) => h.changes);
+  if (lines.length === 0) return null;
+  const what =
+    chosen.length > 0
+      ? `${chosen.length === 1 ? "1 line" : `${chosen.length} lines`}`
+      : within.length === 1
+        ? "the hunk"
+        : "every hunk";
+  return { lines, what, all: lines.length === every.flatMap((h) => h.changes).length };
+}
+
+// A patch of some lines, or null after saying why there can't be one
+function linesPatch(tab, lines, reverse) {
+  try {
+    return makePatch(tab.diff.output, lines, { reverse });
+  } catch (error) {
+    fail(error.message, tab);
+    return null;
+  }
+}
+
+// Stages some lines (see linesFor), or from the staged diff, unstages them
 export function stageLines(hunk = null) {
   const tab = current();
   const { diff } = tab;
-  if (!diff?.partial) return null;
-  const within = diffHunks().filter((h) => hunk === null || h.header === hunk);
-  const chosen = within.flatMap((h) => h.chosen);
-  const lines = chosen.length > 0 ? chosen : within.flatMap((h) => h.changes);
-  let patch;
-  try {
-    patch = makePatch(diff.output, lines, { reverse: diff.staged });
-  } catch (error) {
-    return fail(error.message, tab);
-  }
+  const chosen = linesFor(hunk);
+  const patch = chosen && linesPatch(tab, chosen.lines, diff.staged);
   if (!patch) return null;
-  const what = chosen.length === 0 ? "the hunk" : chosen.length === 1 ? "1 line" : `${chosen.length} lines`;
   const [doing, done] = diff.staged ? ["Unstaging", "Unstaged"] : ["Staging", "Staged"];
   return act(
     tab,
-    `${doing} ${what}…`,
+    `${doing} ${chosen.what}…`,
     "apply_patch",
     { patch, reverse: diff.staged },
-    () => `${done} ${what} of ${diff.path}`
+    () => `${done} ${chosen.what} of ${diff.path}`
+  );
+}
+
+// Throws away some unstaged lines' changes (see linesFor), for good, putting
+// them back as they're staged. The working tree has the diff's new side, so
+// the patch comes off it backwards, as unstaging takes one off the index.
+export function discardLines(hunk = null) {
+  const tab = current();
+  const { diff } = tab;
+  if (diff?.staged) return null;
+  const chosen = linesFor(hunk);
+  const patch = chosen && linesPatch(tab, chosen.lines, true);
+  if (!patch) return null;
+  return act(
+    tab,
+    `Discarding ${chosen.what}…`,
+    "discard_patch",
+    { patch },
+    () => `Discarded ${chosen.what} of ${diff.path}`
   );
 }
 
