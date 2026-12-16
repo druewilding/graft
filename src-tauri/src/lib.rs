@@ -483,6 +483,15 @@ async fn delete_branch(repo: String, name: String, force: bool) -> Result<String
     git(&repo, &args)
 }
 
+/// Renames a local branch. Git refuses if there's already a branch with the
+/// new name. It goes on tracking the same remote branch, which keeps its name.
+#[tauri::command]
+async fn rename_branch(repo: String, name: String, new_name: String) -> Result<(), String> {
+    check_branch(&repo, &name)?;
+    check_branch(&repo, &new_name)?;
+    git(&repo, &["branch", "--move", &name, &new_name]).map(|_| ())
+}
+
 /// The remote branch a local branch tracks, as its remote's name and its
 /// full name there ("origin\x1frefs/heads/main"), or nothing
 #[tauri::command]
@@ -907,6 +916,7 @@ pub fn run_app() {
             compare_branch,
             update_branch,
             delete_branch,
+            rename_branch,
             delete_remote_branch,
             branch_upstream,
             branches,

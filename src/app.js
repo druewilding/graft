@@ -600,6 +600,11 @@ export async function deleteBranch(name, force = false) {
   }
 }
 
+// Renames a local branch. It goes on tracking the same remote branch.
+export function renameBranch(name, newName) {
+  return act(current(), `Renaming ${name}…`, "rename_branch", { name, newName }, () => `Renamed ${name} to ${newName}`);
+}
+
 // Deletes a branch from a remote, such as old-idea from origin
 export function deleteRemoteBranch(remote, branch) {
   return act(

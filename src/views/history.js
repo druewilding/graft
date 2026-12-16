@@ -14,6 +14,7 @@ import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";
+import { openRenameBranch } from "./rename-branch.js";
 import { subjectView } from "./subject.js";
 
 const refVariants = {
@@ -115,6 +116,7 @@ function refItems(ref) {
       },
       { label: `Force push ${ref.name}…`, run: () => openPush(ref.name, { force: true }) },
       "-",
+      { label: `Rename ${ref.name}…`, run: () => openRenameBranch(ref.name) },
       { ...remove, disabled: ref.current },
       "-",
       { label: "Copy the branch's name", run: () => navigator.clipboard.writeText(ref.name) },

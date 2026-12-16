@@ -1210,3 +1210,9 @@ body,
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);
 }
+
+/* Renaming a branch */
+.graft-rename-branch__note {
+  color: var(--klods-color-muted);
+  font-size: var(--klods-font-size-sm);
+}

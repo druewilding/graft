@@ -9,7 +9,7 @@ Graft can:
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
 - draw the history as a graph, with every branch and tag, conventional commit types in bold, and links to pull requests on GitHub and merge requests on GitLab
 - show a commit's details and the files it changed, with its message's Markdown and links
-- make, switch between and delete branches, here or on a remote
+- make, switch between, rename and delete branches, and delete them from a remote too
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - cherry-pick a commit onto the branch you're on
 - stage and unstage files, show what's changed in them, and commit, or amend the last commit
@@ -62,7 +62,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ↩ or Space | Stage or unstage the selected files                       |
 | ⌫ or ⌘⌫    | Discard the changes to the selected files, after asking   |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push or delete one of its branches.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push, rename or delete one of its branches.
 
 ## Opening Graft from a terminal
 
