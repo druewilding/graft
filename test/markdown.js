@@ -133,3 +133,38 @@ test("turns common emoji shortcodes into emoji, but not in code or unknown ones"
     text(" :not_an_emoji: 12:30:45 a:robot:b"),
   ]);
 });
+
+test("reads tables, with their columns' alignment", () => {
+  const notes = [
+    "Settings:",
+    "| Variable | Used for | Default |",
+    "|---|:---:|--:|",
+    "| `MODEL` | Visual search, in both matching modes | `gemini` |",
+    "| A \\| B | Short",
+    "",
+    "After",
+  ].join("\n");
+  assert.deepEqual(parseMarkdown(notes), [
+    { type: "paragraph", content: [text("Settings:")] },
+    {
+      type: "table",
+      align: [null, "center", "right"],
+      head: [[text("Variable")], [text("Used for")], [text("Default")]],
+      rows: [
+        [
+          [{ type: "code", text: "MODEL" }],
+          [text("Visual search, in both matching modes")],
+          [{ type: "code", text: "gemini" }],
+        ],
+        // A row with too few cells gets empty ones
+        [[text("A | B")], [text("Short")], []],
+      ],
+    },
+    { type: "paragraph", content: [text("After")] },
+  ]);
+});
+
+test("needs a matching line of dashes for a table", () => {
+  assert.deepEqual(parseMarkdown("a | b\n---"), [{ type: "paragraph", content: [text("a | b")] }, { type: "rule" }]);
+  assert.deepEqual(parseMarkdown("a | b\n| --- |"), [{ type: "paragraph", content: [text("a | b | --- |")] }]);
+});

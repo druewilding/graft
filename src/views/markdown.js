@@ -3,7 +3,31 @@
 // like #12 or !12 link to that pull request, merge request or issue when
 // origin is on GitHub or GitLab.
 
-import { a, blockquote, code, div, em, h3, h4, h5, h6, hr, li, ol, p, pre, strong, ul } from "klods-js";
+import {
+  a,
+  blockquote,
+  code,
+  div,
+  em,
+  h3,
+  h4,
+  h5,
+  h6,
+  hr,
+  li,
+  ol,
+  p,
+  pre,
+  strong,
+  table,
+  tableWrap,
+  tbody,
+  td,
+  th,
+  thead,
+  tr,
+  ul,
+} from "klods-js";
 
 import { openLink, state } from "../app.js";
 import { parseMarkdown } from "../git/markdown.js";
@@ -39,6 +63,17 @@ function block(part, forge) {
       return blockquote(part.blocks.map((inner) => block(inner, forge)));
     case "rule":
       return hr();
+    case "table": {
+      const row = (cell, cells) =>
+        tr(
+          cells.map((content, k) =>
+            cell(part.align[k] ? { style: `text-align: ${part.align[k]}` } : {}, inline(content))
+          )
+        );
+      return tableWrap({ class: "graft-md__table" }, [
+        table({ dense: true }, [thead(row(th, part.head)), tbody(part.rows.map((cells) => row(td, cells)))]),
+      ]);
+    }
     default:
       return null;
   }

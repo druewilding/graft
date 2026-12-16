@@ -1010,6 +1010,17 @@ body,
   color: var(--klods-color-muted);
 }
 
+.graft-md__table table {
+  width: auto;
+  font-size: var(--klods-font-size-sm);
+}
+
+/* Long words break too (overflow-wrap: anywhere, from .graft-md), so a
+   table fits the pane rather than hiding its last column off the edge */
+.graft-md__table :is(th, td) {
+  vertical-align: top;
+}
+
 .graft-md hr {
   border: none;
   border-top: 1px solid var(--klods-color-border);
