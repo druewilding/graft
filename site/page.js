@@ -288,7 +288,7 @@ function download() {
     p({ class: "site-section__lead" }, ["Version ", version, ". Graft needs git 2.30 or later."]),
     p(
       { class: "site-section__lead" },
-      "Once it's installed, Check for updates in Graft's menu finds each new version."
+      "Once it's installed, Graft's settings (⌘, or Ctrl+,) can look for each new version, or check every time it opens."
     ),
     grid({ class: "site-downloads", gap: 5 }, [
       downloadCard(

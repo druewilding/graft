@@ -4,7 +4,7 @@ Thank you for wanting to help! Graft is free and made in the open, and every bug
 
 ## Reporting a bug or suggesting an idea
 
-[Open an issue](https://github.com/druewilding/graft/issues/new/choose) and choose **Something isn't working** or **An idea**. The forms ask for what helps most: what you did, what happened, and your Graft, git and system versions (**Check for updates…** in Graft's menu shows its version, and `git --version` tells you git's).
+[Open an issue](https://github.com/druewilding/graft/issues/new/choose) and choose **Something isn't working** or **An idea**. The forms ask for what helps most: what you did, what happened, and your Graft, git and system versions (**Settings…** in Graft's menu, or ⌘, (Ctrl+, on Windows and Linux), shows its version, and `git --version` tells you git's).
 
 If you're not sure whether something's a bug, open an issue anyway. Questions are welcome too.
 

@@ -1173,3 +1173,13 @@ body,
   opacity: 0.3;
   cursor: not-allowed;
 }
+
+/* Settings */
+.graft-settings__heading {
+  margin: 0;
+  font-size: var(--klods-font-size-base);
+}
+
+.graft-settings__check {
+  align-self: start;
+}

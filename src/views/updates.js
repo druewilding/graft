@@ -30,9 +30,20 @@ import { spinner } from "./status-bar.js";
 const GRAFT = "https://github.com/druewilding/graft";
 const RELEASES = `${GRAFT}/releases/latest`;
 
-// One dialog, whose insides change as it goes: checking, then what it found
-export async function checkForUpdates() {
+// One dialog, whose insides change as it goes: checking, then what it found.
+// A quiet check (when Graft opens) only shows the dialog if there's an update,
+// and says nothing when it can't check, such as when offline.
+export async function checkForUpdates({ quiet = false } = {}) {
   if (document.querySelector(".graft-updates")) return;
+  let found;
+  if (quiet) {
+    try {
+      found = await check();
+    } catch {
+      return;
+    }
+    if (!found || document.querySelector(".graft-updates")) return;
+  }
   // While an update installs, the dialog can't be closed, since Graft
   // restarts when it's done
   let installing = false;
@@ -70,16 +81,18 @@ export async function checkForUpdates() {
       [downloadPage(), modalDismiss("Close")]
     );
 
-  let update;
-  try {
-    update = await check();
-  } catch (error) {
-    // Right after a release, the apps take a few minutes to build
-    return problem(
-      "Graft couldn't check for updates.",
-      error,
-      "If a new version came out in the last few minutes, it may still be on its way: try again soon."
-    );
+  let update = found;
+  if (!quiet) {
+    try {
+      update = await check();
+    } catch (error) {
+      // Right after a release, the apps take a few minutes to build
+      return problem(
+        "Graft couldn't check for updates.",
+        error,
+        "If a new version came out in the last few minutes, it may still be on its way: try again soon."
+      );
+    }
   }
 
   try {
