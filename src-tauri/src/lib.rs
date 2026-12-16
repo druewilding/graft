@@ -226,6 +226,21 @@ async fn amend_staged(repo: String) -> Result<String, String> {
     )
 }
 
+/// How the working tree's diffs are asked for, whatever the user's settings,
+/// since src/git/patch.js makes patches from them for `git apply`: a/ and b/
+/// before the paths, a space before every line of context, even an empty one,
+/// and the file's own text, never one converted for showing.
+const PATCHABLE: [&str; 8] = [
+    "-c",
+    "diff.suppressBlankEmpty=false",
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+];
+
 /// One file's changes in the working tree: staged ones, unstaged ones, or the
 /// whole of a new file. While amending, staged changes include the last
 /// commit's.
@@ -240,15 +255,12 @@ async fn diff(
     if untracked {
         // Exits with 1 when the files differ, which a new file always does
         let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
-        return run(
-            &repo,
-            &["diff", "--no-color", "--no-index", "--", null, &path],
-            None,
-            &[1],
-        );
+        let mut args = PATCHABLE.to_vec();
+        args.extend(["--no-index", "--", null, &path]);
+        return run(&repo, &args, None, &[1]);
     }
     let base;
-    let mut args = vec!["diff", "--no-color", "--no-ext-diff"];
+    let mut args = PATCHABLE.to_vec();
     if staged {
         args.push("--cached");
         if amend {
@@ -371,6 +383,33 @@ async fn stage(repo: String, paths: Vec<String>) -> Result<(), String> {
     let mut args = vec!["add", "--all", "--"];
     args.extend(paths.iter().map(String::as_str));
     git(&repo, &args).map(|_| ())
+}
+
+/// Stages or unstages part of a file. The patch, which the window makes from a
+/// diff it was given (src/git/patch.js), goes through standard input. Unstaging
+/// takes it back off the index, so it's applied in reverse.
+#[tauri::command]
+async fn apply_patch(repo: String, patch: String, reverse: bool) -> Result<(), String> {
+    let mut args = vec!["apply", "--cached", "--whitespace=nowarn"];
+    if reverse {
+        args.push("--reverse");
+    }
+    args.push("-");
+    run(&repo, &args, Some(&patch), &[]).map(|_| ())
+}
+
+/// Throws away part of a file's unstaged changes, for good. The patch, made
+/// from the unstaged diff as for `apply_patch`, comes back off the working
+/// tree, leaving those lines as they're staged.
+#[tauri::command]
+async fn discard_patch(repo: String, patch: String) -> Result<(), String> {
+    run(
+        &repo,
+        &["apply", "--reverse", "--whitespace=nowarn", "-"],
+        Some(&patch),
+        &[],
+    )
+    .map(|_| ())
 }
 
 /// Stashes the changes to some files, staged or not and new ones too, with a
@@ -904,6 +943,8 @@ pub fn run_app() {
             file_bytes,
             stage,
             unstage,
+            apply_patch,
+            discard_patch,
             discard,
             clean,
             stash_files,

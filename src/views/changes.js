@@ -8,22 +8,26 @@ import {
   amendingPushed,
   canCommit,
   changeList,
+  chooseLine,
   clickFile,
   commit,
   commitBlocker,
+  diffHunks,
+  dragToLine,
   filesFor,
   isSelected,
   setAmend,
   setMessage,
   stage,
+  stageLines,
   state,
   toggleFiles,
   unstage,
 } from "../app.js";
 import { STATUS_NAMES } from "../git/status.js";
-import { shortcutLabel } from "../keys.js";
-import { fileDiff } from "./diff.js";
-import { openDiscard } from "./discard.js";
+import { isMac, shortcutLabel } from "../keys.js";
+import { fileDiff, pressOnly } from "./diff.js";
+import { openDiscard, openDiscardLines } from "./discard.js";
 import { showMenu } from "./menu.js";
 import { openStash } from "./stash.js";
 
@@ -194,6 +198,77 @@ function mergeBanner() {
   ]);
 }
 
+// Choosing lines in the diff. A plain click starts a drag, which chooses the
+// lines dragged over once it's left the line it started on (so a click that
+// lets go of a line isn't undone as the line's redrawn under the pointer).
+// Any other press ends it, as does letting go, or leaving the window, where
+// letting go goes unseen.
+let dragging = null;
+const stopDragging = () => (dragging = null);
+document.addEventListener("mousedown", stopDragging, { capture: true });
+document.addEventListener("mouseup", stopDragging);
+window.addEventListener("blur", stopDragging);
+
+function staging() {
+  return {
+    hunks: diffHunks(),
+    staged: state.diff.staged,
+    busy: Boolean(state.busy),
+    choose: (i, event) => {
+      const toggle = isMac ? event.metaKey : event.ctrlKey;
+      dragging = event.shiftKey || toggle ? null : { from: i, moved: false };
+      chooseLine(i, { shift: event.shiftKey, toggle });
+    },
+    drag: (i) => {
+      if (!dragging) return;
+      if (i !== dragging.from) dragging.moved = true;
+      if (dragging.moved) dragToLine(i);
+    },
+    stage: (hunk) => stageLines(hunk),
+    discard: (hunk) => openDiscardLines(hunk),
+  };
+}
+
+// The file's name over its diff, and once lines are chosen, buttons to stage
+// (or unstage) them all, from every hunk, or discard them
+function diffBar() {
+  const { diff } = state;
+  if (!diff) return null;
+  const n = diff.chosen?.length ?? 0;
+  return div({ class: "graft-changes__path" }, [
+    span({ class: "graft-changes__name" }, diff.path),
+    n > 0
+      ? span({ class: "graft-changes__chosen" }, [
+          span({ class: "graft-changes__hint" }, `${shortcutLabel("Escape", { mod: false })} to let go`),
+          diff.staged
+            ? null
+            : button(
+                {
+                  class: "graft-changes__stage",
+                  variant: "ghost",
+                  onclick: () => openDiscardLines(),
+                  onkeydown: pressOnly,
+                  disabled: Boolean(state.busy),
+                },
+                "Discard…"
+              ),
+          button(
+            {
+              class: "graft-changes__stage",
+              variant: "primary",
+              onclick: () => stageLines(),
+              onkeydown: pressOnly,
+              disabled: Boolean(state.busy),
+            },
+            `${diff.staged ? "Unstage" : "Stage"} ${n === 1 ? "1 line" : `${n} lines`}`
+          ),
+        ])
+      : diff.partial
+        ? span({ class: "graft-changes__hint" }, "Click line numbers to choose lines")
+        : null,
+  ]);
+}
+
 export function changesView() {
   const { status } = state;
   if (!status) return null;
@@ -205,8 +280,12 @@ export function changesView() {
       commitBox(),
     ]),
     div({ class: "graft-changes__diff" }, [
-      state.diff ? div({ class: "graft-changes__path" }, state.diff.path) : null,
-      fileDiff(state.diff, { scrollKey: "diff", empty: "Choose a file to see what's changed." }),
+      diffBar(),
+      fileDiff(state.diff, {
+        scrollKey: "diff",
+        empty: "Choose a file to see what's changed.",
+        staging: state.diff?.partial ? staging() : null,
+      }),
     ]),
   ]);
 }

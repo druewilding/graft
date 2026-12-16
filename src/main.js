@@ -7,6 +7,7 @@ import iconUrl from "../assets/icon.svg";
 import {
   canCommit,
   chooseRepo,
+  clearChosenLines,
   closeTab,
   commit,
   currentBranch,
@@ -27,6 +28,7 @@ import {
   setHistoryFocus,
   setView,
   showTheme,
+  stageLines,
   state,
   switchTab,
   tabList,
@@ -38,7 +40,7 @@ import { updateMenu } from "./menu.js";
 import { applyTheme } from "./theme.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
-import { openDiscard } from "./views/discard.js";
+import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
@@ -310,9 +312,9 @@ listen([
   { key: "l", shift: true, run: () => openPull() },
   { key: "m", shift: true, run: mergeSelected },
   // In the history, ⌘⌫ deletes a branch; in the changes, ⌫ or ⌘⌫ discards
-  // the selected files' changes, after asking
-  { key: "Backspace", run: () => (state.view === "changes" ? openDiscard() : deleteSelectedBranch()) },
-  { key: "Backspace", mod: false, run: () => state.view === "changes" && openDiscard() },
+  // the selected files' changes, or the lines chosen in the diff, after asking
+  { key: "Backspace", run: () => (state.view === "changes" ? discardChosen() : deleteSelectedBranch()) },
+  { key: "Backspace", mod: false, run: () => state.view === "changes" && discardChosen() },
   {
     key: "Enter",
     inText: true,
@@ -327,9 +329,22 @@ listen([
   { key: "ArrowDown", mod: false, shift: true, run: () => arrow(1, true) },
   { key: "ArrowUp", mod: false, shift: true, run: () => arrow(-1, true) },
   { key: "a", run: () => state.view === "changes" && selectAllFiles() },
-  { key: " ", mod: false, run: () => state.view === "changes" && toggleFiles() },
-  { key: "Enter", mod: false, run: () => state.view === "changes" && toggleFiles() },
+  // Space or ↩ stages or unstages the selected files, or the lines chosen in
+  // the diff, and Escape lets go of those lines
+  { key: " ", mod: false, run: () => state.view === "changes" && stageChosen() },
+  { key: "Enter", mod: false, run: () => state.view === "changes" && stageChosen() },
+  { key: "Escape", mod: false, run: () => state.view === "changes" && clearChosenLines() },
 ]);
+
+// Lines chosen in the staged diff are unstaged before they're discarded
+function discardChosen() {
+  if (!state.diff?.chosen?.length) return openDiscard();
+  if (!state.diff.staged) openDiscardLines();
+}
+
+function stageChosen() {
+  return state.diff?.chosen?.length ? stageLines() : toggleFiles();
+}
 
 // Pick up what's changed in a terminal or editor whenever Graft comes back
 // into focus, and the day's colour if it's a new day

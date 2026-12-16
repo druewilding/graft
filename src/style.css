@@ -680,10 +680,34 @@ body,
 }
 
 .graft-changes__path {
-  padding: var(--klods-space-2) var(--klods-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-3);
+  min-height: 2.5rem;
+  padding: var(--klods-space-1) var(--klods-space-3);
   border-bottom: 1px solid var(--klods-color-border);
   font-family: var(--klods-font-mono);
   font-size: var(--klods-font-size-sm);
+}
+
+.graft-changes__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graft-changes__chosen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--klods-space-2);
+}
+
+.graft-changes__hint {
+  flex: none;
+  color: var(--klods-color-muted);
+  font-family: var(--klods-font-sans);
 }
 
 .graft-diff {
@@ -726,6 +750,61 @@ body,
 
 .graft-diff__line--hunk .graft-diff__text {
   grid-column: 1 / -1;
+}
+
+/* Choosing lines to stage, by their numbers */
+
+.graft-diff--staging .graft-diff__line--choosable .graft-diff__number {
+  cursor: pointer;
+}
+
+.graft-diff--staging .graft-diff__line--choosable:hover .graft-diff__number {
+  color: var(--klods-color-fg);
+}
+
+.graft-diff__line--chosen .graft-diff__number {
+  color: var(--klods-color-accent-fg);
+  background: var(--klods-color-accent);
+}
+
+.graft-diff--staging .graft-diff__line--chosen:hover .graft-diff__number {
+  color: var(--klods-color-accent-fg);
+}
+
+.graft-diff__line--add.graft-diff__line--chosen {
+  background: color-mix(in srgb, var(--klods-color-success) 32%, transparent);
+}
+
+.graft-diff__line--delete.graft-diff__line--chosen {
+  background: color-mix(in srgb, var(--klods-color-danger) 32%, transparent);
+}
+
+/* A hunk's button stays in sight however far the diff's scrolled sideways */
+.graft-diff--staging .graft-diff__line--hunk {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.graft-diff--staging .graft-diff__line--hunk .graft-diff__text {
+  grid-column: auto;
+}
+
+.graft-diff__stage,
+.graft-changes__stage {
+  padding: 0 var(--klods-space-2);
+  font-family: var(--klods-font-sans);
+  font-size: var(--klods-font-size-sm);
+  line-height: 18px;
+}
+
+/* A long header runs on under the buttons, fading out before them */
+.graft-diff__actions {
+  position: sticky;
+  right: 0;
+  display: flex;
+  gap: var(--klods-space-1);
+  padding: 2px var(--klods-space-2) 2px var(--klods-space-6);
+  background: linear-gradient(to right, transparent, var(--klods-color-surface) var(--klods-space-5));
 }
 
 .graft-diff__line--note {

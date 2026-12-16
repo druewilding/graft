@@ -4,7 +4,7 @@ export const isMac = /Mac/.test(navigator.platform);
 
 // With mod: false, the key on its own, or with just ⇧
 export function shortcutLabel(key, { shift = false, mod = true } = {}) {
-  const names = { Enter: isMac ? "↩" : "Enter", Backspace: isMac ? "⌫" : "Backspace" };
+  const names = { Enter: isMac ? "↩" : "Enter", Backspace: isMac ? "⌫" : "Backspace", Escape: "Esc" };
   const name = names[key] ?? key.toUpperCase();
   if (isMac) return `${shift ? "⇧" : ""}${mod ? "⌘" : ""}${name}`;
   return `${mod ? "Ctrl+" : ""}${shift ? "Shift+" : ""}${name}`;

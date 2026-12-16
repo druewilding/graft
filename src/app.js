@@ -22,6 +22,7 @@ import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { parseInProgress } from "./git/merge.js";
+import { hunks, makePatch } from "./git/patch.js";
 import {
   defaultRemote,
   forgeOf,
@@ -414,7 +415,8 @@ async function loadFileDiff(tab, owner, path, loadText, before, after) {
       // Vector pictures (SVG) may have no size of their own, so they're given one
       return { path, image: { before: beforeUrl, after: afterUrl, vector: type === "image/svg+xml" }, lines: [] };
     }
-    return { path, ...parseDiff(await loadText()) };
+    const output = await loadText();
+    return { path, output, ...parseDiff(output) };
   } catch (error) {
     return { path, error: String(error), lines: [] };
   }
@@ -874,13 +876,149 @@ async function loadChangesDiff(tab) {
   // While amending, a staged picture is compared with the commit before the
   // last one, which the first commit doesn't have
   const base = amend ? parentOf(tab, tab.status.branch.oid) : "HEAD";
-  tab.diff = await loadFileDiff(
+  const was = tab.diff;
+  const diff = await loadFileDiff(
     tab,
     "changes",
     path,
     () => gitIn(tab)("diff", { path, staged, untracked, amend }),
     staged ? base && { source: base, path: origPath ?? path } : { source: "index", path },
     staged ? { source: "index", path } : { source: "working", path }
+  );
+  // Lines can be staged from a text diff, but not from a file with conflicts,
+  // which is staged whole once they're fixed, nor from one that isn't UTF-8:
+  // its diff reaches the window with � in place of what it couldn't read,
+  // so a patch made from it wouldn't match the file
+  diff.partial = !diff.image && !diff.binary && !diff.error && file.status !== "U" && !diff.output.includes("\uFFFD");
+  diff.staged = staged;
+  diff.untracked = untracked;
+  // The same diff again (after coming back to the window, say) keeps the
+  // lines chosen in it
+  const same = was && was.path === path && was.staged === staged && was.output === diff.output;
+  diff.chosen = same ? was.chosen : [];
+  diff.anchor = same ? was.anchor : null;
+  tab.diff = diff;
+}
+
+// Lines in the diff of changes, to stage or unstage on their own. A click
+// on a changed line's number chooses just that line, or with Shift, the
+// changed lines from the last one clicked, and with ⌘ (Ctrl elsewhere), adds
+// or takes away the one line. Dragging chooses the lines dragged over.
+
+const isChange = (line) => line.type === "add" || line.type === "delete";
+
+function changesBetween(lines, from, to) {
+  const [low, high] = from < to ? [from, to] : [to, from];
+  const found = [];
+  for (let i = low; i <= high; i++) if (isChange(lines[i])) found.push(i);
+  return found;
+}
+
+export function chooseLine(index, { shift = false, toggle = false } = {}) {
+  const { diff } = current();
+  if (!diff?.partial || !isChange(diff.lines[index])) return;
+  if (shift && diff.anchor !== null) {
+    diff.chosen = [...new Set([...diff.chosen, ...changesBetween(diff.lines, diff.anchor, index)])];
+  } else if (toggle) {
+    diff.chosen = diff.chosen.includes(index) ? diff.chosen.filter((i) => i !== index) : [...diff.chosen, index];
+    diff.anchor = index;
+  } else {
+    diff.chosen = diff.chosen.length === 1 && diff.chosen[0] === index ? [] : [index];
+    diff.anchor = index;
+  }
+  redraw();
+}
+
+// While dragging from the last line clicked
+export function dragToLine(index) {
+  const { diff } = current();
+  if (!diff?.partial || diff.anchor === null) return;
+  const chosen = changesBetween(diff.lines, diff.anchor, index);
+  if (chosen.join() === diff.chosen.join()) return;
+  diff.chosen = chosen;
+  redraw();
+}
+
+export function clearChosenLines() {
+  const { diff } = current();
+  if (!diff?.chosen?.length) return false;
+  diff.chosen = [];
+  diff.anchor = null;
+  redraw();
+  return true;
+}
+
+// The diff's hunks, each with the chosen lines in it
+export function diffHunks() {
+  const { diff } = current();
+  if (!diff?.partial) return [];
+  return hunks(diff.lines).map((hunk) => ({ ...hunk, chosen: hunk.changes.filter((i) => diff.chosen.includes(i)) }));
+}
+
+// The lines to stage, unstage or discard: the chosen ones, in the hunk whose
+// header is at `hunk`, or in every hunk if it's null. When none are chosen
+// there, it's the whole hunk. `what` says which, and `all` whether that's
+// every change in the file.
+export function linesFor(hunk = null) {
+  const { diff } = current();
+  if (!diff?.partial) return null;
+  const every = diffHunks();
+  const within = every.filter((h) => hunk === null || h.header === hunk);
+  const chosen = within.flatMap((h) => h.chosen);
+  const lines = chosen.length > 0 ? chosen : within.flatMap((h) => h.changes);
+  if (lines.length === 0) return null;
+  const what =
+    chosen.length > 0
+      ? `${chosen.length === 1 ? "1 line" : `${chosen.length} lines`}`
+      : within.length === 1
+        ? "the hunk"
+        : "every hunk";
+  return { lines, what, all: lines.length === every.flatMap((h) => h.changes).length };
+}
+
+// A patch of some lines, or null after saying why there can't be one
+function linesPatch(tab, lines, reverse) {
+  try {
+    return makePatch(tab.diff.output, lines, { reverse });
+  } catch (error) {
+    fail(error.message, tab);
+    return null;
+  }
+}
+
+// Stages some lines (see linesFor), or from the staged diff, unstages them
+export function stageLines(hunk = null) {
+  const tab = current();
+  const { diff } = tab;
+  const chosen = linesFor(hunk);
+  const patch = chosen && linesPatch(tab, chosen.lines, diff.staged);
+  if (!patch) return null;
+  const [doing, done] = diff.staged ? ["Unstaging", "Unstaged"] : ["Staging", "Staged"];
+  return act(
+    tab,
+    `${doing} ${chosen.what}…`,
+    "apply_patch",
+    { patch, reverse: diff.staged },
+    () => `${done} ${chosen.what} of ${diff.path}`
+  );
+}
+
+// Throws away some unstaged lines' changes (see linesFor), for good, putting
+// them back as they're staged. The working tree has the diff's new side, so
+// the patch comes off it backwards, as unstaging takes one off the index.
+export function discardLines(hunk = null) {
+  const tab = current();
+  const { diff } = tab;
+  if (diff?.staged) return null;
+  const chosen = linesFor(hunk);
+  const patch = chosen && linesPatch(tab, chosen.lines, true);
+  if (!patch) return null;
+  return act(
+    tab,
+    `Discarding ${chosen.what}…`,
+    "discard_patch",
+    { patch },
+    () => `Discarded ${chosen.what} of ${diff.path}`
   );
 }
 
