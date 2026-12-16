@@ -16,7 +16,8 @@ Graft can:
 - stash the changes to the files you choose, with a name for the stash, or discard them
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub or a merge request on GitLab
 - compare pictures side by side, with a swipe, or as an onion skin
-- check for updates, and install them, from its menu (Graft on a Mac, Help elsewhere)
+- check for updates, and install them, from its settings, or each time it opens
+- look light, dark or as your system does, in its own colours, one of five palettes, or a new colour every day from [daily-color](https://www.druewilding.com/daily-color/)
 - say what git is doing in a status bar, which lists what it's done lately, with git's own message when something didn't work
 
 ## GitHub and GitLab
@@ -52,6 +53,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⌘O         | Open a repository in this tab                             |
 | ⌘T         | Open a repository in a new tab                            |
 | ⌘W         | Close the tab                                             |
+| ⌘,         | Settings: updates, light or dark, and colours             |
 | ⌃Tab ⌃⇧Tab | Next or previous tab (⇧⌘] and ⇧⌘[ work too)               |
 | ↑ ↓        | Move through the commits, or the changed files            |
 | ← →        | In the history, move between the commits and their files  |
