@@ -18,6 +18,7 @@ import {
   openAskedFor,
   openInNewTab,
   openRecent,
+  prefs,
   recentRepos,
   refresh,
   requestName,
@@ -42,8 +43,10 @@ import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
+import { openSettings } from "./views/settings.js";
 import { statusBar } from "./views/status-bar.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
+import { checkForUpdates } from "./views/updates.js";
 
 function branchInfo() {
   const branch = state.status?.branch;
@@ -296,6 +299,7 @@ listen([
   { key: "[", code: "BracketLeft", shift: true, run: () => moveTab(-1) },
   { key: "]", code: "BracketRight", shift: true, run: () => moveTab(1) },
   { key: "r", run: () => refresh() },
+  { key: ",", run: openSettings },
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
   { key: "b", shift: true, run: openNewBranch },
@@ -333,3 +337,5 @@ onChange(render);
 render();
 // The tabs from last time first, then any folder Graft was opened with
 restoreTabs().then(openAskedFor);
+// Looked for last, so it never holds up the repositories
+if (prefs.checkForUpdates) checkForUpdates({ quiet: true });

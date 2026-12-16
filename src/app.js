@@ -41,6 +41,7 @@ const LAST_REPO = "graft.lastRepo";
 const RECENT = "graft.recent";
 const MAX_RECENT = 10;
 const IMAGE_MODE = "graft.imageMode";
+const CHECK_FOR_UPDATES = "graft.checkForUpdates";
 
 function newTab() {
   return {
@@ -105,6 +106,8 @@ export const state = new Proxy(
 // Settings for every tab
 export const prefs = {
   imageMode: localStorage.getItem(IMAGE_MODE) ?? "side-by-side",
+  // Whether to look for a new Graft each time it opens
+  checkForUpdates: localStorage.getItem(CHECK_FOR_UPDATES) === "yes",
 };
 
 let redraw = () => {};
@@ -408,6 +411,11 @@ export function setImageMode(mode) {
   prefs.imageMode = mode;
   localStorage.setItem(IMAGE_MODE, mode);
   redraw();
+}
+
+export function setCheckForUpdates(on) {
+  prefs.checkForUpdates = on;
+  localStorage.setItem(CHECK_FOR_UPDATES, on ? "yes" : "no");
 }
 
 // History

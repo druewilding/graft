@@ -27,10 +27,15 @@ import { mergeSelected } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
-import { checkForUpdates } from "./views/updates.js";
+import { openSettings } from "./views/settings.js";
 
 const separator = { item: "Separator" };
-const updates = { text: "Check for updates…", action: () => checkForUpdates() };
+
+// A new one for each menu, since Tauri takes the action out of the item it's
+// given: one shared item would only work in the first menu built
+function settings() {
+  return { text: "Settings…", accelerator: "CmdOrCtrl+,", action: () => openSettings() };
+}
 
 async function build() {
   const tabs = tabList();
@@ -41,7 +46,8 @@ async function build() {
     text: "Graft",
     items: [
       { item: { About: null } },
-      updates,
+      separator,
+      settings(),
       separator,
       { item: "Services" },
       separator,
@@ -60,8 +66,8 @@ async function build() {
       { text: "Open in this tab…", accelerator: "CmdOrCtrl+O", action: () => chooseRepo() },
       separator,
       { text: "Close tab", accelerator: "CmdOrCtrl+W", action: () => closeTab() },
-      // The Graft menu has Quit on a Mac; elsewhere it goes here
-      ...(isMac ? [] : [separator, { item: "Quit" }]),
+      // The Graft menu has Settings and Quit on a Mac; elsewhere they go here
+      ...(isMac ? [] : [separator, settings(), separator, { item: "Quit" }]),
     ],
   });
 
@@ -129,11 +135,8 @@ async function build() {
     ],
   });
 
-  // On a Mac, checking for updates is in the Graft menu
-  const help = isMac ? null : await Submenu.new({ text: "Help", items: [updates] });
-
   const menu = await Menu.new({
-    items: [...(isMac ? [app] : []), file, edit, view, repository, windowMenu, ...(help ? [help] : [])],
+    items: [...(isMac ? [app] : []), file, edit, view, repository, windowMenu],
   });
   const previous = await menu.setAsAppMenu();
   // On a Mac, this is also where it lists the app's windows
