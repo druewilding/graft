@@ -8,7 +8,6 @@ import {
   isColour,
   LANE_HUES,
   laneHues,
-  nearBadgeHues,
   OWN_COLOUR,
   paletteColour,
   PALETTES,
@@ -91,18 +90,6 @@ test("no branch looks like a remote branch or a tag", () => {
       assert.ok(apart(hue, badge) >= 25, `${hue}° is near ${badge}°`);
     }
   }
-});
-
-test("the first branch's badge is an outline when the theme's colour is like a remote's or a tag's", () => {
-  // Fjord is blue and Amber amber; Graft's green, Iris, Heather and Rose aren't
-  assert.ok(nearBadgeHues(242));
-  assert.ok(nearBadgeHues(70));
-  for (const hue of [134, 278, 311, 7]) assert.ok(!nearBadgeHues(hue), `${hue}°`);
-  assert.equal(
-    schemeFrom("#3a7fb0").dark["--graft-first-badge-fg"],
-    schemeFrom("#3a7fb0").dark["--klods-color-accent"]
-  );
-  assert.equal(schemeFrom("#5f8f3e").dark["--graft-first-badge-fg"], undefined);
 });
 
 test("a palette's scheme colours the lanes, but a grey day keeps the usual ones", () => {

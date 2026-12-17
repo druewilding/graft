@@ -24,12 +24,11 @@ function person(name, email, date) {
   ]);
 }
 
-// The classes that draw a local branch's badge in the colour of its line in
-// the graph, where lane is its commit's colour (src/graph/layout.js). The
-// history's badges use it too.
+// The classes that draw a local branch's badge as an outline in the colour
+// of its line in the graph, where lane is its commit's colour
+// (src/graph/layout.js). The history's badges use it too.
 export function branchColour(lane) {
-  if (lane == null) return null;
-  return lane === 0 ? "graft-ref--first" : `graft-ref--lane graft-lane-${lane}`;
+  return lane == null ? null : `graft-ref--lane graft-lane-${lane}`;
 }
 
 function refList(refs, variant, lane = null) {

@@ -500,20 +500,13 @@ body,
   overflow-wrap: anywhere;
 }
 
-/* A branch on the first line has the accent, as its line does. With a
-   palette whose colour is close to a remote's or a tag's badge, it's an
-   outline instead (nearBadgeHues in src/theme.js). */
-.klods-badge.graft-ref--first {
-  background: var(--graft-first-badge-bg, var(--klods-color-accent));
-  color: var(--graft-first-badge-fg, var(--klods-color-accent-fg));
-  box-shadow: var(--graft-first-badge-ring, none);
-}
-
-/* A local branch in the colour of its line in the graph: a little darker in
-   light mode, for white text, and as it is in dark mode, with dark text */
+/* A local branch is an outline in the colour of its line in the graph, so
+   it's told apart from remote branches and tags, which are solid. Its name
+   is a little darker in light mode, so it reads well. */
 .klods-badge.graft-ref--lane {
-  background: light-dark(color-mix(in oklch, var(--graft-lane) 80%, black), var(--graft-lane));
-  color: light-dark(#ffffff, #10130e);
+  background: transparent;
+  color: light-dark(color-mix(in oklch, var(--graft-lane) 75%, black), var(--graft-lane));
+  box-shadow: inset 0 0 0 1.5px var(--graft-lane);
 }
 
 .graft-ref--current::before {

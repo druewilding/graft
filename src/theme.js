@@ -64,15 +64,6 @@ export function laneHues(hue) {
   return LANE_HUES.filter((h) => apart(h, hue) >= NEAR).slice(0, LANES - 1);
 }
 
-// Whether a palette's hue is close to the remote branches' or tags' badges,
-// so the first branch's badge, in the accent, would look like one of them
-export function nearBadgeHues(hue) {
-  return Object.values(BADGE_HUES).some(([from, to]) => {
-    const inside = hue >= from && hue <= to;
-    return inside || Math.min(apart(hue, from), apart(hue, to)) < 15;
-  });
-}
-
 // Light and dark klods tokens from one colour
 export function schemeFrom(hex) {
   const { l, c, h } = toOklch(hex);
@@ -80,16 +71,6 @@ export function schemeFrom(hex) {
   const tint = c < 0.04 ? 0 : Math.min(c, 0.12);
   const accentChroma = Math.min(c, 0.2);
 
-  // Beside a remote branch's or a tag's badge, the first branch's would look
-  // the same, so it's drawn as an outline in the accent instead
-  const firstBadge = (accent, bg) =>
-    tint > 0 && nearBadgeHues(h)
-      ? {
-          "--graft-first-badge-bg": bg,
-          "--graft-first-badge-fg": accent,
-          "--graft-first-badge-ring": `inset 0 0 0 1.5px ${accent}`,
-        }
-      : {};
   // Grey days keep the lanes' usual colours
   const lanes = (l, chroma) =>
     tint === 0 ? {} : Object.fromEntries(laneHues(h).map((hue, i) => [`--graft-lane-${i + 1}`, oklch(l, chroma, hue)]));
@@ -105,7 +86,6 @@ export function schemeFrom(hex) {
       "--klods-color-accent": accent,
       "--klods-color-accent-fg": contrastColor(accent),
       ...lanes(parts.lane, parts.laneChroma),
-      ...firstBadge(accent, bg),
     };
   };
 
