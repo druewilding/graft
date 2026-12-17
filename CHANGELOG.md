@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.4.0](https://github.com/druewilding/graft/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* Add Rings, a view of the repository as a cut through a tree trunk ([#88](https://github.com/druewilding/graft/issues/88)) ([937ed51](https://github.com/druewilding/graft/commit/937ed51771c39f4d1e750d84c3bf6f6773cb0bf096893443715d2fb7df9cf10e))
+* Let people choose a custom colour for Graft's theme ([#82](https://github.com/druewilding/graft/issues/82)) ([f448bf5](https://github.com/druewilding/graft/commit/f448bf5e1b12ec162c15a265aaf6b2f4fa2c1511e737b379b0da3b5fa5f7adc7))
+* List a ring's commits newest first, with their date, whole subject and author on hover ([#90](https://github.com/druewilding/graft/issues/90)) ([6891ad0](https://github.com/druewilding/graft/commit/6891ad0b75bc061729776cdbd8d417cd9837ddb7aabec6cd6a5885cde38929bf))
+* Make Graft green by default, and colour each branch's line and name from the theme ([#89](https://github.com/druewilding/graft/issues/89)) ([8e9d8fa](https://github.com/druewilding/graft/commit/8e9d8faf9c6da763a9b67b6ae37bce09909edaf4c02763f9e606a4b1cf435e0f))
+* Scroll the recent activity list in its dialog, open it with ⇧⌘A and keep the last 24 hours ([#87](https://github.com/druewilding/graft/issues/87)) ([c872de4](https://github.com/druewilding/graft/commit/c872de4f437e2304430b93457333f680f351ec54b7e8f4fe4cb891ce1ff871f6))
+* Split the commit box into a subject and a description, under the diff ([#85](https://github.com/druewilding/graft/issues/85)) ([5be82a4](https://github.com/druewilding/graft/commit/5be82a472b92ceb207d7f782e62f917468ffc95a0fe8987c8b730627a47ffcbe))
+
+
+### Bug Fixes
+
+* Space the tickbox in the new branch dialog like other dialogs ([#86](https://github.com/druewilding/graft/issues/86)) ([7f3b083](https://github.com/druewilding/graft/commit/7f3b083ab9030f7926542f6b396d7bdb5714d70afa5a5d75258aa7a4bba24742)), refs [#80](https://github.com/druewilding/graft/issues/80)
+
+
+### Documentation
+
+* Highlight Rings on the website, and show Graft's green in every screenshot ([#91](https://github.com/druewilding/graft/issues/91)) ([be0175e](https://github.com/druewilding/graft/commit/be0175ea39ec3e6b473b469cf62b62769c97c3ba94de4353f7c1117d840ae4d2))
+
 ## [1.3.0](https://github.com/druewilding/graft/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 
