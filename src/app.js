@@ -1299,6 +1299,19 @@ export async function stashFiles(files, message) {
   return done;
 }
 
+// Puts a stash's changes back in your files, and with `pop`, deletes it
+// after (not when they clash with your files: git keeps it then)
+export async function applyStash(commit, pop = false) {
+  const tab = current();
+  return act(
+    tab,
+    pop ? "Popping the stash…" : "Applying the stash…",
+    "apply_stash",
+    { commit: commit.hash, pop },
+    () => (pop ? "Popped the stash" : "Applied the stash")
+  );
+}
+
 // Deletes a stash, then selects the commit it was made on
 export async function dropStash(commit) {
   const tab = current();
