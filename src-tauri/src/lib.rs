@@ -147,7 +147,7 @@ async fn open_repo(path: String) -> Result<Repo, String> {
 }
 
 /// Every commit on every branch and tag, newest first, in the format that
-/// src/git/log.js reads (keep the two in step)
+/// src/git/log.js reads (keep the two in step), up to LOG_LIMIT there
 #[tauri::command]
 async fn log(repo: String) -> Result<String, String> {
     git(
@@ -157,7 +157,7 @@ async fn log(repo: String) -> Result<String, String> {
             "--all",
             "--topo-order",
             "--decorate=full",
-            "--max-count=5000",
+            "--max-count=50000",
             "-z",
             "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s",
         ],

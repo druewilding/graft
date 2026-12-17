@@ -6,6 +6,7 @@ import { badge, code, div, p, raw, span } from "klods-js";
 
 import { currentBranch, headCommit, requestName, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
+import { LOG_LIMIT } from "../git/log.js";
 import { isAncestor } from "../graph/ancestry.js";
 import { drawRow, LANE_WIDTH, ROW_HEIGHT } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
@@ -283,10 +284,16 @@ export function historyView() {
       "data-scroll": "history",
       onscroll: showRowsInView,
     },
-    div(
-      { class: "graft-history__spacer", style: `height: ${state.commits.length * ROW_HEIGHT}px` },
-      rowsAround(state.scroll.history ?? 0, window.innerHeight)
-    )
+    [
+      div(
+        { class: "graft-history__spacer", style: `height: ${state.commits.length * ROW_HEIGHT}px` },
+        rowsAround(state.scroll.history ?? 0, window.innerHeight)
+      ),
+      // Older commits than these aren't loaded
+      state.commits.length >= LOG_LIMIT
+        ? p({ class: "graft-history__more" }, `Showing the newest ${LOG_LIMIT.toLocaleString()} commits`)
+        : null,
+    ]
   );
   if (!state.selectedCommit) return list;
   return div({ class: ["graft-history-split", `graft-history-split--${state.historyFocus}`] }, [list, commitDetails()]);

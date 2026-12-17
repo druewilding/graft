@@ -337,6 +337,13 @@ body,
   font-size: var(--klods-font-size-sm);
 }
 
+.graft-history__more {
+  margin: 0;
+  padding: var(--klods-space-3);
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
 .graft-commit {
   display: grid;
   grid-template-columns: var(--graft-graph-width) minmax(0, 1fr) 10rem 11rem 6rem;

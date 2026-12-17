@@ -28,6 +28,8 @@ function git(repo, args, { ok = [], bytes = false } = {}) {
       encoding: bytes ? "buffer" : "utf8",
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
       stdio: ["ignore", "pipe", "pipe"],
+      // As lib.rs takes all git prints: a long log is far more than Node's 1 MB
+      maxBuffer: Infinity,
     });
   } catch (error) {
     if (ok.includes(error.status)) return bytes ? error.stdout : error.stdout.toString();
@@ -57,7 +59,7 @@ const commands = {
     return { root, objectFormat };
   },
   log: ({ repo }) =>
-    git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=5000", "-z", LOG_FORMAT]),
+    git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=50000", "-z", LOG_FORMAT]),
   status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
   // origin is really a folder, so the fetch works, but Graft is told it's on
   // GitHub, so #12 in a message is a link as it would be. The screenshots
