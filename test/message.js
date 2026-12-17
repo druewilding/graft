@@ -39,18 +39,20 @@ test("pasting a whole message into the subject splits it", () => {
   assert.deepEqual(pasted, {
     message: { subject: "feat: Add a thing", description: "Why it's needed." },
     cursor: 17,
+    leftOut: false,
   });
 });
 
 test("the paste goes where the cursor is, replacing what's selected", () => {
   const pasted = pasteIntoSubject({ subject: "feat: OLD thing", description: "" }, 6, 9, "New\nWhy.");
-  assert.deepEqual(pasted, { message: { subject: "feat: New thing", description: "Why." }, cursor: 9 });
+  assert.deepEqual(pasted, { message: { subject: "feat: New thing", description: "Why." }, cursor: 9, leftOut: false });
 });
 
 test("pasting never changes a description that's been written", () => {
   const written = { subject: "", description: "Written first.\n" };
   const pasted = pasteIntoSubject(written, 0, 0, "Subject\n\nPasted.");
   assert.deepEqual(pasted.message, { subject: "Subject", description: "Written first.\n" });
+  assert.equal(pasted.leftOut, true, "so Graft can say so");
   // Only spaces counts as empty
   const blank = pasteIntoSubject({ subject: "", description: " \n" }, 0, 0, "Subject\n\nPasted.");
   assert.deepEqual(blank.message, { subject: "Subject", description: "Pasted." });

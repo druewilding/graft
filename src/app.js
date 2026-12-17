@@ -1203,7 +1203,8 @@ export function commitBlocker() {
     hasCommit: tab.status?.branch.oid != null,
     staged: tab.status?.staged.length ?? 0,
     message: joinMessage(tab.message),
-    lastMessage: tab.lastMessage,
+    // Split and joined as the box's is, so an unchanged message matches
+    lastMessage: tab.lastMessage == null ? null : joinMessage(splitMessage(tab.lastMessage)),
   });
 }
 
@@ -1244,8 +1245,10 @@ export function amendingPushed() {
 export async function commit() {
   const tab = current();
   if (!canCommit()) return;
-  const { amend } = tab;
-  const message = joinMessage(tab.message);
+  const { amend, lastMessage } = tab;
+  // An amended commit keeps its message exactly as it was, unless it's changed
+  const unchanged = amend && lastMessage != null && sameMessage(tab.message, splitMessage(lastMessage));
+  const message = unchanged ? lastMessage : joinMessage(tab.message);
   const subject = tab.message.subject.trim();
   // Done before the refresh that follows, so the staged files are HEAD's again
   const done = () => {

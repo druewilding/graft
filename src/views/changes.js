@@ -1,7 +1,7 @@
 // What's changed in the working tree: unstaged and staged files, the selected
 // file's diff, and the commit message
 
-import { alert, badge, button, checkbox, div, el, h2, p, span, textarea } from "klods-js";
+import { alert, badge, button, checkbox, div, el, h2, p, showToast, span, textarea } from "klods-js";
 
 import {
   abortInProgress,
@@ -148,20 +148,33 @@ function messageChanged() {
 // the rest goes into the description, unless something's written there
 function pasteIntoSubjectBox(event) {
   const box = event.target;
-  const text = event.clipboardData.getData("text/plain");
-  const pasted = pasteIntoSubject(state.message, box.selectionStart, box.selectionEnd, text);
+  const { selectionStart: start, selectionEnd: end } = box;
+  const pasted = pasteIntoSubject(state.message, start, end, event.clipboardData.getData("text/plain"));
   if (!pasted) return;
   event.preventDefault();
   replaceMessage(pasted.message);
-  box.value = pasted.message.subject;
-  box.setSelectionRange(pasted.cursor, pasted.cursor);
   document.getElementById("graft-description").value = pasted.message.description;
+  // Typed in as the browser would, so ⌘Z takes the paste back out of the
+  // subject; its input event keeps the message in step
+  const line = pasted.message.subject.slice(start, pasted.cursor);
+  if (!document.execCommand("insertText", false, line)) {
+    box.value = pasted.message.subject;
+    box.setSelectionRange(pasted.cursor, pasted.cursor);
+  }
   messageChanged();
+  if (pasted.leftOut) {
+    showToast(
+      { variant: "info", duration: 6000 },
+      "Only the first line was pasted, since the description has something in it already."
+    );
+  }
 }
 
 // ↩ in the subject goes on to the description, as a new line would
 function subjectKey(event) {
-  if (event.key !== "Enter" || event.metaKey || event.ctrlKey || event.isComposing) return;
+  // WebKit's ↩ that ends an input method's composing says isComposing is
+  // false, but its keyCode is 229
+  if (event.key !== "Enter" || event.metaKey || event.ctrlKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
   document.getElementById("graft-description").focus();
 }
