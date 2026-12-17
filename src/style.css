@@ -942,6 +942,16 @@ dialog.klods-modal::backdrop {
   white-space: nowrap;
 }
 
+/* A long list scrolls inside the dialog, so the close button stays in view */
+.graft-activity .klods-modal__panel {
+  max-height: min(36rem, 80vh);
+}
+
+.graft-activity .klods-modal__body {
+  min-height: 0;
+  overflow: auto;
+}
+
 .graft-activity__list {
   margin: 0;
   padding: 0;
