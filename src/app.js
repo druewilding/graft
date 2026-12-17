@@ -641,6 +641,10 @@ export async function selectCommit(hash) {
     ]);
     // Someone may have moved on to another commit while these loaded
     if (tab.selectedCommit !== hash) return;
+    // A stash's other parents are git's bookkeeping, hidden from the history
+    // (foldStash in src/git/log.js), so it isn't shown as a merge
+    const listed = tab.commits.find((c) => c.hash === hash);
+    if (listed?.stash) info.parents = listed.parents;
     tab.details = { hash, info, files, selectedFile: null, diff: null };
     if (files.length > 0) await loadCommitFile(tab, files[0]);
   } catch (error) {
