@@ -125,8 +125,8 @@ function bridge({ tabs }) {
   };
   localStorage.setItem("graft.tabs", JSON.stringify({ paths: tabs, active: 0 }));
   localStorage.setItem("graft.imageMode", "side-by-side");
-  // Moss, whose green matches the website's
-  localStorage.setItem("graft.palette", "moss");
+  // Graft's own green, which matches the website's, whatever the default
+  localStorage.setItem("graft.colours", "graft");
 }
 
 const repos = makeSampleRepos(join(tmpdir(), "graft-screenshots"));
