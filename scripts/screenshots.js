@@ -125,6 +125,8 @@ function bridge({ tabs }) {
   };
   localStorage.setItem("graft.tabs", JSON.stringify({ paths: tabs, active: 0 }));
   localStorage.setItem("graft.imageMode", "side-by-side");
+  // Moss, whose green matches the website's
+  localStorage.setItem("graft.palette", "moss");
 }
 
 const repos = makeSampleRepos(join(tmpdir(), "graft-screenshots"));
@@ -200,8 +202,9 @@ try {
   await page.locator("#graft-subject").fill("feat(feed): Put each page's excerpt in the feed");
   await shot("changes");
 
-  // Rings, in the orchard's own tab, with the heartwood of src picked: the
-  // first month's code that's still there, and the commits that wrote it
+  // Rings, in the orchard's own tab, with the heartwood of src/views picked:
+  // the first month's views that are still there, after their rewrite, and
+  // the commits that wrote them
   const trunk = await context.newPage();
   await trunk.exposeFunction("graftAnswer", answer);
   await trunk.addInitScript(bridge, { tabs: [repos.orchard] });
@@ -211,7 +214,7 @@ try {
   await trunk.locator(".graft-rings__progress").waitFor({ state: "detached" });
   const title = () => trunk.locator(".graft-rings__title").first().textContent();
   await trunk.locator("#graft-rings-canvas").focus();
-  for (let i = 0; i < 20 && (await title()) !== "Rest of src"; i++) await trunk.keyboard.press("ArrowRight");
+  for (let i = 0; i < 20 && (await title()) !== "src/views"; i++) await trunk.keyboard.press("ArrowRight");
   // Inwards as far as it goes
   for (let i = 0; i < 24; i++) await trunk.keyboard.press("ArrowDown");
   await trunk.keyboard.press("Enter");
