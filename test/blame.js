@@ -47,8 +47,8 @@ test("counts the lines each commit wrote, with when and why", () => {
   assert.deepEqual(parseBlame(output), {
     lines: { [A]: 4, [B]: 2 },
     commits: {
-      [A]: { time: 1797364000000, summary: "feat: Start" },
-      [B]: { time: 1797450000000, summary: "fix: Mend it" },
+      [A]: { author: "Someone", time: 1797364000000, summary: "feat: Start" },
+      [B]: { author: "", time: 1797450000000, summary: "fix: Mend it" },
     },
   });
 });

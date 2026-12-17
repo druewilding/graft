@@ -53,7 +53,7 @@ export function parseTree(output) {
 
 // `git blame --incremental HEAD -- <path>`: for each run of lines, a line of
 // "<commit> <line then> <line now> <how many>", and the first time a commit
-// comes up, lines about it, of which this keeps when it was written and its
+// comes up, lines about it, of which this keeps who wrote it, when, and its
 // subject. Returns how many lines each commit wrote, and about each commit.
 export function parseBlame(output) {
   const lines = {};
@@ -64,7 +64,9 @@ export function parseBlame(output) {
     if (run) {
       hash = run[1];
       lines[hash] = (lines[hash] ?? 0) + Number(run[2]);
-      commits[hash] ??= { time: 0, summary: "" };
+      commits[hash] ??= { author: "", time: 0, summary: "" };
+    } else if (hash && line.startsWith("author ")) {
+      commits[hash].author = line.slice("author ".length);
     } else if (hash && line.startsWith("author-time ")) {
       commits[hash].time = Number(line.slice("author-time ".length)) * 1000;
     } else if (hash && line.startsWith("summary ")) {
