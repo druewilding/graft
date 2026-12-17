@@ -21,6 +21,7 @@ import {
   warningIcon,
 } from "klods-js";
 
+import { recent } from "../activity.js";
 import { state } from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
 import { shortcutLabel } from "../keys.js";
@@ -57,7 +58,7 @@ function announce(text) {
 }
 
 export function statusBar() {
-  const last = state.activity.at(-1);
+  const last = recent(state.activity).at(-1);
   announce(last?.text ?? "");
   refreshList();
   return div({ class: "graft-status-bar" }, [
@@ -72,7 +73,7 @@ export function statusBar() {
       },
       last
         ? [mark(last), span({ class: "graft-status__text" }, last.text), last.finished ? when(last) : null]
-        : span({ class: "graft-status__text" }, "Nothing done here yet")
+        : span({ class: "graft-status__text" }, "Nothing done here lately")
     ),
   ]);
 }
@@ -96,12 +97,16 @@ let listLog = null;
 
 function refreshList() {
   if (!list?.isConnected) return;
-  list.replaceChildren(...[...listLog].reverse().map((entry) => entryView(entry).render()));
+  list.replaceChildren(
+    ...recent(listLog)
+      .reverse()
+      .map((entry) => entryView(entry).render())
+  );
 }
 
 // Newest first
 export function openActivity() {
-  if (state.activity.length === 0 || document.querySelector(".graft-activity")) return;
+  if (recent(state.activity).length === 0 || document.querySelector(".graft-activity")) return;
   listLog = state.activity;
   const dialog = modal({ class: "graft-activity", onclose: (event) => event.target.remove() }, [
     modalPanel([

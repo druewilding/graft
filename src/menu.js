@@ -8,6 +8,7 @@
 
 import { Menu, Submenu } from "@tauri-apps/api/menu";
 
+import { recent } from "./activity.js";
 import {
   chooseRepo,
   closeTab,
@@ -95,7 +96,7 @@ async function build() {
       {
         text: "Recent activity",
         accelerator: "CmdOrCtrl+Shift+A",
-        enabled: state.activity.length > 0,
+        enabled: recent(state.activity).length > 0,
         action: () => openActivity(),
       },
       { text: "Refresh", accelerator: "CmdOrCtrl+R", enabled: repo, action: () => refresh() },
@@ -157,7 +158,7 @@ function summary() {
     tabList().map((tab) => [tab.name, tab.active]),
     Boolean(state.repo),
     Boolean(currentBranch()),
-    state.activity.length > 0,
+    recent(state.activity).length > 0,
     requestName(),
   ]);
 }

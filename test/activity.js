@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { begin, KEEP, record, settle } from "../src/activity.js";
+import { begin, KEEP, KEEP_FOR, recent, record, settle } from "../src/activity.js";
 
 const started = new Date(2026, 11, 15, 14, 0);
 const finished = new Date(2026, 11, 15, 14, 1);
@@ -65,4 +65,22 @@ test("keeps an action that's still running, however much happens meanwhile", () 
   assert.equal(log[0], push);
   settle(log, push, "Pushed");
   assert.equal(log[0].text, "Pushed");
+});
+
+test("shows only the last day's, and anything still running", () => {
+  const log = [];
+  settle(log, begin(log, "Fetching…", started), "Fetched", finished);
+  const running = begin(log, "Pushing…", started);
+  const almost = new Date(finished.getTime() + KEEP_FOR - 1);
+  assert.equal(recent(log, almost).length, 2);
+  const dayLater = new Date(finished.getTime() + KEEP_FOR);
+  assert.deepEqual(recent(log, dayLater), [running]);
+});
+
+test("forgets what's older than a day when something new starts", () => {
+  const log = [];
+  settle(log, begin(log, "Fetching…", started), "Fetched", finished);
+  const dayLater = new Date(finished.getTime() + KEEP_FOR);
+  const entry = begin(log, "Pulling…", dayLater);
+  assert.deepEqual(log, [entry]);
 });
