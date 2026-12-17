@@ -1,13 +1,15 @@
-// Settings (⌘, or Ctrl+,), for every tab, in tabs of their own: General
-// (which Graft this is, and checking for a newer one) and Appearance (light
-// or dark, and the colours). Each setting is kept, and shown, as soon as it
+// Settings (⌘, or Ctrl+,), for every tab, in tabs of their own: Appearance
+// (light or dark, and the colours) and Updates (which Graft this is, and
+// checking for a newer one). Each setting is kept, and shown, as soon as it
 // changes.
 
 import { getVersion } from "@tauri-apps/api/app";
 import {
+  a,
   button,
   checkbox,
   closeModal,
+  code,
   div,
   modal,
   modalActions,
@@ -28,9 +30,11 @@ import {
   tabs,
 } from "klods-js";
 
-import { prefs, setCheckForUpdates, setMode, setPalette } from "../app.js";
+import { openLink, prefs, setCheckForUpdates, setMode, setPalette } from "../app.js";
 import { MODES, paletteColour, PALETTES } from "../theme.js";
 import { checkForUpdates } from "./updates.js";
+
+const DAILY_COLOR = "https://www.druewilding.com/daily-color/";
 
 // What each control changes, by its name
 const SETTERS = {
@@ -55,8 +59,8 @@ export async function openSettings() {
         modalHeader([modalTitle("Settings"), modalClose()]),
         modalBody(
           tabs({ class: "graft-settings__tabs" }, [
-            tabPanel({ label: "General" }, general(version)),
             tabPanel({ label: "Appearance" }, appearance()),
+            tabPanel({ label: "Updates" }, updates(version)),
           ])
         ),
         modalActions([modalDismiss("Close")]),
@@ -64,27 +68,6 @@ export async function openSettings() {
     ]
   ).render(document.body);
   openModal(dialog);
-}
-
-function general(version) {
-  return stack({ class: "graft-dialog" }, [
-    version ? p(`You have Graft ${version}.`) : null,
-    checkbox({
-      label: "Check for updates when Graft opens",
-      name: "checkForUpdates",
-      checked: prefs.checkForUpdates,
-    }),
-    button(
-      {
-        class: "graft-settings__check",
-        onclick: (event) => {
-          closeModal(event.target);
-          checkForUpdates();
-        },
-      },
-      "Check for updates now…"
-    ),
-  ]);
 }
 
 function appearance() {
@@ -95,7 +78,12 @@ function appearance() {
       segmented({ name: "mode", label: "Mode", value: prefs.mode, options: MODES }),
     ]),
     radioGroup(
-      { legend: "Colours", class: "graft-settings__palettes" },
+      {
+        legend: "Colours",
+        class: "graft-settings__palettes",
+        // Two columns, filled downwards, so Today's colour is under Graft's
+        style: `--graft-palette-rows: ${Math.ceil(PALETTES.length / 2)}`,
+      },
       PALETTES.map(({ value, label, colour }) =>
         radio({
           name: "palette",
@@ -114,6 +102,42 @@ function appearance() {
         })
       )
     ),
-    p({ class: "graft-settings__note" }, `Today's colour is ${today}, from daily-color. It changes each midnight.`),
+    p({ class: "graft-settings__note" }, [
+      "Today's colour is ",
+      code(today),
+      ", from ",
+      a(
+        {
+          href: DAILY_COLOR,
+          onclick: (event) => {
+            event.preventDefault();
+            openLink(DAILY_COLOR);
+          },
+        },
+        "daily-color"
+      ),
+      ". It changes at midnight.",
+    ]),
+  ]);
+}
+
+function updates(version) {
+  return stack({ class: "graft-dialog" }, [
+    version ? p(`You have Graft ${version}.`) : null,
+    checkbox({
+      label: "Check for updates when Graft opens",
+      name: "checkForUpdates",
+      checked: prefs.checkForUpdates,
+    }),
+    button(
+      {
+        class: "graft-settings__check",
+        onclick: (event) => {
+          closeModal(event.target);
+          checkForUpdates();
+        },
+      },
+      "Check for updates now…"
+    ),
   ]);
 }
