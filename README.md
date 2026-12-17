@@ -42,6 +42,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ---------- | ------------------------------------------------------------------ |
 | ⌘1         | History                                                            |
 | ⌘2         | Changes                                                            |
+| ⌘3         | Rings: the repository as a cut through a tree trunk                |
 | ⇧⌘B        | New branch, from the commit you're on                              |
 | ⌘↩         | Commit, and go back to the history to see it                       |
 | ⇧⌘P        | Push the current branch, or force push it                          |

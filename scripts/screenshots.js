@@ -81,6 +81,9 @@ const commands = {
     if (untracked) return git(repo, [...PATCHABLE, "--no-index", "--", "/dev/null", path], { ok: [1] });
     return git(repo, [...PATCHABLE, ...(staged ? ["--cached"] : []), "--", path]);
   },
+  text_files: ({ repo }) => git(repo, ["grep", "--no-color", "-z", "-I", "-c", "-e", "", "HEAD"], { ok: [1] }),
+  tree: ({ repo }) => git(repo, ["ls-tree", "-r", "-z", "HEAD"]),
+  blame: ({ repo, path }) => git(repo, ["blame", "--incremental", "HEAD", "--", path]),
   commit_info: ({ repo, commit }) => git(repo, ["show", "--no-patch", INFO_FORMAT, commit]),
   commit_files({ repo, commit, parent }) {
     const range = parent ? [parent, commit] : ["--root", "--no-commit-id", commit];

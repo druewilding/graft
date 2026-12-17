@@ -92,6 +92,7 @@ async function build() {
     items: [
       { text: "History", accelerator: "CmdOrCtrl+1", enabled: repo, action: () => setView("history") },
       { text: "Changes", accelerator: "CmdOrCtrl+2", enabled: repo, action: () => setView("changes") },
+      { text: "Rings", accelerator: "CmdOrCtrl+3", enabled: repo, action: () => setView("rings") },
       separator,
       {
         text: "Recent activity",

@@ -15,6 +15,7 @@ import { showToast } from "klods-js";
 
 import * as activity from "./activity.js";
 import { whyNotCommit } from "./commit-check.js";
+import { parseBlame, parseTextFiles, parseTree } from "./git/blame.js";
 import { parseBranches } from "./git/branches.js";
 import { parseCommitInfo, parseNameStatus } from "./git/commit.js";
 import { parseDiff } from "./git/diff.js";
@@ -34,8 +35,10 @@ import {
   requestWord,
 } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
+import { isAncestor } from "./graph/ancestry.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
+import { wedgesFor } from "./rings.js";
 import * as selection from "./selection.js";
 import { applyTheme, isColour, MODES, OWN_COLOUR, PALETTES } from "./theme.js";
 import { revealSelectedCommit } from "./views/history.js";
@@ -97,6 +100,9 @@ function newTab() {
     forge: null,
     // What its remotes' sites call a request to merge a branch, for the menus
     requestWord: "pull request",
+    // Rings: what's been read of who wrote each file's lines, once the view
+    // has been shown (see loadRings)
+    rings: null,
   };
 }
 
@@ -381,6 +387,8 @@ export async function refresh(tab = current()) {
     }
     tab.files.selection = selection.prune(tab.files.selection, listPaths(tab, tab.files.staged));
     await loadChangesDiff(tab);
+    // The rings try again after failing to list the files
+    if (tab.rings?.error) tab.rings.head = undefined;
   } catch (error) {
     fail(error, tab);
   }
@@ -390,6 +398,139 @@ export async function refresh(tab = current()) {
 export function setView(view) {
   current().view = view;
   redraw();
+}
+
+// Rings
+
+// How many files' history are read at once
+const READ_AT_ONCE = 6;
+
+// Reads who wrote each line of every text file in the last commit, for the
+// rings view (src/rings.js), a few files at a time, redrawing as it goes.
+// Reading stops when you leave the view or close the tab, and carries on when
+// you come back. Nothing new happens while the last commit is the one read.
+//
+// A file read before isn't read again if its blob is the same, so after a
+// commit only the files it changed are. A blame depends on the history as
+// well as the file, though, so that's only while the new last commit comes
+// after the one they were read at. After an amend or a rebase, everything is
+// read again.
+export async function loadRings(tab = current()) {
+  if (!tab.repo || !tab.status) return;
+  const head = tab.status.branch.oid ?? null;
+  tab.rings ??= {
+    head: undefined,
+    files: [],
+    wedges: [],
+    blames: new Map(),
+    // Blames by blob and path, as read at cacheHead
+    cache: new Map(),
+    cacheHead: null,
+    keys: new Map(),
+    queue: [],
+    unread: 0,
+    reading: false,
+    pick: null,
+    error: null,
+  };
+  const rings = tab.rings;
+  if (rings.head === head) return readRings(tab);
+  if (rings.cacheHead && !(head && isAncestor(tab.commits, rings.cacheHead, head))) rings.cache = new Map();
+  // No files while they're being listed
+  Object.assign(rings, { head, files: null, wedges: [], blames: new Map(), queue: [], unread: 0, error: null });
+  if (!head) {
+    rings.files = [];
+    return redraw();
+  }
+  const git = gitIn(tab);
+  try {
+    const [text, tree] = await Promise.all([git("text_files"), git("tree")]);
+    if (rings.head !== head) return;
+    rings.files = parseTextFiles(text);
+    rings.wedges = wedgesFor(rings.files);
+    const blobs = parseTree(tree);
+    rings.keys = new Map(rings.files.map((file) => [file.path, `${blobs.get(file.path)}\0${file.path}`]));
+    rings.cacheHead = head;
+    // Every wedge grows at once: one file from each in turn
+    const queues = rings.wedges.map((wedge) => [...wedge.paths]);
+    while (queues.some((queue) => queue.length > 0)) {
+      for (const queue of queues) {
+        if (queue.length === 0) continue;
+        const path = queue.shift();
+        const known = rings.cache.get(rings.keys.get(path));
+        if (known) rings.blames.set(path, known);
+        else rings.queue.push(path);
+      }
+    }
+    rings.unread = rings.queue.length;
+  } catch (error) {
+    if (rings.head === head) {
+      rings.files ??= [];
+      rings.error = String(error);
+    }
+    return redraw();
+  }
+  redraw();
+  await readRings(tab);
+}
+
+// Blames the files still to read, while they're wanted
+async function readRings(tab) {
+  const rings = tab.rings;
+  const { head } = rings;
+  const wanted = () => rings.head === head && tab.view === "rings" && tabs.includes(tab);
+  if (rings.reading || rings.queue.length === 0 || !wanted()) return;
+  rings.reading = true;
+  const git = gitIn(tab);
+  const read = async () => {
+    while (rings.queue.length > 0 && wanted()) {
+      const path = rings.queue.shift();
+      try {
+        const blame = parseBlame(await git("blame", { path }));
+        if (rings.head === head) {
+          rings.cache.set(rings.keys.get(path), blame);
+          rings.blames.set(path, blame);
+        }
+      } catch {
+        // A file git can't say this about is left out
+      }
+      if (rings.head !== head) return;
+      rings.unread -= 1;
+      redrawSoon();
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: READ_AT_ONCE }, read));
+  } finally {
+    rings.reading = false;
+  }
+  if (rings.head !== head) {
+    // The last commit changed while reading: read for the new one
+    if (tab.view === "rings" && tabs.includes(tab)) readRings(tab);
+    return;
+  }
+  // Only what's in the last commit is kept
+  if (rings.queue.length === 0) {
+    const keys = new Set(rings.keys.values());
+    for (const key of rings.cache.keys()) if (!keys.has(key)) rings.cache.delete(key);
+  }
+  redraw();
+}
+
+// The ring and folder clicked on, kept while the view is redrawn: { key, start }
+export function pickRing(pick) {
+  const tab = current();
+  if (tab.rings) tab.rings.pick = pick;
+  redraw();
+}
+
+// Redraws at most this often while the rings are being read
+let soon = null;
+function redrawSoon() {
+  soon ??= setTimeout(() => {
+    soon = null;
+    redraw();
+  }, 200);
 }
 
 // Diffs, shared by the history and changes views. Pictures are shown as

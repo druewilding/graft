@@ -164,6 +164,50 @@ async fn log(repo: String) -> Result<String, String> {
     )
 }
 
+/// Runs git on a thread kept for work that waits, so the rings view, which
+/// asks for many blames at once, never holds up the commands the rest of the
+/// window is waiting for
+async fn run_waiting(
+    repo: String,
+    args: Vec<String>,
+    ok: &'static [i32],
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        run(&repo, &args, None, ok)
+    })
+    .await
+    .map_err(|error| format!("Couldn't run git: {error}"))?
+}
+
+fn owned(args: &[&str]) -> Vec<String> {
+    args.iter().map(|arg| arg.to_string()).collect()
+}
+
+/// Each text file in the last commit and how many lines it has, for the rings
+/// view, which src/git/blame.js reads. Exit code 1 means there are none.
+#[tauri::command]
+async fn text_files(repo: String) -> Result<String, String> {
+    let args = owned(&["grep", "--no-color", "-z", "-I", "-c", "-e", "", "HEAD"]);
+    run_waiting(repo, args, &[1]).await
+}
+
+/// Every file in the last commit, with its blob, which src/git/blame.js reads,
+/// so the rings view only reads again the files that have changed
+#[tauri::command]
+async fn tree(repo: String) -> Result<String, String> {
+    run_waiting(repo, owned(&["ls-tree", "-r", "-z", "HEAD"]), &[]).await
+}
+
+/// Which commit wrote each line of a file, as of the last commit, which
+/// src/git/blame.js reads
+#[tauri::command]
+async fn blame(repo: String, path: String) -> Result<String, String> {
+    let mut args = owned(&["blame", "--incremental", "HEAD", "--"]);
+    args.push(path);
+    run_waiting(repo, args, &[]).await
+}
+
 /// The current branch and every changed file, which src/git/status.js reads
 #[tauri::command]
 async fn status(repo: String) -> Result<String, String> {
@@ -932,6 +976,9 @@ pub fn run_app() {
             opened_folders,
             open_repo,
             log,
+            text_files,
+            tree,
+            blame,
             status,
             remotes,
             forge_settings,
