@@ -78,7 +78,12 @@ function appearance() {
       segmented({ name: "mode", label: "Mode", value: prefs.mode, options: MODES }),
     ]),
     radioGroup(
-      { legend: "Colours", class: "graft-settings__palettes" },
+      {
+        legend: "Colours",
+        class: "graft-settings__palettes",
+        // Two columns, filled downwards, so Today's colour is under Graft's
+        style: `--graft-palette-rows: ${Math.ceil(PALETTES.length / 2)}`,
+      },
       PALETTES.map(({ value, label, colour }) =>
         radio({
           name: "palette",

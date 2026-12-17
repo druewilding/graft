@@ -1297,11 +1297,15 @@ dialog.klods-modal::backdrop {
 
 .graft-settings__palettes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  grid-template-columns: 1fr 1fr;
+  /* The legend's row, then the palettes down each column */
+  grid-template-rows: auto repeat(var(--graft-palette-rows), auto);
+  grid-auto-flow: column;
   gap: var(--klods-space-2);
 }
 
 .graft-settings__palettes > .klods-label {
+  grid-row: 1;
   grid-column: 1 / -1;
 }
 
