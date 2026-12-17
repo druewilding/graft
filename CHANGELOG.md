@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.3.0](https://github.com/druewilding/graft/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* Add Settings (⌘,), with checking for updates when Graft opens ([#67](https://github.com/druewilding/graft/issues/67)) ([9d451fd](https://github.com/druewilding/graft/commit/9d451fdfdc87b00d8c42be87c50349e7daba7cc4412cc9f0cd663d0222437786))
+* Add Settings (⌘,), with updates, light or dark, and colour palettes ([#68](https://github.com/druewilding/graft/issues/68)) ([3c8e455](https://github.com/druewilding/graft/commit/3c8e455b172f8bda9d4493d520c30659439914396056f0553692f1c185bf09e6)), refs [#26](https://github.com/druewilding/graft/issues/26)
+* Open Settings on Appearance, and link to daily-color from it ([#77](https://github.com/druewilding/graft/issues/77)) ([cd09cce](https://github.com/druewilding/graft/commit/cd09cce8d38064ba0b428e8ff8f30c5f814b97bdbc902296a2dba473c76b95f3))
+* Rename a local branch, from its right-click menu ([#70](https://github.com/druewilding/graft/issues/70)) ([ea8087d](https://github.com/druewilding/graft/commit/ea8087dd87da8a394d154d45bf8b39c19e751a7f157151dc9e994e00cadf96e3)), refs [#63](https://github.com/druewilding/graft/issues/63)
+* Stage, unstage and discard single hunks and lines ([#71](https://github.com/druewilding/graft/issues/71)) ([7b32371](https://github.com/druewilding/graft/commit/7b3237156cd61b02f3abfce05a1e0726707b31aa328213e5dbfd9be0e6f2ea4e))
+* Support GitLab, with merge requests and its links ([#66](https://github.com/druewilding/graft/issues/66)) ([6d42582](https://github.com/druewilding/graft/commit/6d42582160e1a3b12288b94c422d81fb4901c3328670f1f25966169a4c4bb17f))
+
+
+### Bug Fixes
+
+* Blur and dim the window less behind dialogs, so it can still be read ([#74](https://github.com/druewilding/graft/issues/74)) ([7bfb66c](https://github.com/druewilding/graft/commit/7bfb66c58b5784520a7702c9622db35b450c690fce1ab06a60edf7a712396acc)), refs [#64](https://github.com/druewilding/graft/issues/64)
+* Show tables in commit messages and release notes ([#73](https://github.com/druewilding/graft/issues/73)) ([7e52d0f](https://github.com/druewilding/graft/commit/7e52d0f77ab38c61a9dbc25706ffdefb13ac4a7a72047ae1c4df7b18790d8f3d)), refs [#61](https://github.com/druewilding/graft/issues/61)
+
+
+### Documentation
+
+* Add colours, line staging and big histories to the website ([#76](https://github.com/druewilding/graft/issues/76)) ([15d796e](https://github.com/druewilding/graft/commit/15d796e5062ace6c9bb1693c8c152f485dd3201484c9e4712451b30c6b0276a0)), refs [#72](https://github.com/druewilding/graft/issues/72)
+* Offer the .deb as the main Linux download ([#65](https://github.com/druewilding/graft/issues/65)) ([9cbcdd5](https://github.com/druewilding/graft/commit/9cbcdd5dd9c557a331955dc623165f803e09c4000786551b304bd63a758c4ad2))
+* Update the README with info about settings and colours ([#69](https://github.com/druewilding/graft/issues/69)) ([c073a84](https://github.com/druewilding/graft/commit/c073a8493dc06ac6cbe79009a852372d4fa8e156c22ebd44040664e45245927b))
+
 ## [1.2.0](https://github.com/druewilding/graft/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 
