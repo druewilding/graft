@@ -37,6 +37,7 @@ import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
 import { applyTheme, MODES, PALETTES } from "./theme.js";
+import { revealSelectedCommit } from "./views/history.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
 const TABS = "graft.tabs";
@@ -60,6 +61,9 @@ function newTab() {
     details: null, // { hash, info, files, selectedFile, diff }
     // Which side of the history the arrow keys move through: "commits" or "files"
     historyFocus: "commits",
+    // Where each list was scrolled to, by its data-scroll name, as the window
+    // was last drawn for this tab (kept by render in src/main.js)
+    scroll: {},
     // Changes
     files: { staged: false, selection: selection.EMPTY },
     diff: null,
@@ -1234,7 +1238,5 @@ export async function commit() {
     if (tab === current() && tab.status?.branch.oid) await selectCommit(tab.status.branch.oid);
   }
   redraw();
-  if (committed && tab === current()) {
-    document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
-  }
+  if (committed && tab === current()) revealSelectedCommit();
 }

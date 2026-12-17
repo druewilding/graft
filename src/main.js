@@ -34,6 +34,7 @@ import {
   tabList,
   toggleFiles,
 } from "./app.js";
+import { ROW_HEIGHT } from "./graph/draw.js";
 import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
@@ -42,7 +43,7 @@ import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openFetch } from "./views/fetch.js";
-import { historyView, mergeSelected } from "./views/history.js";
+import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
@@ -235,13 +236,24 @@ function mainView() {
   return state.view === "changes" ? changesView() : historyView();
 }
 
-// Redraws the whole window, keeping where each list was scrolled to and which
-// box had the focus
+// Every row in the history is this tall, in the CSS as well, since its
+// scrolling counts on it
+document.documentElement.style.setProperty("--graft-row-height", `${ROW_HEIGHT}px`);
+
+// The scroll positions of the tab the window was last drawn for
+let drawnScroll = null;
+
+// Redraws the whole window, keeping where each list was scrolled to (in each
+// tab) and which box had the focus
 function render() {
   const app = document.getElementById("app");
-  const scroll = Object.fromEntries(
-    [...app.querySelectorAll("[data-scroll]")].map((el) => [el.dataset.scroll, el.scrollTop])
-  );
+  // Kept for the tab that was on screen, which may not be the one about to be
+  if (drawnScroll) {
+    for (const key of Object.keys(drawnScroll)) delete drawnScroll[key];
+    for (const el of app.querySelectorAll("[data-scroll]")) drawnScroll[el.dataset.scroll] = el.scrollTop;
+  }
+  drawnScroll = state.scroll ?? null;
+  const scroll = drawnScroll ?? {};
   const focused = document.activeElement?.id;
   app.replaceChildren();
   div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [
@@ -253,6 +265,7 @@ function render() {
   updateMenu();
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
+  showRowsInView();
   if (focused) document.getElementById(focused)?.focus();
 }
 
@@ -265,7 +278,7 @@ async function arrow(step, shift = false) {
       document.querySelector(".graft-details .graft-file--selected")?.scrollIntoView({ block: "nearest" });
     } else {
       moveSelection(step);
-      document.querySelector(".graft-commit--selected")?.scrollIntoView({ block: "nearest" });
+      revealSelectedCommit();
     }
   } else {
     await moveFileCursor(step, { shift });
@@ -287,6 +300,7 @@ function deleteSelectedBranch() {
   ];
   if (branches.length === 1) return openDeleteBranch(branches[0]);
   if (branches.length === 0) return;
+  revealSelectedCommit();
   const row = document.querySelector(".graft-commit--selected .graft-commit__subject")?.getBoundingClientRect();
   showMenu(
     { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },

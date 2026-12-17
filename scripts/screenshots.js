@@ -28,6 +28,8 @@ function git(repo, args, { ok = [], bytes = false } = {}) {
       encoding: bytes ? "buffer" : "utf8",
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
       stdio: ["ignore", "pipe", "pipe"],
+      // As lib.rs takes all git prints: a long log is far more than Node's 1 MB
+      maxBuffer: Infinity,
     });
   } catch (error) {
     if (ok.includes(error.status)) return bytes ? error.stdout : error.stdout.toString();
@@ -57,7 +59,7 @@ const commands = {
     return { root, objectFormat };
   },
   log: ({ repo }) =>
-    git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=5000", "-z", LOG_FORMAT]),
+    git(repo, ["log", "--all", "--topo-order", "--decorate=full", "--max-count=50000", "-z", LOG_FORMAT]),
   status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
   // origin is really a folder, so the fetch works, but Graft is told it's on
   // GitHub, so #12 in a message is a link as it would be. The screenshots
@@ -145,7 +147,22 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   mkdirSync(out, { recursive: true });
 
-  const commit = (subject) => page.locator(".graft-commit", { hasText: subject }).click();
+  // Only the history rows near the view are drawn, so this scrolls down until
+  // the commit's is
+  const commit = async (subject) => {
+    const row = page.locator(".graft-commit", { hasText: subject });
+    while ((await row.count()) === 0) {
+      const moved = await page.evaluate(() => {
+        const list = document.querySelector(".graft-history");
+        const before = list.scrollTop;
+        list.scrollTop += list.clientHeight;
+        return list.scrollTop !== before;
+      });
+      if (!moved) throw new Error(`There's no commit "${subject}" in the history`);
+      await page.waitForTimeout(50);
+    }
+    await row.click();
+  };
   const shot = async (name) => {
     // Let pictures load and nothing be moving
     await page.waitForLoadState("networkidle");

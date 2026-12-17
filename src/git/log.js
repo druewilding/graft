@@ -5,6 +5,10 @@
 // Hashes are whatever length the repository uses: 40 characters for SHA-1, 64
 // for SHA-256. Never assume either.
 
+// The most commits the log gives, so a huge repository still loads quickly.
+// The same as --max-count in the Rust `log` command.
+export const LOG_LIMIT = 50_000;
+
 const FIELDS = ["hash", "shortHash", "parents", "refs", "author", "email", "time", "subject"];
 
 export function parseLog(output) {

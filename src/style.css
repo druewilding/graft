@@ -337,12 +337,20 @@ body,
   font-size: var(--klods-font-size-sm);
 }
 
+.graft-history__more {
+  margin: 0;
+  padding: var(--klods-space-3);
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
 .graft-commit {
   display: grid;
   grid-template-columns: var(--graft-graph-width) minmax(0, 1fr) 10rem 11rem 6rem;
   align-items: center;
   gap: var(--klods-space-3);
-  height: 28px;
+  /* ROW_HEIGHT in src/graph/draw.js, which the history's scrolling counts on */
+  height: var(--graft-row-height);
   padding-inline: var(--klods-space-3);
   cursor: default;
   user-select: none;
@@ -364,7 +372,7 @@ body,
 }
 
 .graft-commit__graph {
-  height: 28px;
+  height: var(--graft-row-height);
 }
 
 .graft-graph {
