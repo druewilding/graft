@@ -15,12 +15,13 @@ export const MODES = [
   { value: "dark", label: "Dark" },
 ];
 
-// "graft" is klods' own colours. The rest are named after things that grow,
-// which suits a git client named after grafting.
+// "graft" is Graft's own green, from its icon and website, and "iris" klods'
+// own colours. The rest are named after things that grow too, which suits a
+// git client named after grafting.
 export const PALETTES = [
-  { value: "graft", label: "Graft", colour: null },
+  { value: "graft", label: "Graft", colour: "#5f8f3e" },
   { value: "daily", label: "Today's colour", colour: null },
-  { value: "moss", label: "Moss", colour: "#5f8f3e" },
+  { value: "iris", label: "Iris", colour: null },
   { value: "heather", label: "Heather", colour: "#9b6fb8" },
   { value: "fjord", label: "Fjord", colour: "#3a7fb0" },
   { value: "amber", label: "Amber", colour: "#d9922e" },
@@ -28,8 +29,14 @@ export const PALETTES = [
   { value: "own", label: "Custom", colour: null },
 ];
 
-// Your own colour, until you choose one: klods' accent, as Graft's own colours
+// Your own colour, until you choose one: klods' accent, as Iris has
 export const OWN_COLOUR = "#5b5bd6";
+
+// A palette chosen before the green became Graft's own, and was called Moss,
+// when "graft" meant klods' colours, which are now Iris
+export function renamedPalette(old) {
+  return { graft: "iris", moss: "graft" }[old] ?? old;
+}
 
 export const isColour = (value) => /^#[0-9a-f]{6}$/i.test(value ?? "");
 
@@ -40,6 +47,23 @@ export function paletteColour(palette, { date = new Date(), own = OWN_COLOUR } =
   return PALETTES.find((p) => p.value === palette)?.colour ?? null;
 }
 
+// The branch graph's lanes: the first takes the accent (in src/style.css),
+// and the rest these hues, in order. None is near the blue of remote
+// branches' badges or the amber of tags' (BADGE_HUES), so a local branch
+// never looks like either. With a palette, any too close to its own hue is
+// left out too, so no other branch looks like the first. There are enough
+// that seven are always left.
+export const LANE_HUES = [140, 341, 190, 27, 318, 115, 295, 165, 4, 215];
+export const BADGE_HUES = { remote: [255, 263], tag: [58, 84] };
+const LANES = 8;
+const NEAR = 30;
+
+const apart = (a, b) => Math.min(Math.abs(a - b) % 360, 360 - (Math.abs(a - b) % 360));
+
+export function laneHues(hue) {
+  return LANE_HUES.filter((h) => apart(h, hue) >= NEAR).slice(0, LANES - 1);
+}
+
 // Light and dark klods tokens from one colour
 export function schemeFrom(hex) {
   const { l, c, h } = toOklch(hex);
@@ -47,6 +71,9 @@ export function schemeFrom(hex) {
   const tint = c < 0.04 ? 0 : Math.min(c, 0.12);
   const accentChroma = Math.min(c, 0.2);
 
+  // Grey days keep the lanes' usual colours
+  const lanes = (l, chroma) =>
+    tint === 0 ? {} : Object.fromEntries(laneHues(h).map((hue, i) => [`--graft-lane-${i + 1}`, oklch(l, chroma, hue)]));
   const side = (bg, lightness, parts) => {
     const accent = readableOn({ l: lightness, c: accentChroma, h }, bg);
     return {
@@ -58,6 +85,7 @@ export function schemeFrom(hex) {
       "--klods-color-muted": oklch(parts.muted, tint * parts.mutedTint, h),
       "--klods-color-accent": accent,
       "--klods-color-accent-fg": contrastColor(accent),
+      ...lanes(parts.lane, parts.laneChroma),
     };
   };
 
@@ -73,6 +101,8 @@ export function schemeFrom(hex) {
       fgTint: 0.18,
       muted: 0.5,
       mutedTint: 0.2,
+      lane: 0.57,
+      laneChroma: 0.17,
     }),
     dark: side(oklch(0.185, tint * 0.14, h), Math.max(l, 0.55), {
       surface: 0.228,
@@ -85,6 +115,8 @@ export function schemeFrom(hex) {
       fgTint: 0.08,
       muted: 0.74,
       mutedTint: 0.15,
+      lane: 0.74,
+      laneChroma: 0.15,
     }),
   };
 }

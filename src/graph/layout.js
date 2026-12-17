@@ -9,7 +9,9 @@
 // row is always straight down, and a lane that ends is left free for the
 // next new branch.
 //
-// Each lane gets a colour when it starts, which it keeps until it ends.
+// Each lane gets a colour when it starts, which it keeps until it ends. The
+// first lane, usually the main branch's, has colour 0 (the theme's accent)
+// to itself, and the rest go round the others.
 
 export const LANE_COLORS = 8;
 
@@ -22,7 +24,8 @@ export function layoutGraph(commits) {
     let lane = lanes.indexOf(null);
     if (lane === -1) lane = lanes.length;
     lanes[lane] = hash;
-    colors[lane] = nextColor++ % LANE_COLORS;
+    colors[lane] = nextColor === 0 ? 0 : 1 + ((nextColor - 1) % (LANE_COLORS - 1));
+    nextColor += 1;
     return lane;
   }
 
