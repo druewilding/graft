@@ -5,9 +5,11 @@
 
 import { getVersion } from "@tauri-apps/api/app";
 import {
+  a,
   button,
   checkbox,
   closeModal,
+  code,
   div,
   modal,
   modalActions,
@@ -28,9 +30,11 @@ import {
   tabs,
 } from "klods-js";
 
-import { prefs, setCheckForUpdates, setMode, setPalette } from "../app.js";
+import { openLink, prefs, setCheckForUpdates, setMode, setPalette } from "../app.js";
 import { MODES, paletteColour, PALETTES } from "../theme.js";
 import { checkForUpdates } from "./updates.js";
+
+const DAILY_COLOR = "https://www.druewilding.com/daily-color/";
 
 // What each control changes, by its name
 const SETTERS = {
@@ -114,6 +118,21 @@ function appearance() {
         })
       )
     ),
-    p({ class: "graft-settings__note" }, `Today's colour is ${today}, from daily-color. It changes each midnight.`),
+    p({ class: "graft-settings__note" }, [
+      "Today's colour is ",
+      code(today),
+      ", from ",
+      a(
+        {
+          href: DAILY_COLOR,
+          onclick: (event) => {
+            event.preventDefault();
+            openLink(DAILY_COLOR);
+          },
+        },
+        "daily-color"
+      ),
+      ". It changes at midnight.",
+    ]),
   ]);
 }
