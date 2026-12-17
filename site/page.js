@@ -75,8 +75,8 @@ const ALSO = [
   "Merge, and fix any conflicts in Changes",
   "Stash just the files you choose, with a name",
   "Discard changes, after asking first",
-  "Delete branches, here or on a remote",
-  "Messages with Markdown, emoji and links",
+  "Rename branches, and delete them here or on a remote",
+  "Messages with Markdown, tables, emoji and links",
   "Friendly dates: today, yesterday, Friday",
   "A status bar that says what git is doing",
   "Keyboard shortcuts for everyday git",
@@ -87,6 +87,12 @@ const tabsIcon = () =>
   icon(
     '<path d="M2 13V4.5c0-.55.45-1 1-1h3.5l1 1.5H13c.55 0 1 .45 1 1V13"/><path d="M1.5 13h13"/><path d="M8.5 3.5h3l1 1.5"/>'
   );
+// Half dark, half light
+const themeIcon = () => icon('<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/>');
+// A plus and a minus, each by a line of a diff
+const linesIcon = () => icon('<path d="M2 4.5h3M3.5 3v3M2 11.5h3M7 4.5h7M7 8h5M7 11.5h6"/>');
+// A speedometer
+const speedIcon = () => icon('<path d="M2.5 11.5a6 6 0 1 1 11 0"/><path d="M8 10l3-4"/>');
 const hashIcon = () => icon('<path d="M6 2.5L4.5 13.5M11.5 2.5L10 13.5M2.5 6h11M2 10h11"/>');
 
 // The screenshots' sizes, from scripts/screenshots.js: the gallery's are
@@ -186,6 +192,11 @@ function features() {
         ".",
       ]),
       feature(
+        linesIcon(),
+        "Just the lines you want",
+        "Stage, unstage or discard a whole file, one hunk of it, or just the lines you choose."
+      ),
+      feature(
         span({ class: "site-feature__icon" }, pushIcon({ size: 28 })),
         "Push, and open a pull request",
         "Push the branch you're on, or any other, and open the new pull request page on GitHub, or merge request on GitLab, in one go."
@@ -205,6 +216,17 @@ function features() {
         "All your repositories in tabs",
         "Open as many as you like. Graft opens them all again next time, with your recent ones a click away."
       ),
+      feature(themeIcon(), "Your colours", [
+        "Light, dark or as your system does, in Graft's own colours, one of five palettes, or a new colour every day from ",
+        // Whole, not broken at its hyphen
+        a({ class: "site-nowrap", href: "https://www.druewilding.com/daily-color/" }, "daily-color"),
+        ".",
+      ]),
+      feature(
+        speedIcon(),
+        "Quick with big histories",
+        "Graft only draws the commits in view, so a history of 50,000 commits scrolls as smoothly as one of 50."
+      ),
     ]),
     div({ class: "site-also" }, [h3("And also"), ul(ALSO.map((thing) => li([checkIcon(), thing])))]),
   ]);
@@ -216,7 +238,7 @@ function gallery() {
       shot(
         "changes",
         "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
-        "Stage files one at a time, or a whole selection at once, and see exactly what's changed.",
+        "Stage files one at a time, a whole selection at once, or just some of their lines, and see exactly what's changed.",
         GALLERY
       ),
       shot(
