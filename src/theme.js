@@ -48,16 +48,19 @@ export function paletteColour(palette, { date = new Date(), own = OWN_COLOUR } =
 }
 
 // The branch graph's lanes: the first takes the accent (in src/style.css),
-// and the rest these hues, in order. With a palette, any too close to its
-// own hue is left out, so no other branch looks like the first, and the
-// spares at the end take their places.
-const LANE_HUES = [155, 50, 240, 350, 195, 95, 320, 285, 20, 120];
+// and the rest these hues, in order. None is near the blue of remote
+// branches' badges (255° to 263°) or the amber of tags' (58° to 84°), so a
+// local branch never looks like either. With a palette, any too close to its
+// own hue is left out too, so no other branch looks like the first, and if
+// that leaves too few, they come round again.
+export const LANE_HUES = [150, 350, 195, 20, 320, 120, 295, 175];
 const LANES = 8;
-const NEAR = 40;
+const NEAR = 30;
 
 export function laneHues(hue) {
   const apart = (a, b) => Math.min(Math.abs(a - b) % 360, 360 - (Math.abs(a - b) % 360));
-  return LANE_HUES.filter((h) => apart(h, hue) >= NEAR).slice(0, LANES - 1);
+  const far = LANE_HUES.filter((h) => apart(h, hue) >= NEAR);
+  return Array.from({ length: LANES - 1 }, (_, i) => far[i % far.length]);
 }
 
 // Light and dark klods tokens from one colour

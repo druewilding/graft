@@ -5,6 +5,7 @@ import { contrastRatio, getDailyColor } from "daily-color";
 
 import {
   isColour,
+  LANE_HUES,
   laneHues,
   OWN_COLOUR,
   paletteColour,
@@ -66,11 +67,19 @@ test("the style sheet follows the system unless a mode is chosen", () => {
 });
 
 test("no branch after the first takes a colour like the theme's", () => {
-  // Graft's green leaves out the green lane, and Rose the pink one
-  assert.deepEqual(laneHues(134), [50, 240, 350, 195, 320, 285, 20]);
-  assert.ok(!laneHues(350).includes(350));
+  // Graft's green leaves out the green lanes, and comes round again for the
+  // last; Rose leaves out the pink and coral ones
+  assert.deepEqual(laneHues(134), [350, 195, 20, 320, 295, 175, 350]);
   assert.ok(!laneHues(5).includes(350));
+  assert.ok(!laneHues(5).includes(20));
   for (let hue = 0; hue < 360; hue += 15) assert.equal(laneHues(hue).length, 7);
+});
+
+test("no branch looks like a remote branch or a tag", () => {
+  const apart = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  for (const hue of LANE_HUES) {
+    for (const badge of [58, 84, 255, 263]) assert.ok(apart(hue, badge) >= 25, `${hue}° is near ${badge}°`);
+  }
 });
 
 test("a palette's scheme colours the lanes, but a grey day keeps the usual ones", () => {
