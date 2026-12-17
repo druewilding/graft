@@ -47,6 +47,19 @@ export function paletteColour(palette, { date = new Date(), own = OWN_COLOUR } =
   return PALETTES.find((p) => p.value === palette)?.colour ?? null;
 }
 
+// The branch graph's lanes: the first takes the accent (in src/style.css),
+// and the rest these hues, in order. With a palette, any too close to its
+// own hue is left out, so no other branch looks like the first, and the
+// spares at the end take their places.
+const LANE_HUES = [155, 50, 240, 350, 195, 95, 320, 285, 20, 120];
+const LANES = 8;
+const NEAR = 40;
+
+export function laneHues(hue) {
+  const apart = (a, b) => Math.min(Math.abs(a - b) % 360, 360 - (Math.abs(a - b) % 360));
+  return LANE_HUES.filter((h) => apart(h, hue) >= NEAR).slice(0, LANES - 1);
+}
+
 // Light and dark klods tokens from one colour
 export function schemeFrom(hex) {
   const { l, c, h } = toOklch(hex);
@@ -54,6 +67,9 @@ export function schemeFrom(hex) {
   const tint = c < 0.04 ? 0 : Math.min(c, 0.12);
   const accentChroma = Math.min(c, 0.2);
 
+  // Grey days keep the lanes' usual colours
+  const lanes = (l, chroma) =>
+    tint === 0 ? {} : Object.fromEntries(laneHues(h).map((hue, i) => [`--graft-lane-${i + 1}`, oklch(l, chroma, hue)]));
   const side = (bg, lightness, parts) => {
     const accent = readableOn({ l: lightness, c: accentChroma, h }, bg);
     return {
@@ -65,6 +81,7 @@ export function schemeFrom(hex) {
       "--klods-color-muted": oklch(parts.muted, tint * parts.mutedTint, h),
       "--klods-color-accent": accent,
       "--klods-color-accent-fg": contrastColor(accent),
+      ...lanes(parts.lane, parts.laneChroma),
     };
   };
 
@@ -80,6 +97,8 @@ export function schemeFrom(hex) {
       fgTint: 0.18,
       muted: 0.5,
       mutedTint: 0.2,
+      lane: 0.57,
+      laneChroma: 0.17,
     }),
     dark: side(oklch(0.185, tint * 0.14, h), Math.max(l, 0.55), {
       surface: 0.228,
@@ -92,6 +111,8 @@ export function schemeFrom(hex) {
       fgTint: 0.08,
       muted: 0.74,
       mutedTint: 0.15,
+      lane: 0.74,
+      laneChroma: 0.15,
     }),
   };
 }
