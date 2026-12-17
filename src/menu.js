@@ -28,6 +28,7 @@ import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { openSettings } from "./views/settings.js";
+import { openActivity } from "./views/status-bar.js";
 
 const separator = { item: "Separator" };
 
@@ -91,6 +92,12 @@ async function build() {
       { text: "History", accelerator: "CmdOrCtrl+1", enabled: repo, action: () => setView("history") },
       { text: "Changes", accelerator: "CmdOrCtrl+2", enabled: repo, action: () => setView("changes") },
       separator,
+      {
+        text: "Recent activity",
+        accelerator: "CmdOrCtrl+Shift+A",
+        enabled: state.activity.length > 0,
+        action: () => openActivity(),
+      },
       { text: "Refresh", accelerator: "CmdOrCtrl+R", enabled: repo, action: () => refresh() },
       separator,
       { item: "Fullscreen" },
@@ -150,6 +157,7 @@ function summary() {
     tabList().map((tab) => [tab.name, tab.active]),
     Boolean(state.repo),
     Boolean(currentBranch()),
+    state.activity.length > 0,
     requestName(),
   ]);
 }

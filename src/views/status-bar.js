@@ -23,6 +23,7 @@ import {
 
 import { state } from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
+import { shortcutLabel } from "../keys.js";
 
 const MARKS = {
   done: [checkCircleIcon, "Done"],
@@ -64,7 +65,7 @@ export function statusBar() {
       {
         variant: "ghost",
         class: ["graft-status", last && `graft-activity--${last.state}`],
-        title: "Show what git has done here lately",
+        title: `Show what git has done here lately (${shortcutLabel("A", { shift: true })})`,
         "aria-haspopup": "dialog",
         disabled: !last,
         onclick: openActivity,

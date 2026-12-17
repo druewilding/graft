@@ -49,7 +49,7 @@ import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { openSettings } from "./views/settings.js";
-import { statusBar } from "./views/status-bar.js";
+import { openActivity, statusBar } from "./views/status-bar.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 import { checkForUpdates } from "./views/updates.js";
 
@@ -325,6 +325,7 @@ listen([
   { key: "f", shift: true, run: openFetch },
   { key: "l", shift: true, run: () => openPull() },
   { key: "m", shift: true, run: mergeSelected },
+  { key: "a", shift: true, run: openActivity },
   // In the history, ⌘⌫ deletes a branch; in the changes, ⌫ or ⌘⌫ discards
   // the selected files' changes, or the lines chosen in the diff, after asking
   { key: "Backspace", run: () => (state.view === "changes" ? discardChosen() : deleteSelectedBranch()) },
