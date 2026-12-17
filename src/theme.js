@@ -1,6 +1,6 @@
 // How Graft looks: light, dark or following the system, and its colours,
-// either klods' own or a palette made from one colour (a fixed one, or the
-// day's colour from daily-color, which changes at midnight).
+// either klods' own or a palette made from one colour (a fixed one, the day's
+// colour from daily-color, which changes at midnight, or one of your own).
 //
 // A palette is written as klods tokens, light and dark, the way
 // druewilding.com makes its daily theme: backgrounds faintly tinted with the
@@ -25,11 +25,18 @@ export const PALETTES = [
   { value: "fjord", label: "Fjord", colour: "#3a7fb0" },
   { value: "amber", label: "Amber", colour: "#d9922e" },
   { value: "rose", label: "Rose", colour: "#d9607e" },
+  { value: "own", label: "Custom", colour: null },
 ];
 
+// Your own colour, until you choose one: klods' accent, as Graft's own colours
+export const OWN_COLOUR = "#5b5bd6";
+
+export const isColour = (value) => /^#[0-9a-f]{6}$/i.test(value ?? "");
+
 // The colour a palette is made from, or null for klods' own
-export function paletteColour(palette, date = new Date()) {
+export function paletteColour(palette, { date = new Date(), own = OWN_COLOUR } = {}) {
   if (palette === "daily") return getDailyColor(date);
+  if (palette === "own") return own;
   return PALETTES.find((p) => p.value === palette)?.colour ?? null;
 }
 
@@ -98,13 +105,13 @@ export function schemeCss({ light, dark }) {
 
 // Puts a mode and palette on the page. The day's colour is worked out afresh
 // each time, so calling it again after midnight brings the new one.
-export function applyTheme({ mode, palette }) {
+export function applyTheme({ mode, palette, ownColour }) {
   const root = document.documentElement;
   if (mode === "light" || mode === "dark") root.dataset.theme = mode;
   else delete root.dataset.theme;
 
   let style = document.getElementById("graft-palette");
-  const colour = paletteColour(palette);
+  const colour = paletteColour(palette, { own: ownColour });
   if (!colour) return style?.remove();
   if (!style) {
     style = document.createElement("style");

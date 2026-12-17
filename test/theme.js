@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { contrastRatio, getDailyColor } from "daily-color";
 
-import { paletteColour, PALETTES, schemeCss, schemeFrom } from "../src/theme.js";
+import { isColour, OWN_COLOUR, paletteColour, PALETTES, schemeCss, schemeFrom } from "../src/theme.js";
 
 const colour = (name) => (tokens) => tokens[`--klods-color-${name}`];
 const [bg, fg, muted, accent, accentFg] = ["bg", "fg", "muted", "accent", "accent-fg"].map(colour);
@@ -15,8 +15,16 @@ test("Graft's own colours are klods', with no palette", () => {
 
 test("today's colour comes from daily-color, so it changes with the day", () => {
   const day = new Date(2026, 11, 25);
-  assert.equal(paletteColour("daily", day), getDailyColor(day));
-  assert.notEqual(paletteColour("daily", day), paletteColour("daily", new Date(2026, 11, 26)));
+  assert.equal(paletteColour("daily", { date: day }), getDailyColor(day));
+  assert.notEqual(paletteColour("daily", { date: day }), paletteColour("daily", { date: new Date(2026, 11, 26) }));
+});
+
+test("your own colour is the one you chose, or klods' accent until you do", () => {
+  assert.equal(paletteColour("own", { own: "#123456" }), "#123456");
+  assert.equal(paletteColour("own"), OWN_COLOUR);
+  assert.ok(isColour("#AbCdEf"));
+  assert.ok(!isColour("#abc"));
+  assert.ok(!isColour(null));
 });
 
 test("every palette's text and links read well, light and dark", () => {
