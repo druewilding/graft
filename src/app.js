@@ -126,9 +126,10 @@ export const prefs = {
   imageMode: localStorage.getItem(IMAGE_MODE) ?? "side-by-side",
   // Whether to look for a new Graft each time it opens
   checkForUpdates: localStorage.getItem(CHECK_FOR_UPDATES) === "yes",
-  // Light, dark or "system", and the colours (src/theme.js)
+  // Light, dark or "system", and the colours (src/theme.js): Moss, the
+  // green of Graft's icon and website, until another's chosen
   mode: stored(MODE, MODES, "system"),
-  palette: stored(PALETTE, PALETTES, "graft"),
+  palette: stored(PALETTE, PALETTES, "moss"),
   // The colour the "own" palette is made from
   ownColour: isColour(localStorage.getItem(OWN)) ? localStorage.getItem(OWN) : OWN_COLOUR,
 };
