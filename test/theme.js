@@ -4,9 +4,11 @@ import { test } from "node:test";
 import { contrastRatio, getDailyColor } from "daily-color";
 
 import {
+  BADGE_HUES,
   isColour,
   LANE_HUES,
   laneHues,
+  nearBadgeHues,
   OWN_COLOUR,
   paletteColour,
   PALETTES,
@@ -67,19 +69,40 @@ test("the style sheet follows the system unless a mode is chosen", () => {
 });
 
 test("no branch after the first takes a colour like the theme's", () => {
-  // Graft's green leaves out the green lanes, and comes round again for the
-  // last; Rose leaves out the pink and coral ones
-  assert.deepEqual(laneHues(134), [350, 195, 20, 320, 295, 175, 350]);
-  assert.ok(!laneHues(5).includes(350));
-  assert.ok(!laneHues(5).includes(20));
-  for (let hue = 0; hue < 360; hue += 15) assert.equal(laneHues(hue).length, 7);
+  // Graft's green leaves out the green lanes, and Rose the pink and red ones
+  assert.deepEqual(laneHues(134), [341, 190, 27, 318, 295, 165, 4]);
+  assert.deepEqual(laneHues(7), [140, 190, 318, 115, 295, 165, 215]);
+  // Whatever the theme, seven different colours, none near its own
+  const apart = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  for (let hue = 0; hue < 360; hue++) {
+    const hues = laneHues(hue);
+    assert.equal(new Set(hues).size, 7, `${hue}°`);
+    assert.ok(
+      hues.every((h) => apart(h, hue) >= 30),
+      `${hue}°`
+    );
+  }
 });
 
 test("no branch looks like a remote branch or a tag", () => {
   const apart = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
   for (const hue of LANE_HUES) {
-    for (const badge of [58, 84, 255, 263]) assert.ok(apart(hue, badge) >= 25, `${hue}° is near ${badge}°`);
+    for (const badge of Object.values(BADGE_HUES).flat()) {
+      assert.ok(apart(hue, badge) >= 25, `${hue}° is near ${badge}°`);
+    }
   }
+});
+
+test("the first branch's badge is an outline when the theme's colour is like a remote's or a tag's", () => {
+  // Fjord is blue and Amber amber; Graft's green, Iris, Heather and Rose aren't
+  assert.ok(nearBadgeHues(242));
+  assert.ok(nearBadgeHues(70));
+  for (const hue of [134, 278, 311, 7]) assert.ok(!nearBadgeHues(hue), `${hue}°`);
+  assert.equal(
+    schemeFrom("#3a7fb0").dark["--graft-first-badge-fg"],
+    schemeFrom("#3a7fb0").dark["--klods-color-accent"]
+  );
+  assert.equal(schemeFrom("#5f8f3e").dark["--graft-first-badge-fg"], undefined);
 });
 
 test("a palette's scheme colours the lanes, but a grey day keeps the usual ones", () => {

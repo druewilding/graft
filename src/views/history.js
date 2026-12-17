@@ -12,7 +12,7 @@ import { drawRow, LANE_WIDTH, ROW_HEIGHT } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
-import { commitDetails } from "./details.js";
+import { branchColour, commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
@@ -38,11 +38,10 @@ const refTitles = {
 };
 
 // lane: the colour of the commit's line in the graph, which a local branch
-// takes too. The first is the accent, as a branch's badge already is.
+// takes too (branchColour in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
   const about = ref.current ? "The current branch" : refTitles[ref.type];
-  const coloured = ref.type === "branch" && lane != null && lane !== 0;
   return badge(
     {
       variant: refVariants[ref.type],
@@ -51,7 +50,7 @@ function refBadge(ref, lane = null) {
         "graft-ref",
         ref.current && "graft-ref--current",
         ref.name.length <= 16 && "graft-ref--short",
-        coloured && `graft-ref--lane graft-lane-${lane}`,
+        ref.type === "branch" && branchColour(lane),
       ],
       // A long name is cut short, so it's in full here
       title: about ? `${ref.name}\n${about}` : ref.name,

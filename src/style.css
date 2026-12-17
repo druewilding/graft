@@ -411,25 +411,25 @@ body,
   --graft-lane: var(--klods-color-accent);
 }
 .graft-lane-1 {
-  --graft-lane: var(--graft-lane-1, light-dark(oklch(57% 0.17 150), oklch(74% 0.15 150)));
+  --graft-lane: var(--graft-lane-1, light-dark(oklch(57% 0.17 140), oklch(74% 0.15 140)));
 }
 .graft-lane-2 {
-  --graft-lane: var(--graft-lane-2, light-dark(oklch(57% 0.17 350), oklch(74% 0.15 350)));
+  --graft-lane: var(--graft-lane-2, light-dark(oklch(57% 0.17 341), oklch(74% 0.15 341)));
 }
 .graft-lane-3 {
-  --graft-lane: var(--graft-lane-3, light-dark(oklch(57% 0.17 195), oklch(74% 0.15 195)));
+  --graft-lane: var(--graft-lane-3, light-dark(oklch(57% 0.17 190), oklch(74% 0.15 190)));
 }
 .graft-lane-4 {
-  --graft-lane: var(--graft-lane-4, light-dark(oklch(57% 0.17 20), oklch(74% 0.15 20)));
+  --graft-lane: var(--graft-lane-4, light-dark(oklch(57% 0.17 27), oklch(74% 0.15 27)));
 }
 .graft-lane-5 {
-  --graft-lane: var(--graft-lane-5, light-dark(oklch(57% 0.17 320), oklch(74% 0.15 320)));
+  --graft-lane: var(--graft-lane-5, light-dark(oklch(57% 0.17 318), oklch(74% 0.15 318)));
 }
 .graft-lane-6 {
-  --graft-lane: var(--graft-lane-6, light-dark(oklch(57% 0.17 120), oklch(74% 0.15 120)));
+  --graft-lane: var(--graft-lane-6, light-dark(oklch(57% 0.17 115), oklch(74% 0.15 115)));
 }
 .graft-lane-7 {
-  --graft-lane: var(--graft-lane-7, light-dark(oklch(57% 0.17 175), oklch(74% 0.15 175)));
+  --graft-lane: var(--graft-lane-7, light-dark(oklch(57% 0.17 165), oklch(74% 0.15 165)));
 }
 
 .graft-commit__subject {
@@ -498,6 +498,15 @@ body,
 .graft-details__refs .klods-badge {
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+/* A branch on the first line has the accent, as its line does. With a
+   palette whose colour is close to a remote's or a tag's badge, it's an
+   outline instead (nearBadgeHues in src/theme.js). */
+.klods-badge.graft-ref--first {
+  background: var(--graft-first-badge-bg, var(--klods-color-accent));
+  color: var(--graft-first-badge-fg, var(--klods-color-accent-fg));
+  box-shadow: var(--graft-first-badge-ring, none);
 }
 
 /* A local branch in the colour of its line in the graph: a little darker in

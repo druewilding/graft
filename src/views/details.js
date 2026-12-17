@@ -24,10 +24,26 @@ function person(name, email, date) {
   ]);
 }
 
-function refList(refs, variant) {
+// The classes that draw a local branch's badge in the colour of its line in
+// the graph, where lane is its commit's colour (src/graph/layout.js). The
+// history's badges use it too.
+export function branchColour(lane) {
+  if (lane == null) return null;
+  return lane === 0 ? "graft-ref--first" : `graft-ref--lane graft-lane-${lane}`;
+}
+
+function refList(refs, variant, lane = null) {
   return span(
     { class: "graft-details__refs" },
-    refs.map((ref) => badge({ variant: ref.type === "remote" ? "info" : variant }, ref.name))
+    refs.map((ref) =>
+      badge(
+        {
+          variant: ref.type === "remote" ? "info" : variant,
+          class: ref.type === "branch" ? branchColour(lane) : null,
+        },
+        ref.name
+      )
+    )
   );
 }
 
@@ -38,11 +54,15 @@ function meta({ info }) {
   }
   // Every branch and tag in full, which the history may have cut short or
   // folded together
-  const refs = state.commits.find((c) => c.hash === info.hash)?.refs ?? [];
+  const index = state.commits.findIndex((c) => c.hash === info.hash);
+  const refs = state.commits[index]?.refs ?? [];
   const branches = refs.filter((ref) => ref.type === "branch" || ref.type === "remote");
   const tags = refs.filter((ref) => ref.type === "tag");
   if (branches.length > 0) {
-    rows.push([branches.length === 1 ? "Branch" : "Branches", refList(branches, "accent")]);
+    rows.push([
+      branches.length === 1 ? "Branch" : "Branches",
+      refList(branches, "accent", state.graph.rows[index]?.color),
+    ]);
   }
   if (tags.length > 0) rows.push([tags.length === 1 ? "Tag" : "Tags", refList(tags, "warning")]);
   rows.push(["Commit", code({ class: "graft-details__hash" }, info.hash)]);
