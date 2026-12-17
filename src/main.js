@@ -4,6 +4,7 @@ import "./style.css";
 import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
+import { nextExpiry } from "./activity.js";
 import {
   canCommit,
   chooseRepo,
@@ -49,7 +50,7 @@ import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { openSettings } from "./views/settings.js";
-import { openActivity, statusBar } from "./views/status-bar.js";
+import { openActivity, refreshActivity, statusBar } from "./views/status-bar.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 import { checkForUpdates } from "./views/updates.js";
 
@@ -242,6 +243,7 @@ document.documentElement.style.setProperty("--graft-row-height", `${ROW_HEIGHT}p
 
 // The scroll positions of the tab the window was last drawn for
 let drawnScroll = null;
+let expiring = null;
 
 // Redraws the whole window, keeping where each list was scrolled to (in each
 // tab) and which box had the focus
@@ -262,7 +264,13 @@ function render() {
     div({ class: "graft-main" }, mainView()),
     state.repo ? statusBar() : null,
   ]).render(app);
+  refreshActivity();
   updateMenu();
+  // Once the oldest activity is a day old, it's taken out of the status bar,
+  // its list and the menu
+  clearTimeout(expiring);
+  const wait = nextExpiry(state.activity);
+  if (wait != null) expiring = setTimeout(render, wait);
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   showRowsInView();

@@ -96,7 +96,7 @@ async function build() {
       {
         text: "Recent activity",
         accelerator: "CmdOrCtrl+Shift+A",
-        enabled: recent(state.activity).length > 0,
+        enabled: repo && recent(state.activity).length > 0,
         action: () => openActivity(),
       },
       { text: "Refresh", accelerator: "CmdOrCtrl+R", enabled: repo, action: () => refresh() },

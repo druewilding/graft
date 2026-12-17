@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { begin, KEEP, KEEP_FOR, recent, record, settle } from "../src/activity.js";
+import { begin, KEEP, KEEP_FOR, nextExpiry, recent, record, settle } from "../src/activity.js";
 
 const started = new Date(2026, 11, 15, 14, 0);
 const finished = new Date(2026, 11, 15, 14, 1);
@@ -83,4 +83,15 @@ test("forgets what's older than a day when something new starts", () => {
   const dayLater = new Date(finished.getTime() + KEEP_FOR);
   const entry = begin(log, "Pulling…", dayLater);
   assert.deepEqual(log, [entry]);
+});
+
+test("says when the oldest entry shown will be a day old", () => {
+  const log = [];
+  assert.equal(nextExpiry(log, finished), null);
+  begin(log, "Pushing…", started);
+  assert.equal(nextExpiry(log, finished), null);
+  settle(log, begin(log, "Fetching…", started), "Fetched", finished);
+  const hourLater = new Date(finished.getTime() + 60 * 60 * 1000);
+  assert.equal(nextExpiry(log, hourLater), KEEP_FOR - 60 * 60 * 1000);
+  assert.equal(nextExpiry(log, new Date(finished.getTime() + KEEP_FOR)), null);
 });
