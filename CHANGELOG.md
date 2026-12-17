@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/druewilding/graft/compare/v1.4.0...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* Show a stash as one row in the history, and apply, pop or delete it from there ([#93](https://github.com/druewilding/graft/issues/93)) ([66cbe00](https://github.com/druewilding/graft/commit/66cbe0038c303308b7eb2c36b6868ed9e427df40d63e49b47bdce875d3080b9a))
+
+
+### Documentation
+
+* Say that a stash can be applied, popped or deleted from the history ([#94](https://github.com/druewilding/graft/issues/94)) ([5ef41b8](https://github.com/druewilding/graft/commit/5ef41b81a1ece168367b1cb165058cc3e61c26481dadcfaba98aa4ec8ffbc425))
+
 ## [1.4.0](https://github.com/druewilding/graft/compare/v1.3.0...v1.4.0) (2026-12-17)
 
 
