@@ -251,6 +251,34 @@ function gallery() {
   ]);
 }
 
+// Rings: a way of seeing a repository that's Graft's own
+function rings() {
+  const point = (title, text) => div({ class: "site-rings__point" }, [h3(title), p(text)]);
+  return section({ id: "rings", class: "site-section site-rings" }, [
+    p({ class: "site-rings__eyebrow" }, "Only in Graft"),
+    heading("Your code's growth rings"),
+    p(
+      { class: "site-section__lead site-rings__lead" },
+      "Rings shows a repository the way a tree keeps its history: as a cut through the trunk. Point at a ring to see what was written then and is still there, and the commits that wrote it."
+    ),
+    shot(
+      "rings",
+      "Graft's Rings view: a repository drawn as a cross-section of a tree trunk, with its folders as wedges and its months as rings, and the oldest ring of one folder picked, listing the commits that wrote it"
+    ),
+    grid({ class: "site-rings__points", gap: 5 }, [
+      point("Every folder a wedge", "Each folder's wedge is as big as the lines it has today."),
+      point(
+        "Every ring a stretch of time",
+        "From the first commit in the middle to the latest at the bark: days for a young project, months or years for an old one."
+      ),
+      point(
+        "Thick rings, lasting code",
+        "The more of today's code was written in a ring's time, the thicker it is. A big heartwood is code that has lasted, and thick outer rings are where the work is now."
+      ),
+    ]),
+  ]);
+}
+
 function sha256() {
   return section({ class: "site-section site-sha" }, [
     hashIcon(),
@@ -396,7 +424,16 @@ function siteFooter() {
 export function renderPage() {
   return [
     siteHeader(),
-    el("main", { class: "site-main" }, [hero(), features(), gallery(), sha256(), story(), download(), involved()]),
+    el("main", { class: "site-main" }, [
+      hero(),
+      features(),
+      gallery(),
+      rings(),
+      sha256(),
+      story(),
+      download(),
+      involved(),
+    ]),
     siteFooter(),
   ]
     .map((node) => node.toString())

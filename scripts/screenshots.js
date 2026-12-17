@@ -125,6 +125,8 @@ function bridge({ tabs }) {
   };
   localStorage.setItem("graft.tabs", JSON.stringify({ paths: tabs, active: 0 }));
   localStorage.setItem("graft.imageMode", "side-by-side");
+  // Graft's own green, which matches the website's, whatever the default
+  localStorage.setItem("graft.colours", "graft");
 }
 
 const repos = makeSampleRepos(join(tmpdir(), "graft-screenshots"));
@@ -166,11 +168,11 @@ try {
     }
     await row.click();
   };
-  const shot = async (name) => {
+  const shot = async (name, on = page) => {
     // Let pictures load and nothing be moving
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: join(out, `${name}.png`) });
+    await on.waitForLoadState("networkidle");
+    await on.waitForTimeout(300);
+    await on.screenshot({ path: join(out, `${name}.png`) });
     console.log(`Took ${name}.png`);
   };
 
@@ -199,6 +201,26 @@ try {
   await page.locator(".graft-changes .graft-diff").waitFor();
   await page.locator("#graft-subject").fill("feat(feed): Put each page's excerpt in the feed");
   await shot("changes");
+
+  // Rings, in the orchard's own tab, with the heartwood of src/views picked:
+  // the first month's views that are still there, after their rewrite, and
+  // the commits that wrote them
+  const trunk = await context.newPage();
+  await trunk.exposeFunction("graftAnswer", answer);
+  await trunk.addInitScript(bridge, { tabs: [repos.orchard] });
+  await trunk.goto(server.resolvedUrls.local[0]);
+  await trunk.locator(".graft-header__views button", { hasText: "Rings" }).click();
+  await trunk.locator(".graft-rings__canvas").waitFor();
+  await trunk.locator(".graft-rings__progress").waitFor({ state: "detached" });
+  const title = () => trunk.locator(".graft-rings__title").first().textContent();
+  await trunk.locator("#graft-rings-canvas").focus();
+  for (let i = 0; i < 20 && (await title()) !== "src/views"; i++) await trunk.keyboard.press("ArrowRight");
+  // Inwards as far as it goes
+  for (let i = 0; i < 24; i++) await trunk.keyboard.press("ArrowDown");
+  await trunk.keyboard.press("Enter");
+  // No focus ring round the trunk in the picture
+  await trunk.evaluate(() => document.activeElement.blur());
+  await shot("rings", trunk);
 } finally {
   await browser.close();
   await server.close();
