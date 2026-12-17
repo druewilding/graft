@@ -40,7 +40,7 @@ import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import { wedgesFor } from "./rings.js";
 import * as selection from "./selection.js";
-import { applyTheme, isColour, MODES, OWN_COLOUR, PALETTES } from "./theme.js";
+import { applyTheme, isColour, MODES, OWN_COLOUR, PALETTES, renamedPalette } from "./theme.js";
 import { revealSelectedCommit } from "./views/history.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
@@ -51,7 +51,17 @@ const MAX_RECENT = 10;
 const IMAGE_MODE = "graft.imageMode";
 const CHECK_FOR_UPDATES = "graft.checkForUpdates";
 const MODE = "graft.mode";
-const PALETTE = "graft.palette";
+// The palette chosen. It's kept under a new name since Moss became Graft's own
+// colours (renamedPalette in src/theme.js), so choices made before are
+// read once from OLD_PALETTE and moved.
+const PALETTE = "graft.colours";
+const OLD_PALETTE = "graft.palette";
+if (localStorage.getItem(OLD_PALETTE) !== null) {
+  if (localStorage.getItem(PALETTE) === null) {
+    localStorage.setItem(PALETTE, renamedPalette(localStorage.getItem(OLD_PALETTE)));
+  }
+  localStorage.removeItem(OLD_PALETTE);
+}
 const OWN = "graft.ownColour";
 
 function newTab() {
@@ -126,10 +136,10 @@ export const prefs = {
   imageMode: localStorage.getItem(IMAGE_MODE) ?? "side-by-side",
   // Whether to look for a new Graft each time it opens
   checkForUpdates: localStorage.getItem(CHECK_FOR_UPDATES) === "yes",
-  // Light, dark or "system", and the colours (src/theme.js): Moss, the
-  // green of Graft's icon and website, until another's chosen
+  // Light, dark or "system", and the colours (src/theme.js): Graft's own
+  // green, until another's chosen
   mode: stored(MODE, MODES, "system"),
-  palette: stored(PALETTE, PALETTES, "moss"),
+  palette: stored(PALETTE, PALETTES, "graft"),
   // The colour the "own" palette is made from
   ownColour: isColour(localStorage.getItem(OWN)) ? localStorage.getItem(OWN) : OWN_COLOUR,
 };

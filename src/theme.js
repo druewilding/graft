@@ -15,12 +15,13 @@ export const MODES = [
   { value: "dark", label: "Dark" },
 ];
 
-// "graft" is klods' own colours. The rest are named after things that grow,
-// which suits a git client named after grafting.
+// "graft" is Graft's own green, from its icon and website, and "iris" klods'
+// own colours. The rest are named after things that grow too, which suits a
+// git client named after grafting.
 export const PALETTES = [
-  { value: "graft", label: "Graft", colour: null },
+  { value: "graft", label: "Graft", colour: "#5f8f3e" },
   { value: "daily", label: "Today's colour", colour: null },
-  { value: "moss", label: "Moss", colour: "#5f8f3e" },
+  { value: "iris", label: "Iris", colour: null },
   { value: "heather", label: "Heather", colour: "#9b6fb8" },
   { value: "fjord", label: "Fjord", colour: "#3a7fb0" },
   { value: "amber", label: "Amber", colour: "#d9922e" },
@@ -28,7 +29,13 @@ export const PALETTES = [
   { value: "own", label: "Custom", colour: null },
 ];
 
-// Your own colour, until you choose one: klods' accent, as Graft's own colours
+// Your own colour, until you choose one: klods' accent, as Iris has
+
+// A palette chosen before the green became Graft's own, and was called Moss,
+// when "graft" meant klods' colours, which are now Iris
+export function renamedPalette(old) {
+  return { graft: "iris", moss: "graft" }[old] ?? old;
+}
 export const OWN_COLOUR = "#5b5bd6";
 
 export const isColour = (value) => /^#[0-9a-f]{6}$/i.test(value ?? "");

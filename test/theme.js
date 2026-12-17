@@ -3,14 +3,21 @@ import { test } from "node:test";
 
 import { contrastRatio, getDailyColor } from "daily-color";
 
-import { isColour, OWN_COLOUR, paletteColour, PALETTES, schemeCss, schemeFrom } from "../src/theme.js";
+import { isColour, OWN_COLOUR, paletteColour, PALETTES, renamedPalette, schemeCss, schemeFrom } from "../src/theme.js";
 
 const colour = (name) => (tokens) => tokens[`--klods-color-${name}`];
 const [bg, fg, muted, accent, accentFg] = ["bg", "fg", "muted", "accent", "accent-fg"].map(colour);
 
-test("Graft's own colours are klods', with no palette", () => {
-  assert.equal(paletteColour("graft"), null);
+test("Graft's own colours are its green, and Iris is klods', with no palette", () => {
+  assert.equal(paletteColour("graft"), "#5f8f3e");
+  assert.equal(paletteColour("iris"), null);
   assert.equal(paletteColour("nonsense"), null);
+});
+
+test("a palette chosen before Moss became Graft's own keeps its colours", () => {
+  assert.equal(renamedPalette("moss"), "graft");
+  assert.equal(renamedPalette("graft"), "iris");
+  assert.equal(renamedPalette("amber"), "amber");
 });
 
 test("today's colour comes from daily-color, so it changes with the day", () => {
