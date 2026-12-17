@@ -460,6 +460,28 @@ export function drawRings() {
   watchSize(canvas);
 }
 
+// The trunk is painted again straight away when the colours change: a palette
+// or mode chosen in Settings (src/theme.js swaps the style sheet in <head> and
+// sets data-theme), or the system going light or dark
+function repaint() {
+  if (drawn?.canvas.isConnected) paint(drawn.canvas, drawn.s);
+}
+let repainting = false;
+function repaintSoon() {
+  if (repainting) return;
+  repainting = true;
+  requestAnimationFrame(() => {
+    repainting = false;
+    repaint();
+  });
+}
+new MutationObserver(repaintSoon).observe(document.head, { childList: true, subtree: true, characterData: true });
+new MutationObserver(repaintSoon).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme"],
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaintSoon);
+
 // Each redraw of the window makes a new canvas, which is watched instead
 let watcher = null;
 let watched = null;
