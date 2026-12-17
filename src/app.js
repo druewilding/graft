@@ -36,6 +36,7 @@ import {
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
+import { parseBlame, parseTextFiles, parseTree, wedgesFor } from "./rings.js";
 import * as selection from "./selection.js";
 import { applyTheme, isColour, MODES, OWN_COLOUR, PALETTES } from "./theme.js";
 import { revealSelectedCommit } from "./views/history.js";
@@ -97,6 +98,9 @@ function newTab() {
     forge: null,
     // What its remotes' sites call a request to merge a branch, for the menus
     requestWord: "pull request",
+    // Rings: what's been read of who wrote each file's lines, once the view
+    // has been shown (see loadRings)
+    rings: null,
   };
 }
 
@@ -390,6 +394,95 @@ export async function refresh(tab = current()) {
 export function setView(view) {
   current().view = view;
   redraw();
+}
+
+// Rings
+
+// How many files' history are read at once
+const READ_AT_ONCE = 6;
+
+// Reads who wrote each line of every text file in the last commit, for the
+// rings view (src/rings.js), a few files at a time, redrawing as it goes. A
+// file whose blob was read before isn't read again, so after a commit only the
+// files it changed are. Nothing happens while the last commit is the one read.
+export async function loadRings(tab = current()) {
+  if (!tab.repo || !tab.status) return;
+  const head = tab.status.branch.oid ?? null;
+  tab.rings ??= { head: undefined, files: [], wedges: [], blames: new Map(), cache: new Map(), unread: 0, pick: null };
+  const rings = tab.rings;
+  if (rings.head === head) return;
+  // No files while they're being listed
+  Object.assign(rings, { head, files: null, wedges: [], blames: new Map(), unread: 0, error: null });
+  if (!head) {
+    rings.files = [];
+    return redraw();
+  }
+  const git = gitIn(tab);
+  try {
+    const [text, tree] = await Promise.all([git("text_files"), git("tree")]);
+    if (rings.head !== head) return;
+    rings.files = parseTextFiles(text);
+    rings.wedges = wedgesFor(rings.files);
+    const blobs = parseTree(tree);
+    const keyOf = (path) => `${blobs.get(path)}\0${path}`;
+    // Every wedge grows at once: one file from each in turn
+    const queues = rings.wedges.map((wedge) => [...wedge.paths]);
+    const todo = [];
+    while (queues.some((queue) => queue.length > 0)) {
+      for (const queue of queues) if (queue.length > 0) todo.push(queue.shift());
+    }
+    const unread = todo.filter((path) => {
+      const known = rings.cache.get(keyOf(path));
+      if (known) rings.blames.set(path, known);
+      return !known;
+    });
+    rings.unread = unread.length;
+    redraw();
+    const read = async () => {
+      while (unread.length > 0 && rings.head === head) {
+        const path = unread.shift();
+        try {
+          const blame = parseBlame(await git("blame", { path }));
+          rings.cache.set(keyOf(path), blame);
+          if (rings.head === head) rings.blames.set(path, blame);
+        } catch {
+          // A file git can't say this about is left out
+        }
+        if (rings.head !== head) return;
+        rings.unread -= 1;
+        redrawSoon();
+      }
+    };
+    await Promise.all(Array.from({ length: READ_AT_ONCE }, read));
+    // Only what's in the last commit is kept
+    if (rings.head === head) {
+      rings.cache = new Map(
+        todo.filter((path) => rings.cache.has(keyOf(path))).map((path) => [keyOf(path), rings.cache.get(keyOf(path))])
+      );
+    }
+  } catch (error) {
+    if (rings.head === head) {
+      rings.files ??= [];
+      rings.error = String(error);
+    }
+  }
+  redraw();
+}
+
+// The ring and folder clicked on, kept while the view is redrawn: { key, start }
+export function pickRing(pick) {
+  const tab = current();
+  if (tab.rings) tab.rings.pick = pick;
+  redraw();
+}
+
+// Redraws at most this often while the rings are being read
+let soon = null;
+function redrawSoon() {
+  soon ??= setTimeout(() => {
+    soon = null;
+    redraw();
+  }, 200);
 }
 
 // Diffs, shared by the history and changes views. Pictures are shown as

@@ -164,6 +164,32 @@ async fn log(repo: String) -> Result<String, String> {
     )
 }
 
+/// Each text file in the last commit and how many lines it has, for the rings
+/// view, which src/rings.js reads. Exit code 1 means there are none.
+#[tauri::command]
+async fn text_files(repo: String) -> Result<String, String> {
+    run(
+        &repo,
+        &["grep", "--no-color", "-z", "-I", "-c", "-e", "", "HEAD"],
+        None,
+        &[1],
+    )
+}
+
+/// Every file in the last commit, with its blob, which src/rings.js reads, so
+/// the rings view only reads again the files that have changed
+#[tauri::command]
+async fn tree(repo: String) -> Result<String, String> {
+    git(&repo, &["ls-tree", "-r", "-z", "HEAD"])
+}
+
+/// Which commit wrote each line of a file, as of the last commit, which
+/// src/rings.js reads
+#[tauri::command]
+async fn blame(repo: String, path: String) -> Result<String, String> {
+    git(&repo, &["blame", "--incremental", "HEAD", "--", &path])
+}
+
 /// The current branch and every changed file, which src/git/status.js reads
 #[tauri::command]
 async fn status(repo: String) -> Result<String, String> {
@@ -932,6 +958,9 @@ pub fn run_app() {
             opened_folders,
             open_repo,
             log,
+            text_files,
+            tree,
+            blame,
             status,
             remotes,
             forge_settings,

@@ -49,6 +49,7 @@ import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
+import { drawRings, ringsView } from "./views/rings.js";
 import { openSettings } from "./views/settings.js";
 import { openActivity, refreshActivity, statusBar } from "./views/status-bar.js";
 import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
@@ -151,6 +152,7 @@ function appHeader() {
     buttonGroup({ class: "graft-header__views" }, [
       viewButton("history", "History", "1"),
       viewButton("changes", changes ? `Changes (${changes})` : "Changes", "2"),
+      viewButton("rings", "Rings", "3"),
     ]),
     actions(),
   ]);
@@ -234,7 +236,8 @@ function welcome() {
 
 function mainView() {
   if (!state.repo) return welcome();
-  return state.view === "changes" ? changesView() : historyView();
+  if (state.view === "changes") return changesView();
+  return state.view === "rings" ? ringsView() : historyView();
 }
 
 // Every row in the history is this tall, in the CSS as well, since its
@@ -274,6 +277,7 @@ function render() {
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
   for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
   showRowsInView();
+  drawRings();
   if (focused) document.getElementById(focused)?.focus();
 }
 
@@ -288,7 +292,7 @@ async function arrow(step, shift = false) {
       moveSelection(step);
       revealSelectedCommit();
     }
-  } else {
+  } else if (state.view === "changes") {
     await moveFileCursor(step, { shift });
     document.querySelector(".graft-file--current")?.scrollIntoView({ block: "nearest" });
   }
@@ -328,6 +332,7 @@ listen([
   { key: ",", run: openSettings },
   { key: "1", run: () => setView("history") },
   { key: "2", run: () => setView("changes") },
+  { key: "3", run: () => setView("rings") },
   { key: "b", shift: true, run: openNewBranch },
   { key: "p", shift: true, run: () => openPush(currentBranch()) },
   { key: "f", shift: true, run: openFetch },
