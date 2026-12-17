@@ -73,7 +73,7 @@ const ALSO = [
   "Amend the last commit, and force push it",
   "Cherry-pick a commit onto your branch",
   "Merge, and fix any conflicts in Changes",
-  "Stash just the files you choose, with a name",
+  "Stash just the files you choose, then apply, pop or delete the stash",
   "Discard changes, after asking first",
   "Rename branches, and delete them here or on a remote",
   "Messages with Markdown, tables, emoji and links",

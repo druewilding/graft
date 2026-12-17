@@ -13,7 +13,8 @@ Graft can:
 - merge a branch, tag or commit into the one you're on, and fix any conflicts
 - cherry-pick a commit onto the branch you're on
 - stage and unstage files, or just some of their hunks and lines, show what's changed in them, and commit, or amend the last commit
-- stash the changes to the files you choose, with a name for the stash, or discard them, whole or a hunk or a few lines at a time
+- stash the changes to the files you choose, with a name for the stash, then apply, pop or delete it from the history
+- discard changes, whole or a hunk or a few lines at a time
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub or a merge request on GitLab
 - compare pictures side by side, with a swipe, or as an onion skin
 - check for updates, and install them, from its settings, or each time it opens
