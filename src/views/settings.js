@@ -11,6 +11,8 @@ import {
   closeModal,
   code,
   div,
+  field,
+  input,
   modal,
   modalActions,
   modalBody,
@@ -30,7 +32,7 @@ import {
   tabs,
 } from "klods-js";
 
-import { openLink, prefs, setCheckForUpdates, setMode, setPalette } from "../app.js";
+import { openLink, prefs, setCheckForUpdates, setMode, setOwnColour, setPalette } from "../app.js";
 import { MODES, paletteColour, PALETTES } from "../theme.js";
 import { checkForUpdates } from "./updates.js";
 
@@ -42,6 +44,15 @@ const SETTERS = {
   mode: (input) => setMode(input.value),
   palette: (input) => setPalette(input.value),
 };
+
+// Your own colour changes the page as it's picked, and chooses its palette
+function pickOwnColour(event) {
+  const colour = event.target.value;
+  setOwnColour(colour);
+  const dialog = event.target.closest(".graft-settings");
+  dialog.querySelector('[name="palette"][value="own"]').checked = true;
+  dialog.querySelector(".graft-settings__swatch--own").style.background = colour;
+}
 
 export async function openSettings() {
   if (document.querySelector(".graft-settings")) return;
@@ -92,15 +103,17 @@ function appearance() {
           class: "graft-settings__palette",
           label: [
             span({
-              class: "graft-settings__swatch",
-              // Graft's own is klods' accent, which a palette replaces
-              style: `background: ${value === "graft" ? "light-dark(#5b5bd6, #8a8aff)" : (colour ?? today)}`,
+              class: ["graft-settings__swatch", value === "own" && "graft-settings__swatch--own"],
+              style: `background: ${swatch(value, colour, today)}`,
               "aria-hidden": "true",
             }),
             label,
           ],
         })
       )
+    ),
+    field({ label: "Custom colour" }, (id) =>
+      input({ type: "color", id, name: "ownColour", value: prefs.ownColour, oninput: pickOwnColour })
     ),
     p({ class: "graft-settings__note" }, [
       "Today's colour is ",
@@ -119,6 +132,15 @@ function appearance() {
       ". It changes at midnight.",
     ]),
   ]);
+}
+
+// The colour by each palette's name
+function swatch(value, colour, today) {
+  // Graft's own is klods' accent, which a palette replaces
+  if (value === "graft") return "light-dark(#5b5bd6, #8a8aff)";
+  if (value === "daily") return today;
+  if (value === "own") return prefs.ownColour;
+  return colour;
 }
 
 function updates(version) {

@@ -36,7 +36,7 @@ import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
 import * as selection from "./selection.js";
-import { applyTheme, MODES, PALETTES } from "./theme.js";
+import { applyTheme, isColour, MODES, OWN_COLOUR, PALETTES } from "./theme.js";
 import { revealSelectedCommit } from "./views/history.js";
 import { openUpdateBranch } from "./views/update-branch.js";
 
@@ -48,6 +48,7 @@ const IMAGE_MODE = "graft.imageMode";
 const CHECK_FOR_UPDATES = "graft.checkForUpdates";
 const MODE = "graft.mode";
 const PALETTE = "graft.palette";
+const OWN = "graft.ownColour";
 
 function newTab() {
   return {
@@ -120,6 +121,8 @@ export const prefs = {
   // Light, dark or "system", and the colours (src/theme.js)
   mode: stored(MODE, MODES, "system"),
   palette: stored(PALETTE, PALETTES, "graft"),
+  // The colour the "own" palette is made from
+  ownColour: isColour(localStorage.getItem(OWN)) ? localStorage.getItem(OWN) : OWN_COLOUR,
 };
 
 // A stored choice, if it's still one of the choices
@@ -451,6 +454,14 @@ export function setPalette(palette) {
   prefs.palette = palette;
   localStorage.setItem(PALETTE, palette);
   showTheme();
+}
+
+// Choosing a colour of your own also chooses it as the palette
+export function setOwnColour(colour) {
+  if (!isColour(colour)) return;
+  prefs.ownColour = colour;
+  localStorage.setItem(OWN, colour);
+  setPalette("own");
 }
 
 export function setCheckForUpdates(on) {
