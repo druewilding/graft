@@ -4,7 +4,16 @@
 
 import { badge, code, div, p, raw, span } from "klods-js";
 
-import { currentBranch, headCommit, requestName, selectCommit, setHistoryFocus, state, switchBranch } from "../app.js";
+import {
+  applyStash,
+  currentBranch,
+  headCommit,
+  requestName,
+  selectCommit,
+  setHistoryFocus,
+  state,
+  switchBranch,
+} from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
 import { LOG_LIMIT } from "../git/log.js";
 import { isAncestor } from "../graph/ancestry.js";
@@ -13,6 +22,7 @@ import { shortcutLabel } from "../keys.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { branchColour, commitDetails } from "./details.js";
+import { openDropStash } from "./drop-stash.js";
 import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
@@ -152,6 +162,21 @@ function refItems(ref) {
 // what can be done with the commit itself
 function commitMenu(event, commit) {
   selectCommit(commit.hash);
+  // A stash isn't a commit to merge or build on, only to keep or delete
+  if (commit.stash) {
+    return showMenu(event, [
+      { label: "Apply the stash", disabled: Boolean(state.busy), run: () => applyStash(commit) },
+      {
+        label: "Pop the stash (apply it, then delete it)",
+        disabled: Boolean(state.busy),
+        run: () => applyStash(commit, true),
+      },
+      "-",
+      { label: "Delete the stash…", shortcut: shortcutLabel("Backspace"), run: () => openDropStash(commit) },
+      "-",
+      { label: "Copy the commit's hash", run: () => navigator.clipboard.writeText(commit.hash) },
+    ]);
+  }
   const refs = commit.refs.flatMap((ref) => {
     const items = refItems(ref);
     return items ? [{ label: ref.name, items }] : [];

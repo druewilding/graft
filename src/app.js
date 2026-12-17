@@ -641,6 +641,10 @@ export async function selectCommit(hash) {
     ]);
     // Someone may have moved on to another commit while these loaded
     if (tab.selectedCommit !== hash) return;
+    // A stash's other parents are git's bookkeeping, hidden from the history
+    // (foldStash in src/git/log.js), so it isn't shown as a merge
+    const listed = tab.commits.find((c) => c.hash === hash);
+    if (listed?.stash) info.parents = listed.parents;
     tab.details = { hash, info, files, selectedFile: null, diff: null };
     if (files.length > 0) await loadCommitFile(tab, files[0]);
   } catch (error) {
@@ -1292,6 +1296,27 @@ export async function stashFiles(files, message) {
   const what = files.length === 1 ? files[0].path : `${files.length} files`;
   const done = await act(tab, "Stashing…", "stash_files", { paths, message }, () => `Stashed ${what}`);
   if (done) await selectFiles(tab, tab.files.staged, selection.EMPTY);
+  return done;
+}
+
+// Puts a stash's changes back in your files, and with `pop`, deletes it
+// after (not when they clash with your files: git keeps it then)
+export async function applyStash(commit, pop = false) {
+  const tab = current();
+  return act(
+    tab,
+    pop ? "Popping the stash…" : "Applying the stash…",
+    "apply_stash",
+    { commit: commit.hash, pop },
+    () => (pop ? "Popped the stash" : "Applied the stash")
+  );
+}
+
+// Deletes a stash, then selects the commit it was made on
+export async function dropStash(commit) {
+  const tab = current();
+  const done = await act(tab, "Deleting the stash…", "drop_stash", { commit: commit.hash }, () => "Deleted the stash");
+  if (done && tab.selectedCommit === commit.hash && tab === current()) await selectCommit(commit.parents[0]);
   return done;
 }
 

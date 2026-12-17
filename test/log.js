@@ -79,3 +79,27 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
   );
   assert.deepEqual(parseRefs(""), []);
 });
+
+test("folds a stash into one row just above the commit it was made on", () => {
+  const [stash, index, untracked, newer, base, old] = ["1", "2", "3", "4", "5", "6"].map((c) => c.repeat(64));
+  const row = (hash, parents, refs, subject) =>
+    record([hash, hash.slice(0, 7), parents, refs, "Drue", "drue@example.com", "1765700000", subject]);
+  const output = [
+    row(stash, `${base} ${index} ${untracked}`, "refs/stash", "On twig: Graft: your changes"),
+    row(untracked, "", "", "untracked files on twig: 5555555 Grow"),
+    row(index, base, "", "index on twig: 5555555 Grow"),
+    row(newer, base, "HEAD -> refs/heads/main", "Newer"),
+    row(base, old, "refs/heads/twig", "Grow"),
+    row(old, "", "", "Start"),
+  ].join("\0");
+  const commits = parseLog(output);
+  assert.deepEqual(
+    commits.map((c) => c.hash),
+    [newer, stash, base, old]
+  );
+  const folded = commits[1];
+  assert.deepEqual(folded.parents, [base]);
+  assert.equal(folded.subject, "Graft: your changes");
+  assert.deepEqual(folded.refs, [{ type: "stash", name: "stash@{0}" }]);
+  assert.equal(folded.stash, true);
+});

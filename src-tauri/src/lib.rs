@@ -469,6 +469,36 @@ async fn stash_files(repo: String, paths: Vec<String>, message: String) -> Resul
     git(&repo, &args).map(|_| ())
 }
 
+/// Deletes a stash
+#[tauri::command]
+async fn drop_stash(repo: String, commit: String) -> Result<String, String> {
+    let name = stash_named(&repo, &commit)?;
+    git(&repo, &["stash", "drop", &name])
+}
+
+/// Puts a stash's changes back in the working tree, and with `pop`, deletes
+/// it once they're back. Git refuses if they'd overwrite changes you haven't
+/// committed; if they clash with what's there, it marks the clashes and keeps
+/// the stash, even when popping.
+#[tauri::command]
+async fn apply_stash(repo: String, commit: String, pop: bool) -> Result<String, String> {
+    let name = stash_named(&repo, &commit)?;
+    git(&repo, &["stash", if pop { "pop" } else { "apply" }, &name])
+}
+
+/// A stash's name (stash@{n}), found by its commit rather than trusting a
+/// place in the list, so a stash made or dropped since the window last
+/// looked can't make it act on the wrong one
+fn stash_named(repo: &str, commit: &str) -> Result<String, String> {
+    check_commit(commit)?;
+    let list = git(repo, &["stash", "list", "--format=%H"])?;
+    let place = list
+        .lines()
+        .position(|hash| hash == commit)
+        .ok_or("That stash isn't there any more")?;
+    Ok(format!("stash@{{{place}}}"))
+}
+
 /// `reset` rather than `restore --staged`, which can't unstage before the
 /// first commit. While amending, it unstages back to the commit before the
 /// last one, so the files come out of the amended commit.
@@ -995,6 +1025,8 @@ pub fn run_app() {
             discard,
             clean,
             stash_files,
+            drop_stash,
+            apply_stash,
             commit,
             create_branch,
             switch_branch,
