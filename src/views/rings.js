@@ -7,6 +7,7 @@ import { toOklch } from "daily-color";
 import { button, code, div, el, h2, li, p, span, ul } from "klods-js";
 
 import { loadRings, pickRing, selectCommit, setView, state } from "../app.js";
+import { friendlyDate } from "../dates.js";
 import { ringEdges, trunk } from "../rings.js";
 import { revealSelectedCommit } from "./history.js";
 import { spinner } from "./status-bar.js";
@@ -364,7 +365,9 @@ function overview(t, rings) {
 function bandDetails(t, band) {
   const { wedge, k } = band;
   const total = wedge.counts.reduce((a, b) => a + b, 0);
-  const commits = Object.entries(wedge.wrote[k]).sort((a, b) => b[1] - a[1]);
+  // Newest first
+  const time = (hash) => t.commits[hash]?.time ?? 0;
+  const commits = Object.entries(wedge.wrote[k]).sort((a, b) => time(b[0]) - time(a[0]));
   const known = new Map(state.commits.map((commit) => [commit.hash, commit]));
   return [
     h2({ class: "graft-rings__title" }, wedge.label),
@@ -383,9 +386,20 @@ function bandDetails(t, band) {
           { class: "graft-rings__commits" },
           commits.map(([hash, lines]) => {
             const commit = known.get(hash);
+            // When, the whole subject, which the panel may cut short, who,
+            // and how much of it is left
+            const { summary = "", author = "" } = t.commits[hash] ?? {};
+            const title = [
+              time(hash) ? friendlyDate(new Date(time(hash))) : null,
+              summary,
+              author,
+              `${number(lines)} ${lines === 1 ? "line" : "lines"} still here`,
+            ]
+              .filter(Boolean)
+              .join("\n");
             const about = [
               commit ? code({ class: "graft-rings__hash" }, commit.shortHash) : null,
-              span({ class: "graft-rings__subject" }, t.commits[hash]?.summary ?? ""),
+              span({ class: "graft-rings__subject" }, summary),
               span({ class: "graft-rings__lines" }, number(lines)),
             ];
             return li(
@@ -394,12 +408,12 @@ function bandDetails(t, band) {
                     {
                       variant: "ghost",
                       class: "graft-rings__commit",
-                      title: "Show this commit in the history",
+                      title: `${title}\nClick to show it in the history`,
                       onclick: () => showCommit(hash),
                     },
                     about
                   )
-                : div({ class: "graft-rings__commit" }, about)
+                : div({ class: "graft-rings__commit", title }, about)
             );
           })
         )
