@@ -322,6 +322,10 @@ html {
   color: var(--klods-color-accent);
 }
 
+.site-nowrap {
+  white-space: nowrap;
+}
+
 .site-feature kbd {
   font-size: 0.85em;
 }
