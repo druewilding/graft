@@ -19,6 +19,7 @@ import {
   modalTitle,
   openModal,
   p,
+  stack,
 } from "klods-js";
 
 import { createBranch, headCommit, state } from "../app.js";
@@ -54,20 +55,22 @@ export function openNewBranch(at = null) {
         },
         [
           modalHeader([modalTitle("New branch"), modalClose()]),
-          modalBody([
-            p(["From ", code(commit?.shortHash ?? start), commit ? ` ${commit.subject}` : ""]),
-            field({ label: "Name" }, (id) =>
-              input({
-                id,
-                name: "name",
-                autofocus: true,
-                autocomplete: "off",
-                spellcheck: "false",
-                required: true,
-              })
-            ),
-            checkbox({ label: "Switch to it", name: "switch", checked: true }),
-          ]),
+          modalBody(
+            stack({ class: "graft-dialog" }, [
+              p(["From ", code(commit?.shortHash ?? start), commit ? ` ${commit.subject}` : ""]),
+              field({ label: "Name" }, (id) =>
+                input({
+                  id,
+                  name: "name",
+                  autofocus: true,
+                  autocomplete: "off",
+                  spellcheck: "false",
+                  required: true,
+                })
+              ),
+              checkbox({ label: "Switch to it", name: "switch", checked: true }),
+            ])
+          ),
           modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Make the branch")]),
         ]
       )
