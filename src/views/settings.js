@@ -1,6 +1,6 @@
-// Settings (⌘, or Ctrl+,), for every tab, in tabs of their own: General
-// (which Graft this is, and checking for a newer one) and Appearance (light
-// or dark, and the colours). Each setting is kept, and shown, as soon as it
+// Settings (⌘, or Ctrl+,), for every tab, in tabs of their own: Appearance
+// (light or dark, and the colours) and Updates (which Graft this is, and
+// checking for a newer one). Each setting is kept, and shown, as soon as it
 // changes.
 
 import { getVersion } from "@tauri-apps/api/app";
@@ -59,8 +59,8 @@ export async function openSettings() {
         modalHeader([modalTitle("Settings"), modalClose()]),
         modalBody(
           tabs({ class: "graft-settings__tabs" }, [
-            tabPanel({ label: "General" }, general(version)),
             tabPanel({ label: "Appearance" }, appearance()),
+            tabPanel({ label: "Updates" }, updates(version)),
           ])
         ),
         modalActions([modalDismiss("Close")]),
@@ -68,27 +68,6 @@ export async function openSettings() {
     ]
   ).render(document.body);
   openModal(dialog);
-}
-
-function general(version) {
-  return stack({ class: "graft-dialog" }, [
-    version ? p(`You have Graft ${version}.`) : null,
-    checkbox({
-      label: "Check for updates when Graft opens",
-      name: "checkForUpdates",
-      checked: prefs.checkForUpdates,
-    }),
-    button(
-      {
-        class: "graft-settings__check",
-        onclick: (event) => {
-          closeModal(event.target);
-          checkForUpdates();
-        },
-      },
-      "Check for updates now…"
-    ),
-  ]);
 }
 
 function appearance() {
@@ -134,5 +113,26 @@ function appearance() {
       ),
       ". It changes at midnight.",
     ]),
+  ]);
+}
+
+function updates(version) {
+  return stack({ class: "graft-dialog" }, [
+    version ? p(`You have Graft ${version}.`) : null,
+    checkbox({
+      label: "Check for updates when Graft opens",
+      name: "checkForUpdates",
+      checked: prefs.checkForUpdates,
+    }),
+    button(
+      {
+        class: "graft-settings__check",
+        onclick: (event) => {
+          closeModal(event.target);
+          checkForUpdates();
+        },
+      },
+      "Check for updates now…"
+    ),
   ]);
 }
