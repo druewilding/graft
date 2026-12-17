@@ -20,6 +20,7 @@ test("doesn't commit with nothing staged, no message, or while busy", () => {
   assert.equal(whyNotCommit({ ...ready, staged: 0 }), "Stage some changes first");
   assert.equal(whyNotCommit({ ...ready, message: "  \n " }), "Write a commit message first");
   assert.equal(whyNotCommit({ ...ready, busy: true }), "Graft is busy");
+  assert.equal(whyNotCommit({ ...ready, message: "\n\nJust a description" }), "Write a subject first");
 });
 
 test("amends with only a new message, or only new files", () => {

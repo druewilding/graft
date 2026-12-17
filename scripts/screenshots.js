@@ -194,7 +194,7 @@ try {
   await page.locator(".graft-header__views button", { hasText: "Changes" }).click();
   await page.locator(".graft-file", { hasText: "feed.js" }).click();
   await page.locator(".graft-changes .graft-diff").waitFor();
-  await page.locator("#graft-message").fill("feat(feed): Put each page's excerpt in the feed");
+  await page.locator("#graft-subject").fill("feat(feed): Put each page's excerpt in the feed");
   await shot("changes");
 } finally {
   await browser.close();

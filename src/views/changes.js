@@ -1,7 +1,7 @@
 // What's changed in the working tree: unstaged and staged files, the selected
 // file's diff, and the commit message
 
-import { alert, badge, button, checkbox, div, h2, p, span, textarea } from "klods-js";
+import { alert, badge, button, checkbox, div, el, h2, p, span, textarea } from "klods-js";
 
 import {
   abortInProgress,
@@ -16,6 +16,7 @@ import {
   dragToLine,
   filesFor,
   isSelected,
+  replaceMessage,
   setAmend,
   setMessage,
   stage,
@@ -24,6 +25,7 @@ import {
   toggleFiles,
   unstage,
 } from "../app.js";
+import { pasteIntoSubject } from "../git/message.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
 import { fileDiff, pressOnly } from "./diff.js";
@@ -135,6 +137,35 @@ function fileList(title, files, staged) {
 // The commit button's shortcut, or why it can't be pressed yet
 const commitTitle = () => commitBlocker() ?? shortcutLabel("Enter");
 
+// Typing doesn't draw the window again, so only the button changes
+function messageChanged() {
+  const button = document.getElementById("graft-commit");
+  button.disabled = !canCommit();
+  button.title = commitTitle();
+}
+
+// A whole message pasted into the subject: its first line stays there, and
+// the rest goes into the description, unless something's written there
+function pasteIntoSubjectBox(event) {
+  const box = event.target;
+  const text = event.clipboardData.getData("text/plain");
+  const pasted = pasteIntoSubject(state.message, box.selectionStart, box.selectionEnd, text);
+  if (!pasted) return;
+  event.preventDefault();
+  replaceMessage(pasted.message);
+  box.value = pasted.message.subject;
+  box.setSelectionRange(pasted.cursor, pasted.cursor);
+  document.getElementById("graft-description").value = pasted.message.description;
+  messageChanged();
+}
+
+// ↩ in the subject goes on to the description, as a new line would
+function subjectKey(event) {
+  if (event.key !== "Enter" || event.metaKey || event.ctrlKey || event.isComposing) return;
+  event.preventDefault();
+  document.getElementById("graft-description").focus();
+}
+
 function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
@@ -153,21 +184,36 @@ function commitBox() {
           `That commit is on ${status.branch.upstream} already, so you'll need to tick Force push when you push it.`
         )
       : null,
+    // klods' input() keeps oninput only for ranges and colours, so this is
+    // made as it would make it
+    el("input", {
+      type: "text",
+      id: "graft-subject",
+      class: "klods-input graft-commit-box__subject",
+      value: state.message.subject,
+      placeholder: "Subject",
+      "aria-label": "Commit subject",
+      spellcheck: "true",
+      oninput: (event) => {
+        setMessage("subject", event.target.value);
+        messageChanged();
+      },
+      onpaste: pasteIntoSubjectBox,
+      onkeydown: subjectKey,
+    }),
     textarea(
       {
-        id: "graft-message",
-        class: "graft-commit-box__message",
+        id: "graft-description",
+        class: "graft-commit-box__description",
         rows: 4,
-        placeholder: "Commit message",
-        "aria-label": "Commit message",
+        placeholder: "Description",
+        "aria-label": "Commit description",
         oninput: (event) => {
-          setMessage(event.target.value);
-          const button = document.getElementById("graft-commit");
-          button.disabled = !canCommit();
-          button.title = commitTitle();
+          setMessage("description", event.target.value);
+          messageChanged();
         },
       },
-      state.message
+      state.message.description
     ),
     button(
       {

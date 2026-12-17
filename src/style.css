@@ -688,10 +688,14 @@ dialog.klods-modal::backdrop {
   font-size: var(--klods-font-size-sm);
 }
 
-.graft-commit-box__message {
-  resize: vertical;
+.graft-commit-box__subject,
+.graft-commit-box__description {
   font-family: var(--klods-font-mono);
   font-size: var(--klods-font-size-sm);
+}
+
+.graft-commit-box__description {
+  resize: vertical;
 }
 
 .graft-changes__diff {
