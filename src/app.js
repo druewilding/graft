@@ -1299,6 +1299,14 @@ export async function stashFiles(files, message) {
   return done;
 }
 
+// Deletes a stash, then selects the commit it was made on
+export async function dropStash(commit) {
+  const tab = current();
+  const done = await act(tab, "Deleting the stash…", "drop_stash", { commit: commit.hash }, () => "Deleted the stash");
+  if (done && tab.selectedCommit === commit.hash && tab === current()) await selectCommit(commit.parents[0]);
+  return done;
+}
+
 // The selected files that can be discarded, in the list the selection is in
 export function discardable() {
   const tab = current();

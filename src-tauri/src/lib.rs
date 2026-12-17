@@ -469,6 +469,20 @@ async fn stash_files(repo: String, paths: Vec<String>, message: String) -> Resul
     git(&repo, &args).map(|_| ())
 }
 
+/// Deletes a stash, found by its commit rather than its place in the list
+/// (stash@{n}), so a stash made or dropped since the window last looked
+/// can't make it delete the wrong one
+#[tauri::command]
+async fn drop_stash(repo: String, commit: String) -> Result<String, String> {
+    check_commit(&commit)?;
+    let list = git(&repo, &["stash", "list", "--format=%H"])?;
+    let place = list
+        .lines()
+        .position(|hash| hash == commit)
+        .ok_or("That stash isn't there any more")?;
+    git(&repo, &["stash", "drop", &format!("stash@{{{place}}}")])
+}
+
 /// `reset` rather than `restore --staged`, which can't unstage before the
 /// first commit. While amending, it unstages back to the commit before the
 /// last one, so the files come out of the amended commit.
@@ -995,6 +1009,7 @@ pub fn run_app() {
             discard,
             clean,
             stash_files,
+            drop_stash,
             commit,
             create_branch,
             switch_branch,

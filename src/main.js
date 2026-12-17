@@ -43,6 +43,7 @@ import { applyTheme } from "./theme.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openDiscard, openDiscardLines } from "./views/discard.js";
+import { openDropStash } from "./views/drop-stash.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
 import { showMenu } from "./views/menu.js";
@@ -304,6 +305,7 @@ async function arrow(step, shift = false) {
 function deleteSelectedBranch() {
   if (state.view !== "history") return;
   const commit = state.commits.find((c) => c.hash === state.selectedCommit);
+  if (commit?.stash) return openDropStash(commit);
   const refs = commit?.refs ?? [];
   // Your own branches first, since deleting a remote one is for everyone
   const branches = [
