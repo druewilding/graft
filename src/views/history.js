@@ -12,7 +12,7 @@ import { drawRow, LANE_WIDTH, ROW_HEIGHT } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
-import { commitDetails } from "./details.js";
+import { branchColour, commitDetails } from "./details.js";
 import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
@@ -37,14 +37,21 @@ const refTitles = {
   other: "",
 };
 
-function refBadge(ref) {
+// lane: the colour of the commit's line in the graph, which a local branch
+// takes too (branchColour in src/views/details.js)
+function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
   const about = ref.current ? "The current branch" : refTitles[ref.type];
   return badge(
     {
       variant: refVariants[ref.type],
       // Short names like main stay whole, so the long ones shrink instead
-      class: ["graft-ref", ref.current && "graft-ref--current", ref.name.length <= 16 && "graft-ref--short"],
+      class: [
+        "graft-ref",
+        ref.current && "graft-ref--current",
+        ref.name.length <= 16 && "graft-ref--short",
+        ref.type === "branch" && branchColour(lane),
+      ],
       // A long name is cut short, so it's in full here
       title: about ? `${ref.name}\n${about}` : ref.name,
       ondblclick: switchable ? () => switchBranch(ref) : undefined,
@@ -67,11 +74,11 @@ function tagsBadge(tags) {
   );
 }
 
-export function refBadges(refs) {
+export function refBadges(refs, lane = null) {
   const tags = refs.filter((ref) => ref.type === "tag");
-  if (tags.length < MANY_TAGS) return refs.map(refBadge);
+  if (tags.length < MANY_TAGS) return refs.map((ref) => refBadge(ref, lane));
   return refs.flatMap((ref) => {
-    if (ref.type !== "tag") return [refBadge(ref)];
+    if (ref.type !== "tag") return [refBadge(ref, lane)];
     return ref === tags[0] ? [tagsBadge(tags)] : [];
   });
 }
@@ -202,7 +209,7 @@ function commitRow(commit, row, index) {
         raw(drawRow(row, row.width, { current: commit.hash === headCommit(), merge: commit.parents.length > 1 }))
       ),
       div({ class: "graft-commit__subject" }, [
-        commit.refs.length > 0 ? span({ class: "graft-commit__refs" }, refBadges(commit.refs)) : null,
+        commit.refs.length > 0 ? span({ class: "graft-commit__refs" }, refBadges(commit.refs, row.color)) : null,
         span({ class: "graft-commit__message" }, subjectView(commit.subject)),
       ]),
       div({ class: "graft-commit__author", title: commit.email }, commit.author),

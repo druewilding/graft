@@ -136,8 +136,8 @@ function appearance() {
 
 // The colour by each palette's name
 function swatch(value, colour, today) {
-  // Graft's own is klods' accent, which a palette replaces
-  if (value === "graft") return "light-dark(#5b5bd6, #8a8aff)";
+  // Iris is klods' own accent, which every other palette replaces
+  if (value === "iris") return "light-dark(#5b5bd6, #8a8aff)";
   if (value === "daily") return today;
   if (value === "own") return prefs.ownColour;
   return colour;

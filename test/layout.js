@@ -113,3 +113,15 @@ test("each row is only as wide as the lanes it reaches", () => {
     [2, 2, 2, 2, 1]
   );
 });
+
+test("the first lane's colour, the theme's own, is never used again", () => {
+  // Ten branches side by side, each one commit off the root
+  const root = { hash: "r", parents: [] };
+  const tips = Array.from({ length: 10 }, (_, i) => ({ hash: `t${i}`, parents: ["r"] }));
+  const { rows } = layoutGraph([...tips, root]);
+  const colours = rows.slice(0, 10).map((row) => row.color);
+  assert.equal(colours[0], 0);
+  assert.ok(colours.slice(1).every((colour) => colour >= 1 && colour <= 7));
+  assert.deepEqual(colours.slice(1, 8), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(colours[8], 1);
+});
