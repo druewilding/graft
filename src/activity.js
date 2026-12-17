@@ -7,8 +7,29 @@
 
 export const KEEP = 50;
 
+// How long a finished entry is kept: a day
+export const KEEP_FOR = 24 * 60 * 60 * 1000;
+
+const fresh = (entry, now) => entry.state === "working" || now - (entry.finished ?? entry.started) < KEEP_FOR;
+
+// What's still worth showing: everything from the last day, and anything git
+// is still doing
+export const recent = (log, now = new Date()) => log.filter((entry) => fresh(entry, now));
+
+// How long until the oldest entry shown gets too old, in milliseconds, or
+// null if none will. Graft can stay open for days with nothing new
+// happening, so the window redraws then (src/main.js).
+export function nextExpiry(log, now = new Date()) {
+  const ages = recent(log, now)
+    .filter((entry) => entry.state !== "working")
+    .map((entry) => now - (entry.finished ?? entry.started));
+  return ages.length === 0 ? null : KEEP_FOR - Math.max(...ages);
+}
+
 export function begin(log, text, now = new Date()) {
   const entry = { state: "working", label: text, text, detail: null, started: now, finished: null };
+  // Anything older than a day goes for good
+  for (let i = log.length - 1; i >= 0; i--) if (!fresh(log[i], now)) log.splice(i, 1);
   log.push(entry);
   // The oldest finished ones go; one still running stays, so it can say how
   // it went

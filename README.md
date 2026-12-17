@@ -49,6 +49,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⇧⌘M        | Merge the selected commit's branch into yours                      |
 | ⇧⌘F        | Fetch, from every remote or the one you choose                     |
 | ⌘⌫         | In the history, delete the selected commit's branch                |
+| ⇧⌘A        | Recent activity: what git has done in this tab lately              |
 | ⌘R         | Refresh                                                            |
 | ⌘O         | Open a repository in this tab                                      |
 | ⌘T         | Open a repository in a new tab                                     |

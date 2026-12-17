@@ -4,6 +4,7 @@
 import {
   button,
   checkCircleIcon,
+  closeModal,
   dangerCircleIcon,
   div,
   li,
@@ -21,8 +22,10 @@ import {
   warningIcon,
 } from "klods-js";
 
+import { recent } from "../activity.js";
 import { state } from "../app.js";
 import { friendlyDate, fullDate } from "../dates.js";
+import { shortcutLabel } from "../keys.js";
 
 const MARKS = {
   done: [checkCircleIcon, "Done"],
@@ -56,22 +59,21 @@ function announce(text) {
 }
 
 export function statusBar() {
-  const last = state.activity.at(-1);
+  const last = recent(state.activity).at(-1);
   announce(last?.text ?? "");
-  refreshList();
   return div({ class: "graft-status-bar" }, [
     button(
       {
         variant: "ghost",
         class: ["graft-status", last && `graft-activity--${last.state}`],
-        title: "Show what git has done here lately",
+        title: `Show what git has done here lately (${shortcutLabel("A", { shift: true })})`,
         "aria-haspopup": "dialog",
         disabled: !last,
         onclick: openActivity,
       },
       last
         ? [mark(last), span({ class: "graft-status__text" }, last.text), last.finished ? when(last) : null]
-        : span({ class: "graft-status__text" }, "Nothing done here yet")
+        : span({ class: "graft-status__text" }, "Nothing done here lately")
     ),
   ]);
 }
@@ -88,20 +90,22 @@ function entryView(entry) {
   ]);
 }
 
-// The open list, and the tab's log it shows, so it keeps up as git finishes
-// things
+// The open list, which the window updates on every redraw (src/main.js), so
+// it keeps up as git finishes things, and follows a switch to another tab. A
+// tab with no repository, or nothing left to show, closes it.
 let list = null;
-let listLog = null;
 
-function refreshList() {
+export function refreshActivity() {
   if (!list?.isConnected) return;
-  list.replaceChildren(...[...listLog].reverse().map((entry) => entryView(entry).render()));
+  const shown = recent(state.activity);
+  if (!state.repo || shown.length === 0) return closeModal(list);
+  list.replaceChildren(...shown.reverse().map((entry) => entryView(entry).render()));
 }
 
-// Newest first
+// Newest first. The menu's shortcut gets here even while another dialog is
+// open, so it waits until that's closed.
 export function openActivity() {
-  if (state.activity.length === 0 || document.querySelector(".graft-activity")) return;
-  listLog = state.activity;
+  if (!state.repo || recent(state.activity).length === 0 || document.querySelector("dialog[open]")) return;
   const dialog = modal({ class: "graft-activity", onclose: (event) => event.target.remove() }, [
     modalPanel([
       modalHeader([modalTitle("Recent activity"), modalClose()]),
@@ -109,6 +113,6 @@ export function openActivity() {
     ]),
   ]).render(document.body);
   list = dialog.querySelector(".graft-activity__list");
-  refreshList();
+  refreshActivity();
   openModal(dialog);
 }
