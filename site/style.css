@@ -395,6 +395,50 @@ html {
   font-size: var(--klods-font-size-lg);
 }
 
+/* Rings, Graft's own view */
+
+.site-rings {
+  text-align: center;
+}
+
+.site-rings__eyebrow {
+  margin: 0 0 var(--klods-space-2);
+  color: var(--klods-color-accent);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-rings .site-rings__lead {
+  max-width: 44rem;
+  margin-inline: auto;
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
+.site-rings .site-shot {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.site-rings__points.klods-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  max-width: 64rem;
+  margin: var(--klods-space-7) auto 0;
+  text-align: start;
+}
+
+.site-rings__point h3 {
+  margin: 0 0 var(--klods-space-2);
+  font-size: var(--klods-font-size-lg);
+}
+
+.site-rings__point p {
+  margin: 0;
+  color: var(--klods-color-muted);
+}
+
 /* Why Graft exists */
 
 .site-story {
@@ -519,9 +563,11 @@ html {
 }
 
 /* Glows further down, so the page doesn't go flat after the top: green
-   behind SHA-256, and amber behind the hero's screenshot and the downloads */
+   behind Rings and SHA-256, and amber behind the hero's screenshot and the
+   downloads */
 
 .site-hero .site-shot,
+.site-rings .site-shot,
 .site-sha,
 #download {
   position: relative;
@@ -529,6 +575,7 @@ html {
 }
 
 .site-hero .site-shot::before,
+.site-rings .site-shot::before,
 .site-sha::before,
 #download::before {
   content: "";
@@ -539,6 +586,7 @@ html {
 
 /* Centred, and never wider than the window, so a phone can't scroll sideways */
 .site-hero .site-shot::before,
+.site-rings .site-shot::before,
 .site-sha::before {
   left: 50%;
   translate: -50% 0;
@@ -549,6 +597,14 @@ html {
   bottom: 10%;
   width: min(108%, 100vw);
   background: radial-gradient(closest-side, color-mix(in srgb, var(--site-amber) 22%, transparent), transparent);
+}
+
+/* Green behind the trunk, for the leaves of the tree it's cut from */
+.site-rings .site-shot::before {
+  top: -8%;
+  bottom: -4%;
+  width: min(112%, 100vw);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-green) 28%, transparent), transparent);
 }
 
 .site-sha::before {
