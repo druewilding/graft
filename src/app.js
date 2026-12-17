@@ -22,6 +22,7 @@ import { discardPlan } from "./git/discard.js";
 import { imageType } from "./git/images.js";
 import { parseLog } from "./git/log.js";
 import { parseInProgress } from "./git/merge.js";
+import { EMPTY_MESSAGE, joinMessage, sameMessage, splitMessage } from "./git/message.js";
 import { hunks, makePatch } from "./git/patch.js";
 import {
   defaultRemote,
@@ -68,7 +69,8 @@ function newTab() {
     // Changes
     files: { staged: false, selection: selection.EMPTY },
     diff: null,
-    message: "",
+    // The commit box's subject and description (src/git/message.js)
+    message: EMPTY_MESSAGE,
     // Whether the commit button amends the last commit, and the message it
     // filled in, so unticking can take that away again
     amend: false,
@@ -361,11 +363,14 @@ export async function refresh(tab = current()) {
     const was = tab.inProgress;
     tab.inProgress = parseInProgress(inProgress);
     if (tab.inProgress && !was) {
-      if (tab.message.trim() !== "" && tab.message !== tab.inProgress.message) tab.draftMessage = tab.message;
-      tab.message = tab.inProgress.message;
+      const theirs = splitMessage(tab.inProgress.message);
+      if (joinMessage(tab.message) !== "" && !sameMessage(tab.message, theirs)) tab.draftMessage = tab.message;
+      tab.message = theirs;
     }
     if (was && !tab.inProgress) {
-      if (tab.message.trim() === "" || tab.message === was.message) tab.message = tab.draftMessage ?? "";
+      if (joinMessage(tab.message) === "" || sameMessage(tab.message, splitMessage(was.message))) {
+        tab.message = tab.draftMessage ?? EMPTY_MESSAGE;
+      }
       tab.draftMessage = null;
     }
     if (tab.inProgress) tab.amend = false;
@@ -1176,7 +1181,14 @@ export async function discardFiles(files, staged) {
   return done;
 }
 
-export function setMessage(message) {
+// part: "subject" or "description"
+export function setMessage(part, text) {
+  const tab = current();
+  tab.message = { ...tab.message, [part]: text };
+}
+
+// Puts a whole message in the commit box, as pasting into the subject does
+export function replaceMessage(message) {
   current().message = message;
 }
 
@@ -1190,8 +1202,9 @@ export function commitBlocker() {
     amend: tab.amend,
     hasCommit: tab.status?.branch.oid != null,
     staged: tab.status?.staged.length ?? 0,
-    message: tab.message,
-    lastMessage: tab.lastMessage,
+    message: joinMessage(tab.message),
+    // Split and joined as the box's is, so an unchanged message matches
+    lastMessage: tab.lastMessage == null ? null : joinMessage(splitMessage(tab.lastMessage)),
   });
 }
 
@@ -1210,13 +1223,13 @@ export async function setAmend(on) {
       if (tab.amend) {
         tab.lastMessage = message;
         // Unless a message has been typed
-        if (tab.message.trim() === "") tab.message = tab.amendMessage = message;
+        if (joinMessage(tab.message) === "") tab.message = tab.amendMessage = splitMessage(message);
       }
     } catch (error) {
       fail(error, tab);
     }
-  } else if (!on && tab.message === tab.amendMessage) {
-    tab.message = "";
+  } else if (!on && tab.amendMessage && sameMessage(tab.message, tab.amendMessage)) {
+    tab.message = EMPTY_MESSAGE;
   }
   if (!on) tab.amendMessage = tab.lastMessage = null;
   // The staged files change, to include the last commit's or not
@@ -1232,11 +1245,14 @@ export function amendingPushed() {
 export async function commit() {
   const tab = current();
   if (!canCommit()) return;
-  const { amend, message } = tab;
-  const subject = message.trim().split("\n")[0];
+  const { amend, lastMessage } = tab;
+  // An amended commit keeps its message exactly as it was, unless it's changed
+  const unchanged = amend && lastMessage != null && sameMessage(tab.message, splitMessage(lastMessage));
+  const message = unchanged ? lastMessage : joinMessage(tab.message);
+  const subject = tab.message.subject.trim();
   // Done before the refresh that follows, so the staged files are HEAD's again
   const done = () => {
-    tab.message = "";
+    tab.message = EMPTY_MESSAGE;
     tab.amend = false;
     tab.amendMessage = tab.lastMessage = null;
     return (amend ? "Amended" : "Committed") + ` “${subject}”`;

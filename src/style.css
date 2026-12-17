@@ -522,14 +522,14 @@ body,
   /* Without this, the column grows to fit the longest file path */
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 0;
   border-right: 1px solid var(--klods-color-border);
 }
 
 /* With the merge banner above the lists */
 .graft-changes__side--merging {
-  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .graft-files {
@@ -646,6 +646,9 @@ body,
   flex-direction: column;
   gap: var(--klods-space-2);
   padding: var(--klods-space-3);
+  border-top: 1px solid var(--klods-color-border);
+  /* Always at the bottom, even with no diff above it to fill the space */
+  margin-top: auto;
 }
 
 /* Behind a dialog, the window is blurred and dimmed only a little, so it can
@@ -688,10 +691,57 @@ dialog.klods-modal::backdrop {
   font-size: var(--klods-font-size-sm);
 }
 
+/* The subject and description, one above the other in one frame, which
+   shows the focus for both */
 .graft-commit-box__message {
-  resize: vertical;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--klods-color-border);
+  border-radius: var(--klods-radius-md);
+  background: var(--klods-color-bg);
+}
+
+/* As klods shows a focused box */
+.graft-commit-box__message:focus-within {
+  border-color: var(--klods-color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--klods-color-accent) 20%, transparent);
+}
+
+.graft-commit-box__subject,
+.graft-commit-box__description {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
   font-family: var(--klods-font-mono);
   font-size: var(--klods-font-size-sm);
+}
+
+.graft-commit-box__subject:focus,
+.graft-commit-box__description:focus {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.graft-commit-box__description {
+  border-top: 1px solid var(--klods-color-border);
+  resize: vertical;
+  /* klods' 7rem would be about five lines, so its three rows decide */
+  min-height: 0;
+}
+
+.graft-commit-box__description:focus {
+  border-top: 1px solid var(--klods-color-border);
+}
+
+/* Amending on the left, and the button on the right */
+.graft-commit-box__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-3);
 }
 
 .graft-changes__diff {

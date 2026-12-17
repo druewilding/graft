@@ -1,7 +1,7 @@
 // What's changed in the working tree: unstaged and staged files, the selected
 // file's diff, and the commit message
 
-import { alert, badge, button, checkbox, div, h2, p, span, textarea } from "klods-js";
+import { alert, badge, button, checkbox, div, el, h2, p, showToast, span, textarea } from "klods-js";
 
 import {
   abortInProgress,
@@ -16,6 +16,7 @@ import {
   dragToLine,
   filesFor,
   isSelected,
+  replaceMessage,
   setAmend,
   setMessage,
   stage,
@@ -24,6 +25,7 @@ import {
   toggleFiles,
   unstage,
 } from "../app.js";
+import { pasteIntoSubject } from "../git/message.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
 import { fileDiff, pressOnly } from "./diff.js";
@@ -135,50 +137,121 @@ function fileList(title, files, staged) {
 // The commit button's shortcut, or why it can't be pressed yet
 const commitTitle = () => commitBlocker() ?? shortcutLabel("Enter");
 
+// Typing doesn't draw the window again, so only the button changes
+function messageChanged() {
+  const button = document.getElementById("graft-commit");
+  button.disabled = !canCommit();
+  button.title = commitTitle();
+}
+
+// A whole message pasted into the subject: its first line stays there, and
+// the rest goes into the description, unless something's written there
+function pasteIntoSubjectBox(event) {
+  const box = event.target;
+  const { selectionStart: start, selectionEnd: end } = box;
+  const pasted = pasteIntoSubject(state.message, start, end, event.clipboardData.getData("text/plain"));
+  if (!pasted) return;
+  event.preventDefault();
+  replaceMessage(pasted.message);
+  document.getElementById("graft-description").value = pasted.message.description;
+  // Typed in as the browser would, so ⌘Z takes the paste back out of the
+  // subject; its input event keeps the message in step
+  const line = pasted.message.subject.slice(start, pasted.cursor);
+  if (!document.execCommand("insertText", false, line)) {
+    box.value = pasted.message.subject;
+    box.setSelectionRange(pasted.cursor, pasted.cursor);
+  }
+  messageChanged();
+  if (pasted.leftOut) {
+    showToast(
+      { variant: "info", duration: 6000 },
+      "Only the first line was pasted, since the description has something in it already."
+    );
+  }
+}
+
+// ↩ in the subject goes on to the description, as a new line would
+function subjectKey(event) {
+  // WebKit's ↩ that ends an input method's composing says isComposing is
+  // false, but its keyCode is 229
+  if (event.key !== "Enter" || event.metaKey || event.ctrlKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  document.getElementById("graft-description").focus();
+}
+
+// What the commit button does, with how many files it commits
+function commitLabel() {
+  if (state.amend) return "Amend";
+  const count = state.inProgress ? 0 : changeList(true).length;
+  return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
+}
+
+// Under the diff, so the file lists have the whole side: the subject and
+// description in one frame, as wide as the diff, then amending and the
+// button on one line
 function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
-    checkbox({
-      label: "Amend the last commit",
-      checked: amend,
-      // Before the first commit there's nothing to amend, and a merge or
-      // cherry-pick makes a commit of its own
-      disabled: !status?.branch.oid || Boolean(state.inProgress),
-      class: "graft-commit-box__amend",
-      onchange: (event) => setAmend(event.target.checked),
-    }),
+    div({ class: "graft-commit-box__message" }, [
+      // klods' input() keeps oninput only for ranges and colours, so this is
+      // made as it would make it
+      el("input", {
+        type: "text",
+        id: "graft-subject",
+        class: "klods-input graft-commit-box__subject",
+        value: state.message.subject,
+        placeholder: "Subject",
+        "aria-label": "Commit subject",
+        spellcheck: "true",
+        oninput: (event) => {
+          setMessage("subject", event.target.value);
+          messageChanged();
+        },
+        onpaste: pasteIntoSubjectBox,
+        onkeydown: subjectKey,
+      }),
+      textarea(
+        {
+          id: "graft-description",
+          class: "graft-commit-box__description",
+          rows: 3,
+          placeholder: "Description (optional)",
+          "aria-label": "Commit description",
+          oninput: (event) => {
+            setMessage("description", event.target.value);
+            messageChanged();
+          },
+        },
+        state.message.description
+      ),
+    ]),
     amend && amendingPushed()
       ? p(
           { class: "graft-commit-box__note" },
           `That commit is on ${status.branch.upstream} already, so you'll need to tick Force push when you push it.`
         )
       : null,
-    textarea(
-      {
-        id: "graft-message",
-        class: "graft-commit-box__message",
-        rows: 4,
-        placeholder: "Commit message",
-        "aria-label": "Commit message",
-        oninput: (event) => {
-          setMessage(event.target.value);
-          const button = document.getElementById("graft-commit");
-          button.disabled = !canCommit();
-          button.title = commitTitle();
+    div({ class: "graft-commit-box__actions" }, [
+      checkbox({
+        label: "Amend the last commit",
+        checked: amend,
+        // Before the first commit there's nothing to amend, and a merge or
+        // cherry-pick makes a commit of its own
+        disabled: !status?.branch.oid || Boolean(state.inProgress),
+        class: "graft-commit-box__amend",
+        onchange: (event) => setAmend(event.target.checked),
+      }),
+      button(
+        {
+          id: "graft-commit",
+          variant: "primary",
+          disabled: !canCommit(),
+          onclick: commit,
+          title: commitTitle(),
         },
-      },
-      state.message
-    ),
-    button(
-      {
-        id: "graft-commit",
-        variant: "primary",
-        disabled: !canCommit(),
-        onclick: commit,
-        title: commitTitle(),
-      },
-      amend ? "Amend" : "Commit"
-    ),
+        commitLabel()
+      ),
+    ]),
   ]);
 }
 
@@ -277,7 +350,6 @@ export function changesView() {
       mergeBanner(),
       fileList("Unstaged", [...status.conflicted, ...status.unstaged], false),
       fileList("Staged", changeList(true), true),
-      commitBox(),
     ]),
     div({ class: "graft-changes__diff" }, [
       diffBar(),
@@ -286,6 +358,7 @@ export function changesView() {
         empty: "Choose a file to see what's changed.",
         staging: state.diff?.partial ? staging() : null,
       }),
+      commitBox(),
     ]),
   ]);
 }
