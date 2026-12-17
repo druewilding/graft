@@ -499,6 +499,13 @@ body,
   overflow-wrap: anywhere;
 }
 
+/* A local branch in the colour of its line in the graph: a little darker in
+   light mode, for white text, and as it is in dark mode, with dark text */
+.klods-badge.graft-ref--lane {
+  background: light-dark(color-mix(in oklch, var(--graft-lane) 80%, black), var(--graft-lane));
+  color: light-dark(#ffffff, #10130e);
+}
+
 .graft-ref--current::before {
   content: "● ";
 }
