@@ -166,65 +166,79 @@ function subjectKey(event) {
   document.getElementById("graft-description").focus();
 }
 
+// What the commit button does, with how many files it commits
+function commitLabel() {
+  if (state.amend) return "Amend";
+  const count = state.inProgress ? 0 : changeList(true).length;
+  return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
+}
+
+// Under the diff, so the file lists have the whole side: the subject and
+// description in one frame, as wide as the diff, then amending and the
+// button on one line
 function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
-    checkbox({
-      label: "Amend the last commit",
-      checked: amend,
-      // Before the first commit there's nothing to amend, and a merge or
-      // cherry-pick makes a commit of its own
-      disabled: !status?.branch.oid || Boolean(state.inProgress),
-      class: "graft-commit-box__amend",
-      onchange: (event) => setAmend(event.target.checked),
-    }),
+    div({ class: "graft-commit-box__message" }, [
+      // klods' input() keeps oninput only for ranges and colours, so this is
+      // made as it would make it
+      el("input", {
+        type: "text",
+        id: "graft-subject",
+        class: "klods-input graft-commit-box__subject",
+        value: state.message.subject,
+        placeholder: "Subject",
+        "aria-label": "Commit subject",
+        spellcheck: "true",
+        oninput: (event) => {
+          setMessage("subject", event.target.value);
+          messageChanged();
+        },
+        onpaste: pasteIntoSubjectBox,
+        onkeydown: subjectKey,
+      }),
+      textarea(
+        {
+          id: "graft-description",
+          class: "graft-commit-box__description",
+          rows: 3,
+          placeholder: "Description (optional)",
+          "aria-label": "Commit description",
+          oninput: (event) => {
+            setMessage("description", event.target.value);
+            messageChanged();
+          },
+        },
+        state.message.description
+      ),
+    ]),
     amend && amendingPushed()
       ? p(
           { class: "graft-commit-box__note" },
           `That commit is on ${status.branch.upstream} already, so you'll need to tick Force push when you push it.`
         )
       : null,
-    // klods' input() keeps oninput only for ranges and colours, so this is
-    // made as it would make it
-    el("input", {
-      type: "text",
-      id: "graft-subject",
-      class: "klods-input graft-commit-box__subject",
-      value: state.message.subject,
-      placeholder: "Subject",
-      "aria-label": "Commit subject",
-      spellcheck: "true",
-      oninput: (event) => {
-        setMessage("subject", event.target.value);
-        messageChanged();
-      },
-      onpaste: pasteIntoSubjectBox,
-      onkeydown: subjectKey,
-    }),
-    textarea(
-      {
-        id: "graft-description",
-        class: "graft-commit-box__description",
-        rows: 4,
-        placeholder: "Description",
-        "aria-label": "Commit description",
-        oninput: (event) => {
-          setMessage("description", event.target.value);
-          messageChanged();
+    div({ class: "graft-commit-box__actions" }, [
+      checkbox({
+        label: "Amend the last commit",
+        checked: amend,
+        // Before the first commit there's nothing to amend, and a merge or
+        // cherry-pick makes a commit of its own
+        disabled: !status?.branch.oid || Boolean(state.inProgress),
+        class: "graft-commit-box__amend",
+        onchange: (event) => setAmend(event.target.checked),
+      }),
+      button(
+        {
+          id: "graft-commit",
+          variant: "primary",
+          disabled: !canCommit(),
+          onclick: commit,
+          title: commitTitle(),
         },
-      },
-      state.message.description
-    ),
-    button(
-      {
-        id: "graft-commit",
-        variant: "primary",
-        disabled: !canCommit(),
-        onclick: commit,
-        title: commitTitle(),
-      },
-      amend ? "Amend" : "Commit"
-    ),
+        commitLabel()
+      ),
+    ]),
   ]);
 }
 
@@ -323,7 +337,6 @@ export function changesView() {
       mergeBanner(),
       fileList("Unstaged", [...status.conflicted, ...status.unstaged], false),
       fileList("Staged", changeList(true), true),
-      commitBox(),
     ]),
     div({ class: "graft-changes__diff" }, [
       diffBar(),
@@ -332,6 +345,7 @@ export function changesView() {
         empty: "Choose a file to see what's changed.",
         staging: state.diff?.partial ? staging() : null,
       }),
+      commitBox(),
     ]),
   ]);
 }
