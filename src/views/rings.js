@@ -82,6 +82,16 @@ function wedgeAt(s, angle) {
   return s.wedges.find((wedge) => around(angle - wedge.from) < wedge.to - wedge.from) ?? s.wedges[0];
 }
 
+// The outermost ring with lines in the first wedge that has any, where the
+// keys start from
+function outermost(s) {
+  for (const wedge of s.wedges) {
+    const k = filled(wedge, s.rings.length - 1);
+    if (k != null) return { wedge, k };
+  }
+  return null;
+}
+
 // The ring nearest k that has lines in a wedge, outwards first
 function filled(wedge, k) {
   for (let d = 0; d < wedge.counts.length; d++) {
@@ -293,8 +303,10 @@ function ringName(unit, ring) {
       return say({ month: "long", year: "numeric" }, ring.start);
     case "quarter":
       return `${say({ month: "long" }, ring.start)} to ${say({ month: "long", year: "numeric" }, ring.end - 1)}`;
-    default:
+    case "year":
       return say({ year: "numeric" }, ring.start);
+    default:
+      return `${say({ year: "numeric" }, ring.start)} to ${say({ year: "numeric" }, ring.end - 1)}`;
   }
 }
 
@@ -329,7 +341,7 @@ function overview(t, rings) {
   const lines = rings.files.reduce((sum, file) => sum + file.lines, 0);
   const firstRing = t.wedges.reduce((sum, wedge) => sum + (wedge.counts[0] ?? 0), 0);
   const counted = t.wedges.reduce((sum, wedge) => sum + wedge.counts.reduce((a, b) => a + b, 0), 0);
-  const unit = UNIT_NAMES[t.unit];
+  const unit = t.unit === "years" ? `${t.years} years` : UNIT_NAMES[t.unit];
   return [
     h2({ class: "graft-rings__title" }, "Rings"),
     p(
@@ -423,16 +435,16 @@ export function ringsView() {
   return div({ class: "graft-rings" }, [
     div({ class: "graft-rings__trunk" }, [
       el("canvas", {
+        // An id, so the window gives it back the focus after a redraw
+        id: "graft-rings-canvas",
         class: "graft-rings__canvas",
         tabindex: "0",
         role: "img",
         "aria-label": "The repository's folders as wedges of a tree trunk, and when their lines were written as rings",
-        onpointermove: (event) => point(event),
-        onpointerleave: () => setHovered(null),
-        onclick: (event) => {
-          if (drawn) pickRing(refTo(drawn.s, bandOf(event)));
-        },
-        onkeydown: (event) => keys(event),
+        onpointermove: (event) => mine(event) && setHovered(bandOf(event)),
+        onpointerleave: (event) => mine(event) && setHovered(null),
+        onclick: (event) => mine(event) && pickRing(refTo(drawn.s, bandOf(event))),
+        onkeydown: (event) => mine(event) && keys(event),
       }),
     ]),
     div({ class: "graft-rings__side graft-scroll", "data-scroll": "rings" }, sideFor(t, rings, null).filter(Boolean)),
@@ -445,6 +457,8 @@ let drawn = null;
 // Draws the trunk once the view is on the page, and again when it's resized
 // (called by render in src/main.js)
 export function drawRings() {
+  // Nothing drawn belongs to this canvas until it's drawn on
+  drawn = null;
   const canvas = document.querySelector(".graft-rings__canvas");
   if (!canvas) return;
   const t = current();
@@ -518,16 +532,17 @@ function setHovered(band) {
   refreshSide();
 }
 
-function point(event) {
-  setHovered(bandOf(event));
-}
+// Whether an event is on the canvas last drawn on, and not one from before a
+// redraw or from another tab
+const mine = (event) => drawn?.canvas === event.currentTarget;
 
 // With the trunk focused, ← and → go round the wedges, ↑ and ↓ out and in
 // through the rings, ↩ keeps one in the panel and Escape lets go
 function keys(event) {
   if (!drawn) return;
   const { s } = drawn;
-  const from = find(s, pointed) ?? pickedIn(s) ?? { wedge: s.wedges[0], k: filled(s.wedges[0], s.rings.length - 1) };
+  const from = find(s, pointed) ?? pickedIn(s) ?? outermost(s);
+  if (!from) return;
   const w = s.wedges.findIndex((wedge) => wedge.key === from.wedge.key);
   const moves = {
     ArrowRight: [1, 0],
