@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.6.0](https://github.com/druewilding/graft/compare/v1.5.0...v1.6.0) (2026-12-18)
+
+
+### Features
+
+* Show a picture's file size after its pixel dimensions ([#99](https://github.com/druewilding/graft/issues/99)) ([d382c79](https://github.com/druewilding/graft/commit/d382c79865d6e79c8e9f65502017479fb3c5762aed46af3b14f766be5640e5d4))
+
+
+### Bug Fixes
+
+* Show the object format as SHA-1 or SHA-256, with a hyphen ([#97](https://github.com/druewilding/graft/issues/97)) ([d6a2551](https://github.com/druewilding/graft/commit/d6a2551496cb0426a6f56119c46f60db184ff1b1315d91dc8c666548068343ce))
+
+
+### Documentation
+
+* Retake the website's screenshots ([#101](https://github.com/druewilding/graft/issues/101)) ([eed1f41](https://github.com/druewilding/graft/commit/eed1f41ec11f1568dcdaf137e7f55c0edd3133a69df1dae0bcc9905a6e7d94bf))
+
+
+### Continuous Integration
+
+* Build the Mac app on macos-15, with a choice of Mac when building by hand ([#98](https://github.com/druewilding/graft/issues/98)) ([3a0096e](https://github.com/druewilding/graft/commit/3a0096e72a2f1435a301ff3fcd5fa943049df0b48fd550c0bb146222f19e6a50))
+
 ## [1.5.0](https://github.com/druewilding/graft/compare/v1.4.0...v1.5.0) (2026-12-17)
 
 
