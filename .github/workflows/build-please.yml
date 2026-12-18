@@ -21,6 +21,18 @@ on:
         type: string
         description: Release to build, like v1.0.0
         required: true
+      mac-runner:
+        # If the Mac build waits a long time for a runner, cancel it and run
+        # this again on another kind of Mac. Any of them can build the app for
+        # both Apple silicon and Intel.
+        type: choice
+        description: Mac to build on
+        default: macos-15
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26
+          - macos-26-intel
 
 permissions:
   contents: write
@@ -32,7 +44,10 @@ jobs:
       matrix:
         include:
           - system: macOS
-            runner: macos-latest
+            # Not macos-latest: it's the busiest pool of Macs, so builds there
+            # can wait a long time for one, and it moves to a new macOS without
+            # warning
+            runner: ${{ inputs.mac-runner || 'macos-15' }}
             args: --target universal-apple-darwin
           - system: Windows
             runner: windows-latest
