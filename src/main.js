@@ -146,7 +146,7 @@ function appHeader() {
     div({ class: "graft-header__repo" }, [
       div({ class: "graft-header__name" }, [
         h1({ class: "graft-title" }, repo.root.split(/[\\/]/).at(-1)),
-        badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase()),
+        badge({ title: "The repository's object format" }, repo.objectFormat.toUpperCase().replace("SHA", "SHA-")),
       ]),
       branchInfo(),
     ]),
