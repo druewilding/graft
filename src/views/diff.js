@@ -3,6 +3,7 @@
 import { button, div, el, figcaption, figure, img, p, segmented, span } from "klods-js";
 
 import { prefs, setImageMode } from "../app.js";
+import { fileSize } from "../bytes.js";
 
 const IMAGE_MODES = [
   { label: "Side by side", value: "side-by-side" },
@@ -10,18 +11,20 @@ const IMAGE_MODES = [
   { label: "Onion skin", value: "onion-skin" },
 ];
 
-// Adds the picture's size to its caption once it's loaded
-function picture(url, caption) {
+// Adds the picture's size, in pixels and bytes, to its caption once it's
+// loaded: "After · 1200 × 630 (84.2 kB)"
+function picture({ url, size }, caption) {
+  const showSize = (event) => {
+    const image = event.target;
+    const figcaption = image.closest("figure")?.querySelector("figcaption");
+    if (figcaption) {
+      figcaption.textContent += ` · ${image.naturalWidth} × ${image.naturalHeight} (${fileSize(size)})`;
+    }
+  };
   return figure({ class: "graft-picture" }, [
     div({ class: "graft-checkerboard" }, img({ src: url, alt: caption, onload: showSize })),
     figcaption(caption),
   ]);
-}
-
-function showSize(event) {
-  const image = event.target;
-  const caption = image.closest("figure")?.querySelector("figcaption");
-  if (caption) caption.textContent += ` · ${image.naturalWidth} × ${image.naturalHeight}`;
 }
 
 // A slider that sets a CSS variable on the pictures it controls, without
@@ -42,8 +45,8 @@ function slider(label, variable, value) {
 
 function stacked(before, after, mode) {
   return div({ class: "graft-checkerboard graft-stack" }, [
-    img({ src: before, alt: "Before", class: "graft-stack__before" }),
-    img({ src: after, alt: "After", class: `graft-stack__after graft-stack__after--${mode}` }),
+    img({ src: before.url, alt: "Before", class: "graft-stack__before" }),
+    img({ src: after.url, alt: "After", class: `graft-stack__after graft-stack__after--${mode}` }),
     mode === "swipe" ? div({ class: "graft-stack__divider", "aria-hidden": "true" }) : null,
   ]);
 }
