@@ -552,13 +552,14 @@ function forgetImages(tab, owner) {
   tab.imageUrls[owner].clear();
 }
 
+// The picture's address, and its size in bytes
 async function loadImage(tab, owner, type, side) {
   if (!side) return null;
   try {
-    const bytes = await gitIn(tab)("file_bytes", side);
-    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    const blob = new Blob([await gitIn(tab)("file_bytes", side)], { type });
+    const url = URL.createObjectURL(blob);
     tab.imageUrls[owner].add(url);
-    return url;
+    return { url, size: blob.size };
   } catch {
     // Not there on this side: the picture is new, or was deleted
     return null;
@@ -572,12 +573,12 @@ async function loadFileDiff(tab, owner, path, loadText, before, after) {
   try {
     if (type) {
       forgetImages(tab, owner);
-      const [beforeUrl, afterUrl] = await Promise.all([
+      const [beforeImage, afterImage] = await Promise.all([
         loadImage(tab, owner, type, before),
         loadImage(tab, owner, type, after),
       ]);
       // Vector pictures (SVG) may have no size of their own, so they're given one
-      return { path, image: { before: beforeUrl, after: afterUrl, vector: type === "image/svg+xml" }, lines: [] };
+      return { path, image: { before: beforeImage, after: afterImage, vector: type === "image/svg+xml" }, lines: [] };
     }
     const output = await loadText();
     return { path, output, ...parseDiff(output) };
