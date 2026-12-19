@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.0](https://github.com/druewilding/graft/compare/v1.6.0...v1.7.0) (2026-12-19)
+
+
+### Features
+
+* Add a Diff view for pictures that lights up only the changed pixels ([#104](https://github.com/druewilding/graft/issues/104)) ([4b7221b](https://github.com/druewilding/graft/commit/4b7221baf0d7df6f5ae71eef5eb5bd235bf66954baf6a7a4013fe650025af492))
+* Make the toolbar, menus and status bar easier to use with a keyboard and screen reader ([#103](https://github.com/druewilding/graft/issues/103)) ([6afbf04](https://github.com/druewilding/graft/commit/6afbf0463b2774951f4c258d5936d4f0f31dd9c865cbd3c6301b0673ae91befa))
+
+
+### Documentation
+
+* Show the four ways to compare pictures on the website, with a garden to spot the difference in ([#105](https://github.com/druewilding/graft/issues/105)) ([34b85d0](https://github.com/druewilding/graft/commit/34b85d0cbdc83bafa25f78a09ab4192d6b570ecdc4b902b9bc92ebe4ac0d61ff))
+
 ## [1.6.0](https://github.com/druewilding/graft/compare/v1.5.0...v1.6.0) (2026-12-18)
 
 
