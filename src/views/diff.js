@@ -135,12 +135,6 @@ export function fileDiff(diff, { scrollKey, empty, staging = null }) {
   );
 }
 
-// Space and ↩ on a focused button press it, rather than doing what they do
-// elsewhere in the changes (staging the selected files)
-export const pressOnly = (event) => {
-  if (event.key === " " || event.key === "Enter") event.stopPropagation();
-};
-
 // A hunk's header, with a button to stage (or unstage) it, or just the lines
 // chosen in it
 function hunkHeader(line, hunk, { staged, busy, stage, discard }) {
@@ -159,7 +153,6 @@ function hunkHeader(line, hunk, { staged, busy, stage, discard }) {
               variant: "ghost",
               disabled: busy,
               onclick: () => discard(hunk.header),
-              onkeydown: pressOnly,
             },
             `Discard ${what}…`
           ),
@@ -169,7 +162,6 @@ function hunkHeader(line, hunk, { staged, busy, stage, discard }) {
           variant: n > 0 ? "primary" : "default",
           disabled: busy,
           onclick: () => stage(hunk.header),
-          onkeydown: pressOnly,
         },
         `${verb} ${what}`
       ),

@@ -19,6 +19,7 @@ import { LOG_LIMIT } from "../git/log.js";
 import { isAncestor } from "../graph/ancestry.js";
 import { drawRow, LANE_WIDTH, ROW_HEIGHT } from "../graph/draw.js";
 import { shortcutLabel } from "../keys.js";
+import { scrollQuietly } from "../scroll.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { branchColour, commitDetails } from "./details.js";
@@ -297,8 +298,9 @@ export function revealSelectedCommit() {
   const index = state.commits.findIndex((commit) => commit.hash === state.selectedCommit);
   if (!list || index === -1) return;
   const top = index * ROW_HEIGHT;
-  if (top < list.scrollTop) list.scrollTop = top;
-  else if (top + ROW_HEIGHT > list.scrollTop + list.clientHeight) list.scrollTop = top + ROW_HEIGHT - list.clientHeight;
+  if (top < list.scrollTop) scrollQuietly(list, top);
+  else if (top + ROW_HEIGHT > list.scrollTop + list.clientHeight)
+    scrollQuietly(list, top + ROW_HEIGHT - list.clientHeight);
   showRowsInView();
 }
 

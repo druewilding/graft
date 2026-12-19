@@ -23,6 +23,15 @@ export function listen(shortcuts) {
     // So is a key something on the page has used already, like ← and → in
     // the toolbar
     if (event.defaultPrevented) return;
+    // Space and ↩ on a focused button, link or tab press it, rather than
+    // doing what they do elsewhere (staging the selected files)
+    if (
+      !mod &&
+      !event.ctrlKey &&
+      [" ", "Enter"].includes(event.key) &&
+      event.target.closest("button, a[href], [role=tab]")
+    )
+      return;
     const typing = event.target.closest("input, textarea, select, [contenteditable]");
     for (const shortcut of shortcuts) {
       if (shortcut.ctrl ? !event.ctrlKey || (isMac && event.metaKey) : (shortcut.mod ?? true) !== mod) continue;

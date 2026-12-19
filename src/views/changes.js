@@ -42,7 +42,7 @@ import {
 import { pasteIntoSubject } from "../git/message.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
-import { fileDiff, pressOnly } from "./diff.js";
+import { fileDiff } from "./diff.js";
 import { openDiscard, openDiscardLines } from "./discard.js";
 import { openStash } from "./stash.js";
 
@@ -333,7 +333,6 @@ function diffBar() {
                   class: "graft-changes__stage",
                   variant: "ghost",
                   onclick: () => openDiscardLines(),
-                  onkeydown: pressOnly,
                   disabled: Boolean(state.busy),
                 },
                 "Discard…"
@@ -343,7 +342,6 @@ function diffBar() {
               class: "graft-changes__stage",
               variant: "primary",
               onclick: () => stageLines(),
-              onkeydown: pressOnly,
               disabled: Boolean(state.busy),
             },
             `${diff.staged ? "Unstage" : "Stage"} ${n === 1 ? "1 line" : `${n} lines`}`

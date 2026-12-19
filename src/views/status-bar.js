@@ -67,7 +67,10 @@ export function statusBar() {
         grow: true,
         icon: last ? mark(last) : undefined,
         class: last && `graft-activity--${last.state}`,
-        title: `Show what git has done here lately (${shortcutLabel("A", { shift: true })})`,
+        // The whole text, which may not fit in the bar
+        title: [last?.text, `Show what git has done here lately (${shortcutLabel("A", { shift: true })})`]
+          .filter(Boolean)
+          .join("\n\n"),
         "aria-haspopup": "dialog",
         disabled: !last,
         onclick: openActivity,

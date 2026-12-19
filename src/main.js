@@ -59,6 +59,7 @@ import {
 import { ROW_HEIGHT } from "./graph/draw.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
+import { scrollQuietly } from "./scroll.js";
 import { applyTheme } from "./theme.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
@@ -107,6 +108,7 @@ function actions() {
     toolbarGroup([
       toolbarButton({
         icon: branchPlusIcon(),
+        id: "graft-action-branch",
         label: "Branch",
         title: `New branch, from the commit you're on (${shortcutLabel("B", { shift: true })})`,
         onclick: () => openNewBranch(),
@@ -116,6 +118,7 @@ function actions() {
     toolbarGroup([
       toolbarButton({
         icon: fetchIcon(),
+        id: "graft-action-fetch",
         label: "Fetch",
         title: `Fetch (${shortcutLabel("F", { shift: true })})`,
         onclick: () => openFetch(),
@@ -123,6 +126,7 @@ function actions() {
       }),
       toolbarButton({
         icon: downloadIcon(),
+        id: "graft-action-pull",
         label: "Pull",
         title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
         onclick: () => openPull(),
@@ -140,6 +144,7 @@ function actions() {
       }),
       toolbarButton({
         icon: uploadIcon(),
+        id: "graft-action-push",
         label: "Push",
         title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
         onclick: () => openPush(branch),
@@ -282,7 +287,10 @@ function render() {
   }
   drawnScroll = state.scroll ?? null;
   const scroll = drawnScroll ?? {};
-  const focused = document.activeElement?.id;
+  // A toolbar's ▾ has no id of its own, so it's found again by its button's
+  const active = document.activeElement;
+  const focused = active?.id;
+  const moreOf = active?.matches(".klods-toolbar__more") ? active.previousElementSibling?.id : null;
   app.replaceChildren();
   div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [
     tabBar(),
@@ -298,10 +306,11 @@ function render() {
   const wait = nextExpiry(state.activity);
   if (wait != null) expiring = setTimeout(render, wait);
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
-  for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
+  for (const el of app.querySelectorAll("[data-scroll]")) scrollQuietly(el, scroll[el.dataset.scroll] ?? 0);
   showRowsInView();
   drawRings();
-  if (focused) document.getElementById(focused)?.focus();
+  if (moreOf) document.getElementById(moreOf)?.nextElementSibling?.focus();
+  else if (focused) document.getElementById(focused)?.focus();
 }
 
 // Up and down move through the commits, or through the changed files
@@ -342,6 +351,8 @@ function deleteSelectedBranch() {
     { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },
     branches.map((ref) => ({ label: `Delete ${ref.name}…`, run: () => openDeleteBranch(ref) }))
   );
+  // Nothing opened it that klods could name it after
+  [...document.querySelectorAll(".klods-menu--floating")].at(-1)?.setAttribute("aria-label", "Delete which branch?");
 }
 
 listen([
