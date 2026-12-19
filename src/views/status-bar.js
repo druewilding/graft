@@ -2,7 +2,6 @@
 // thing went. Clicking it lists what git has done in this tab lately.
 
 import {
-  button,
   checkCircleIcon,
   closeModal,
   dangerCircleIcon,
@@ -18,6 +17,9 @@ import {
   p,
   pre,
   span,
+  spinner,
+  statusBar as bar,
+  statusBarItem,
   ul,
   warningIcon,
 } from "klods-js";
@@ -33,19 +35,16 @@ const MARKS = {
   failed: [dangerCircleIcon, "Failed"],
 };
 
-export function spinner() {
-  return span({ class: "graft-spinner", "aria-hidden": "true" });
-}
-
 function mark(entry) {
   if (entry.state === "working") return spinner();
   const [icon, name] = MARKS[entry.state];
   return span({ class: "graft-activity__mark", title: name }, icon({ size: "small", label: name }));
 }
 
+const dateOf = (entry) => entry.finished ?? entry.started;
+
 function when(entry) {
-  const date = entry.finished ?? entry.started;
-  return span({ class: "graft-activity__when", title: fullDate(date) }, friendlyDate(date));
+  return span({ class: "graft-activity__when", title: fullDate(dateOf(entry)) }, friendlyDate(dateOf(entry)));
 }
 
 // Screen readers hear what git is doing and how it went from a live region
@@ -61,20 +60,21 @@ function announce(text) {
 export function statusBar() {
   const last = recent(state.activity).at(-1);
   announce(last?.text ?? "");
-  return div({ class: "graft-status-bar" }, [
-    button(
+  return bar({ class: "graft-status-bar" }, [
+    statusBarItem(
       {
-        variant: "ghost",
-        class: ["graft-status", last && `graft-activity--${last.state}`],
+        button: true,
+        grow: true,
+        icon: last ? mark(last) : undefined,
+        class: last && `graft-activity--${last.state}`,
         title: `Show what git has done here lately (${shortcutLabel("A", { shift: true })})`,
         "aria-haspopup": "dialog",
         disabled: !last,
         onclick: openActivity,
       },
-      last
-        ? [mark(last), span({ class: "graft-status__text" }, last.text), last.finished ? when(last) : null]
-        : span({ class: "graft-status__text" }, "Nothing done here lately")
+      last?.text ?? "Nothing done here lately"
     ),
+    last?.finished ? statusBarItem({ title: fullDate(dateOf(last)) }, friendlyDate(dateOf(last))) : null,
   ]);
 }
 

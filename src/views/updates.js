@@ -18,6 +18,7 @@ import {
   modalTitle,
   openModal,
   p,
+  spinner,
   stack,
 } from "klods-js";
 
@@ -25,7 +26,6 @@ import { openLink } from "../app.js";
 import { forgeOf } from "../git/remotes.js";
 import { canInstall } from "../update-check.js";
 import { markdownView } from "./markdown.js";
-import { spinner } from "./status-bar.js";
 
 const GRAFT = "https://github.com/druewilding/graft";
 const RELEASES = `${GRAFT}/releases/latest`;

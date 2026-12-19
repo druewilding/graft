@@ -16,11 +16,11 @@ import {
   modalTitle,
   openModal,
   p,
+  spinner,
   stack,
 } from "klods-js";
 
 import { deleteBranch, deleteRemoteBranch, upstreamOf } from "../app.js";
-import { spinner } from "./status-bar.js";
 
 const splitRemote = (name) => {
   const slash = name.indexOf("/");

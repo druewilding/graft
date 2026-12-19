@@ -8,13 +8,11 @@ body,
   overflow: hidden;
 }
 
-/* klods dims disabled inputs, selects and tick boxes, but not buttons yet.
-   This matches them, until klods does it itself. */
-.klods-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  filter: none;
-  transform: none;
+/* Behind a dialog, the window is blurred and dimmed only a little, so it can
+   still be read */
+:root {
+  --klods-modal-backdrop: oklch(0% 0 0 / 45%);
+  --klods-modal-backdrop-blur: 1px;
 }
 
 .graft-app {
@@ -256,78 +254,10 @@ body,
   padding-block: var(--klods-space-1);
 }
 
-/* Toolbar: icons with short labels, in groups */
+/* The toolbar, at the right of the header */
 
-.graft-toolbar {
-  display: flex;
-  align-items: center;
+.graft-actions {
   justify-content: flex-end;
-  gap: var(--klods-space-2);
-}
-
-.graft-toolbar__group {
-  display: flex;
-  align-items: center;
-}
-
-.graft-toolbar__group + .graft-toolbar__group {
-  padding-left: var(--klods-space-2);
-  border-left: 1px solid var(--klods-color-border);
-}
-
-.graft-toolbar__button.klods-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 3.25rem;
-  padding: var(--klods-space-1) var(--klods-space-2);
-  border-radius: var(--klods-radius-md);
-}
-
-.graft-toolbar__icon {
-  position: relative;
-  display: flex;
-}
-
-.graft-toolbar__count {
-  position: absolute;
-  top: -6px;
-  right: -12px;
-  min-width: 16px;
-  height: 16px;
-  padding-inline: 4px;
-  border-radius: var(--klods-radius-pill);
-  background: var(--klods-color-accent);
-  color: var(--klods-color-accent-fg);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-}
-
-.graft-toolbar__label {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.graft-toolbar__split {
-  display: flex;
-  align-items: stretch;
-}
-
-.graft-toolbar__split .graft-toolbar__button.klods-button {
-  padding-right: var(--klods-space-1);
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.graft-toolbar__more.klods-button {
-  padding: 0 4px;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  color: var(--klods-color-muted);
 }
 
 /* History */
@@ -664,20 +594,6 @@ body,
   margin-top: auto;
 }
 
-/* Behind a dialog, the window is blurred and dimmed only a little, so it can
-   still be read (klods blurs it 4px under 69% black, with no property to
-   change either yet). The shade still fades in, as klods' does. */
-dialog.klods-modal::backdrop {
-  background: oklch(0% 0 0 / 45%);
-  backdrop-filter: blur(1px);
-}
-
-@starting-style {
-  dialog.klods-modal[open]::backdrop {
-    background: oklch(0% 0 0 / 0%);
-  }
-}
-
 /* A dialog's contents, spaced by the stack they're in */
 .graft-dialog > p {
   margin: 0;
@@ -704,49 +620,11 @@ dialog.klods-modal::backdrop {
   font-size: var(--klods-font-size-sm);
 }
 
-/* The subject and description, one above the other in one frame, which
-   shows the focus for both */
-.graft-commit-box__message {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--klods-color-border);
-  border-radius: var(--klods-radius-md);
-  background: var(--klods-color-bg);
-}
-
-/* As klods shows a focused box */
-.graft-commit-box__message:focus-within {
-  border-color: var(--klods-color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--klods-color-accent) 20%, transparent);
-}
-
+/* The subject and description, in an input stack */
 .graft-commit-box__subject,
 .graft-commit-box__description {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  outline: none;
   font-family: var(--klods-font-mono);
   font-size: var(--klods-font-size-sm);
-}
-
-.graft-commit-box__subject:focus,
-.graft-commit-box__description:focus {
-  border: 0;
-  box-shadow: none;
-  outline: none;
-}
-
-.graft-commit-box__description {
-  border-top: 1px solid var(--klods-color-border);
-  resize: vertical;
-  /* klods' 7rem would be about five lines, so its three rows decide */
-  min-height: 0;
-}
-
-.graft-commit-box__description:focus {
-  border-top: 1px solid var(--klods-color-border);
 }
 
 /* Amending on the left, and the button on the right */
@@ -899,32 +777,9 @@ dialog.klods-modal::backdrop {
 
 /* The status bar along the bottom, and its list of recent activity */
 
-.graft-status-bar {
-  display: flex;
-  border-top: 1px solid var(--klods-color-border);
-  background: var(--klods-color-surface);
-}
-
-.graft-status.klods-button {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-  gap: var(--klods-space-2);
-  border-radius: 0;
-  padding: var(--klods-space-1) var(--klods-space-3);
-  color: var(--klods-color-muted);
-  font-size: var(--klods-font-size-sm);
-  font-weight: normal;
-}
-
-.graft-status__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.graft-status .graft-activity__when {
-  margin-left: auto;
+/* When git failed, the status bar says so in red */
+.graft-activity--failed .klods-status-bar__text {
+  color: var(--klods-color-danger);
 }
 
 .graft-activity__mark {
@@ -944,25 +799,11 @@ dialog.klods-modal::backdrop {
   color: var(--klods-color-danger);
 }
 
-.graft-status.graft-activity--failed .graft-status__text {
-  color: var(--klods-color-danger);
-}
-
 .graft-activity__when {
   flex: none;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);
   white-space: nowrap;
-}
-
-/* A long list scrolls inside the dialog, so the close button stays in view */
-.graft-activity .klods-modal__panel {
-  max-height: min(36rem, 80vh);
-}
-
-.graft-activity .klods-modal__body {
-  min-height: 0;
-  overflow: auto;
 }
 
 /* macOS hides its scrollbars until you scroll, and draws them over the text.
@@ -1001,7 +842,7 @@ dialog.klods-modal::backdrop {
 }
 
 .graft-activity__entry .graft-activity__mark,
-.graft-activity__entry .graft-spinner {
+.graft-activity__entry .klods-spinner {
   margin-top: 0.2em;
 }
 
@@ -1021,31 +862,6 @@ dialog.klods-modal::backdrop {
   overflow: auto;
   font-size: var(--klods-font-size-sm);
   white-space: pre-wrap;
-}
-
-/* Something happening, until git answers */
-
-.graft-spinner {
-  flex: none;
-  display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: graft-spin 0.8s linear infinite;
-}
-
-@keyframes graft-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .graft-spinner {
-    animation-duration: 2.4s;
-  }
 }
 
 /* History with a commit selected: the list above, its details below */
@@ -1187,57 +1003,6 @@ dialog.klods-modal::backdrop {
   border-top: 1px solid var(--klods-color-border);
 }
 
-/* Right-click menu */
-
-.graft-menu {
-  position: fixed;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  min-width: 14rem;
-  padding: var(--klods-space-1);
-  background: var(--klods-color-bg);
-  border: 1px solid var(--klods-color-border);
-  border-radius: var(--klods-radius-md);
-  box-shadow: var(--klods-shadow-lg);
-  font-size: var(--klods-font-size-sm);
-}
-
-.graft-menu__item.klods-button {
-  justify-content: flex-start;
-  width: 100%;
-  border-radius: var(--klods-radius-sm);
-  padding-block: var(--klods-space-1);
-  text-align: left;
-}
-
-.graft-menu__label {
-  flex: 1;
-}
-
-.graft-menu__shortcut,
-.graft-menu__arrow {
-  margin-left: var(--klods-space-4);
-  color: var(--klods-color-muted);
-  font-weight: 400;
-}
-
-/* The item whose submenu is open stays lit while you're in the submenu */
-.graft-menu__item--open.klods-button {
-  background: var(--klods-color-surface-2);
-}
-
-.graft-menu__separator {
-  height: 1px;
-  margin: var(--klods-space-1) 0;
-  background: var(--klods-color-border);
-}
-
-.graft-menu__separator:first-child,
-.graft-menu__separator + .graft-menu__separator {
-  display: none;
-}
-
 /* Pictures */
 
 .graft-image-diff {
@@ -1368,12 +1133,6 @@ dialog.klods-modal::backdrop {
 .graft-updates__notes {
   max-height: 16rem;
   overflow: auto;
-}
-
-/* While an update installs, it can't be closed */
-.graft-updates .klods-modal__close:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 /* Settings */

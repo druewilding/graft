@@ -2,7 +2,7 @@
 // are drawn (and some either side), in a spacer as tall as all of them, so a
 // big repository's history draws as fast as a small one's.
 
-import { badge, code, div, p, raw, span } from "klods-js";
+import { badge, code, div, p, raw, showMenu, span } from "klods-js";
 
 import {
   applyStash,
@@ -23,7 +23,6 @@ import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
 import { branchColour, commitDetails } from "./details.js";
 import { openDropStash } from "./drop-stash.js";
-import { showMenu } from "./menu.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";

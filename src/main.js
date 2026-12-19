@@ -1,7 +1,28 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
+import {
+  badge,
+  branchIcon,
+  branchPlusIcon,
+  button,
+  buttonGroup,
+  div,
+  downloadIcon,
+  fetchIcon,
+  folderIcon,
+  h1,
+  h2,
+  header,
+  img,
+  p,
+  showMenu,
+  span,
+  toolbar,
+  toolbarButton,
+  toolbarGroup,
+  uploadIcon,
+} from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
 import { nextExpiry } from "./activity.js";
@@ -36,7 +57,6 @@ import {
   toggleFiles,
 } from "./app.js";
 import { ROW_HEIGHT } from "./graph/draw.js";
-import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
 import { applyTheme } from "./theme.js";
@@ -46,14 +66,12 @@ import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openDropStash } from "./views/drop-stash.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
-import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { drawRings, ringsView } from "./views/rings.js";
 import { openSettings } from "./views/settings.js";
 import { openActivity, refreshActivity, statusBar } from "./views/status-bar.js";
-import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 import { checkForUpdates } from "./views/updates.js";
 
 function branchInfo() {
@@ -64,7 +82,7 @@ function branchInfo() {
       class: "graft-branch",
       title: `${branch.head ?? "No branch"}\n${branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch"}`,
     },
-    [branchIcon({ size: 14 }), span({ class: "graft-branch__name" }, branch.head ?? "No branch (detached HEAD)")]
+    [branchIcon({ size: "small" }), span({ class: "graft-branch__name" }, branch.head ?? "No branch (detached HEAD)")]
   );
 }
 
@@ -85,10 +103,10 @@ function actions() {
   const branch = currentBranch();
   const busy = Boolean(state.busy);
   const { ahead = 0, behind = 0 } = state.status?.branch ?? {};
-  return toolbar([
+  return toolbar({ class: "graft-actions", "aria-label": "Actions" }, [
     toolbarGroup([
       toolbarButton({
-        icon: newBranchIcon,
+        icon: branchPlusIcon(),
         label: "Branch",
         title: `New branch, from the commit you're on (${shortcutLabel("B", { shift: true })})`,
         onclick: () => openNewBranch(),
@@ -97,19 +115,21 @@ function actions() {
     ]),
     toolbarGroup([
       toolbarButton({
-        icon: fetchIcon,
+        icon: fetchIcon(),
         label: "Fetch",
         title: `Fetch (${shortcutLabel("F", { shift: true })})`,
         onclick: () => openFetch(),
         disabled: busy,
       }),
       toolbarButton({
-        icon: pullIcon,
+        icon: downloadIcon(),
         label: "Pull",
         title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
         onclick: () => openPull(),
         disabled: !branch || busy,
         count: behind,
+        countLabel: `${behind} ${behind === 1 ? "commit" : "commits"} to pull`,
+        menuLabel: "More ways to pull",
         menu: [
           { label: "Pull…", run: () => openPull() },
           "-",
@@ -119,12 +139,14 @@ function actions() {
         ],
       }),
       toolbarButton({
-        icon: pushIcon,
+        icon: uploadIcon(),
         label: "Push",
         title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
         onclick: () => openPush(branch),
         disabled: !branch || busy,
         count: ahead,
+        countLabel: `${ahead} ${ahead === 1 ? "commit" : "commits"} to push`,
+        menuLabel: "More ways to push",
         menu: [
           { label: "Push…", run: () => openPush(branch) },
           {

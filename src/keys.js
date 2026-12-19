@@ -19,7 +19,10 @@ export function listen(shortcuts) {
     const mod = isMac ? event.metaKey : event.ctrlKey;
     // An open dialog or right-click menu has its own keys: ↩ presses its
     // focused button
-    if (event.target.closest("dialog[open], .graft-menu")) return;
+    if (event.target.closest("dialog[open], .klods-menu")) return;
+    // So is a key something on the page has used already, like ← and → in
+    // the toolbar
+    if (event.defaultPrevented) return;
     const typing = event.target.closest("input, textarea, select, [contenteditable]");
     for (const shortcut of shortcuts) {
       if (shortcut.ctrl ? !event.ctrlKey || (isMac && event.metaKey) : (shortcut.mod ?? true) !== mod) continue;
