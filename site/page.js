@@ -233,12 +233,14 @@ function features() {
 }
 
 function changes() {
-  return section({ class: "site-section site-changes" }, [
-    shot(
-      "changes",
-      "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
+  return section({ id: "changes", class: "site-section site-changes" }, [
+    p({ class: "site-eyebrow" }, "Changes"),
+    heading("Commit exactly what you mean to"),
+    p(
+      { class: "site-section__lead site-changes__lead" },
       "Stage files one at a time, a whole selection at once, or just some of their lines, and see exactly what's changed."
     ),
+    shot("changes", "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message"),
   ]);
 }
 
@@ -521,8 +523,8 @@ export function renderPage() {
     el("main", { class: "site-main" }, [
       hero(),
       features(),
-      pictures(),
       changes(),
+      pictures(),
       rings(),
       sha256(),
       story(),

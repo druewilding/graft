@@ -339,6 +339,17 @@ html {
   font-size: 0.85em;
 }
 
+.site-changes {
+  text-align: center;
+}
+
+.site-changes .site-changes__lead {
+  max-width: 44rem;
+  margin-inline: auto;
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
 .site-changes .site-shot {
   max-width: 64rem;
   margin-inline: auto;
