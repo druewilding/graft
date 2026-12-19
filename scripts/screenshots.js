@@ -9,7 +9,7 @@
 // with lib.rs.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-import { makeSampleRepos } from "./sample-repo.js";
+import { gardenPlan, makeSampleRepos } from "./sample-repo.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "site/public/screenshots");
@@ -236,10 +236,16 @@ try {
     width: Math.max(...boxes.map((box) => box.right)) + ROOM - x,
     height: Math.max(...boxes.map((box) => box.bottom)) + ROOM - y,
   };
-  for (const label of MODES) {
+  // Swipe and onion skin are measured, for the room their sliders take, but
+  // the site has its own working ones of those
+  for (const label of ["Side by side", "Diff"]) {
     await mode(label);
     await shot(`compare-${label.toLowerCase().replaceAll(" ", "-")}`, page, clip);
   }
+  // And the pictures themselves, which the site swipes and fades between
+  // itself, sized to match these screenshots (.site-compare__live)
+  writeFileSync(join(out, "garden-spring.svg"), gardenPlan(false));
+  writeFileSync(join(out, "garden-summer.svg"), gardenPlan(true));
 
   // Rings, in the orchard's own tab, with the heartwood of src/views picked:
   // the first month's views that are still there, after their rewrite, and

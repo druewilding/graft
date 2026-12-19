@@ -254,20 +254,21 @@ const WAYS = [
   {
     value: "swipe",
     label: "Swipe",
-    alt: "The two plans of the garden on top of each other, with a line down the middle: before on its left and after on its right",
-    text: "One on top of the other. Drag the line across to wipe from before to after.",
+    // Swiped by the visitor, rather than a screenshot
+    live: { variable: "--site-swipe", slider: "Swipe between before and after" },
+    text: "One on top of the other. Drag the slider to swipe between before and after.",
   },
   {
     value: "onion-skin",
     label: "Onion skin",
-    alt: "After laid over before at half strength, with the changes as faint ghosts",
+    live: { variable: "--site-onion", slider: "How much of after shows through" },
     text: "After laid over before. Slide to fade from one to the other, and what's changed shows as a ghost.",
   },
   {
     value: "diff",
     label: "Diff",
     alt: "The garden plan faded to grey, with three apples, a lettuce and a tomato lit up in green, and the words 7,526 pixels changed (1%)",
-    text: "Just the pixels that changed, lit up in your highlight colour, with the rest faded to grey: three apples, a tomato, and the lettuce a slug got. Graft counts them for you, too.",
+    text: "Just the pixels that changed, lit up in your highlight colour, with the rest faded to grey. Graft counts them for you, too.",
   },
 ];
 
@@ -275,6 +276,38 @@ const WAYS = [
 function pngSize(name) {
   const bytes = readFileSync(new URL(`./public/screenshots/${name}.png`, import.meta.url));
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+// Swipe or onion skin, as Graft shows them, the same size as the screenshots
+// of the other ways: the pictures on top of each other, and a slider, which
+// site.js makes work (it's hidden until then)
+function liveWay(way, { variable, slider }, { width, height }) {
+  return div(
+    { class: ["site-compare__live", `site-compare__live--${way}`], style: `aspect-ratio: ${width} / ${height}` },
+    [
+      div({ class: "site-compare__stack" }, [
+        img({ src: "./screenshots/garden-spring.svg", alt: "The garden plan in spring", loading: "lazy" }),
+        img({
+          class: "site-compare__after",
+          src: "./screenshots/garden-summer.svg",
+          alt:
+            way === "swipe" ? "The garden plan in summer, swiped across it" : "The garden plan in summer, laid over it",
+          loading: "lazy",
+        }),
+        way === "swipe" ? span({ class: "site-compare__divider", "aria-hidden": "true" }) : null,
+      ]),
+      el("input", {
+        type: "range",
+        class: "site-compare__slider",
+        min: "0",
+        max: "100",
+        value: "50",
+        "aria-label": slider,
+        "data-variable": variable,
+        hidden: true,
+      }),
+    ]
+  );
 }
 
 // The visitor switches between them as in Graft. It's radio buttons and CSS
@@ -296,12 +329,14 @@ function pictures() {
     }),
     div(
       { class: "site-compare__shots" },
-      WAYS.map(({ value, alt, text }) => {
+      WAYS.map(({ value, alt, live, text }) => {
         const name = `compare-${value}`;
         return figure({ class: "site-compare__shot", "data-way": value }, [
           div(
             { class: "site-compare__frame" },
-            img({ src: `./screenshots/${name}.png`, alt, ...pngSize(name), loading: "lazy" })
+            live
+              ? liveWay(value, live, pngSize("compare-side-by-side"))
+              : img({ src: `./screenshots/${name}.png`, alt, ...pngSize(name), loading: "lazy" })
           ),
           figcaption(text),
         ]);

@@ -265,8 +265,9 @@ function makeGarden(folder) {
   return repo.path;
 }
 
-// The garden from above, in spring, or in summer with a few things changed
-function gardenPlan(summer) {
+// The garden from above, in spring, or in summer with a few things changed.
+// The website has both too, for its swipe and onion skin (scripts/screenshots.js).
+export function gardenPlan(summer) {
   const lettuces = [];
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 6; i++) {
