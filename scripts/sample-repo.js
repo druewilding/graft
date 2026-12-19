@@ -256,7 +256,58 @@ function makeGarden(folder) {
   repo.commit("mira", "Start the garden notes");
   repo.write("2026/spring.md", "# Spring\n\nThe apple graft took.\n");
   repo.commit("mira", "Spring: the apple graft took");
+  repo.write("plan.svg", gardenPlan(false));
+  repo.commit("mira", "Draw a plan of the garden");
+  // A few small changes, for the website's pictures of the ways to compare
+  // them: hard to spot side by side, easy with Diff
+  repo.write("plan.svg", gardenPlan(true));
+  repo.commit("mira", "Summer: apples on the graft, another tomato, and a slug got a lettuce");
   return repo.path;
+}
+
+// The garden from above, in spring, or in summer with a few things changed.
+// The website has both too, for its swipe and onion skin (scripts/screenshots.js).
+export function gardenPlan(summer) {
+  const lettuces = [];
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 6; i++) {
+      // The slug's
+      if (summer && row === 1 && i === 3) continue;
+      lettuces.push(`<circle cx="${172 + i * 22}" cy="${44 + row * 20}" r="8" fill="#b5dd7a"/>`);
+    }
+  }
+  const carrots = Array.from(
+    { length: 9 },
+    (_, i) =>
+      `<path d="M${168 + i * 14} 120l-4-10M${168 + i * 14} 120l4-10M${168 + i * 14} 120v-12" stroke="#4f9a3c" stroke-width="2.5" stroke-linecap="round"/>`
+  );
+  const tomatoes = (summer ? [60, 110, 160, 210] : [60, 110, 160]).map(
+    (x) =>
+      `<circle cx="${x}" cy="220" r="15" fill="#3f8a3a"/><circle cx="${x - 5}" cy="216" r="3.5" fill="#e2483b"/><circle cx="${x + 5}" cy="226" r="3.5" fill="#e2483b"/>`
+  );
+  const apples = summer
+    ? '<circle cx="46" cy="96" r="4.5" fill="#d8402f"/><circle cx="96" cy="62" r="4.5" fill="#d8402f"/><circle cx="84" cy="112" r="4.5" fill="#d8402f"/>'
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+  <rect width="400" height="280" fill="#86b862"/>
+  <rect width="400" height="10" fill="#9a7650"/>
+  <rect y="150" width="400" height="24" fill="#e6d8b8"/>
+  <circle cx="70" cy="80" r="54" fill="#3e7b39"/>
+  <circle cx="60" cy="70" r="32" fill="#4b8c43"/>
+  ${apples}
+  <rect x="150" y="28" width="150" height="52" rx="6" fill="#6b4a32"/>
+  ${lettuces.join("\n  ")}
+  <rect x="150" y="92" width="150" height="40" rx="6" fill="#6b4a32"/>
+  ${carrots.join("\n  ")}
+  <rect x="318" y="24" width="64" height="52" rx="3" fill="#a0603a"/>
+  <path d="M318 50h64" stroke="#7d4a2c" stroke-width="3"/>
+  <rect x="30" y="196" width="220" height="48" rx="6" fill="#6b4a32"/>
+  ${tomatoes.join("\n  ")}
+  <ellipse cx="322" cy="226" rx="50" ry="32" fill="#5aa7c7"/>
+  <circle cx="306" cy="218" r="8" fill="#5d9e4a"/>
+  <circle cx="336" cy="234" r="6" fill="#5d9e4a"/>
+</svg>
+`;
 }
 
 // Orchard: an app for keeping track of fruit trees, worked on for a year and

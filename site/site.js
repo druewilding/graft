@@ -1,6 +1,8 @@
 // The little the page does in the browser: offer the download for your
-// system, and grow the leaves by each heading as it comes into view. Without
-// it, the page still has every download, and the leaves are simply there.
+// system, make the sliders for swiping and fading between pictures work, and
+// grow the leaves by each heading as it comes into view. Without it, the page
+// still has every download, the pictures sit halfway, and the leaves are
+// simply there.
 
 import "klods-css";
 import "./style.css";
@@ -29,6 +31,14 @@ if (download && link) {
   download.textContent = labels[system];
   download.href = link.href;
   card.classList.add("site-download--yours");
+}
+
+// The sliders under swipe and onion skin, which are hidden until now, since
+// they need this to work
+for (const slider of document.querySelectorAll(".site-compare__slider")) {
+  const pictures = slider.previousElementSibling;
+  slider.hidden = false;
+  slider.addEventListener("input", () => pictures.style.setProperty(slider.dataset.variable, `${slider.value}%`));
 }
 
 // The leaves by each heading grow in as it comes into view. Without this,

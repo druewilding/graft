@@ -9,7 +9,7 @@
 // with lib.rs.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-import { makeSampleRepos } from "./sample-repo.js";
+import { gardenPlan, makeSampleRepos } from "./sample-repo.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "site/public/screenshots");
@@ -168,11 +168,12 @@ try {
     }
     await row.click();
   };
-  const shot = async (name, on = page) => {
+  // `clip`, to take just part of the page
+  const shot = async (name, on = page, clip = undefined) => {
     // Let pictures load and nothing be moving
     await on.waitForLoadState("networkidle");
     await on.waitForTimeout(300);
-    await on.screenshot({ path: join(out, `${name}.png`) });
+    await on.screenshot({ path: join(out, `${name}.png`), clip });
     console.log(`Took ${name}.png`);
   };
 
@@ -186,21 +187,65 @@ try {
   await page.locator(".graft-details .graft-diff").waitFor();
   await shot("history");
 
-  // The two below the history sit side by side on the site, both a bit
-  // taller (see GALLERY in site/page.js), so the pictures show whole
-  await page.setViewportSize({ width: 1280, height: 1040 });
-
-  // Comparing the old and new logo, side by side
-  await commit("Refresh the logo");
-  await page.locator(".graft-side-by-side img").first().waitFor();
-  await shot("pictures");
-
   // Changes: some staged, some not, and a commit message on the way
   await page.locator(".graft-header__views button", { hasText: "Changes" }).click();
   await page.locator(".graft-file", { hasText: "feed.js" }).click();
   await page.locator(".graft-changes .graft-diff").waitFor();
   await page.locator("#graft-subject").fill("feat(feed): Put each page's excerpt in the feed");
   await shot("changes");
+
+  // The four ways to compare pictures, on a garden plan with five small
+  // changes. Taller, so the pictures are bigger, and just the pictures, below
+  // Graft's own buttons for the ways, which the site has its own of. All
+  // four are cut to the same box, so the site's pictures don't jump about.
+  await page.setViewportSize({ width: 1280, height: 1040 });
+  await page.locator(".graft-tab", { hasText: "garden-notes" }).click();
+  await page.locator(".graft-header__views button", { hasText: "History" }).click();
+  await commit("Summer: apples on the graft");
+  const MODES = ["Side by side", "Swipe", "Onion skin", "Diff"];
+  const mode = async (label) => {
+    await page.locator(".graft-image-diff .klods-segmented__option", { hasText: label }).click();
+    if (label === "Diff") await page.locator(".graft-pixel-diff__canvas").waitFor();
+  };
+  const boxes = [];
+  for (const label of MODES) {
+    await mode(label);
+    await page.waitForLoadState("networkidle");
+    boxes.push(
+      await page.evaluate(() => {
+        const parts = document.querySelectorAll(
+          ".graft-image-diff :is(img, canvas, figcaption, input[type=range], .graft-pixel-diff__summary)"
+        );
+        const rects = [...parts].map((part) => part.getBoundingClientRect());
+        return {
+          left: Math.min(...rects.map((rect) => rect.left)),
+          right: Math.max(...rects.map((rect) => rect.right)),
+          top: Math.min(...rects.map((rect) => rect.top)),
+          bottom: Math.max(...rects.map((rect) => rect.bottom)),
+        };
+      })
+    );
+  }
+  // Round them all, with a little room
+  const ROOM = 12;
+  const x = Math.min(...boxes.map((box) => box.left)) - ROOM;
+  const y = Math.min(...boxes.map((box) => box.top)) - ROOM;
+  const clip = {
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.right)) + ROOM - x,
+    height: Math.max(...boxes.map((box) => box.bottom)) + ROOM - y,
+  };
+  // Swipe and onion skin are measured, for the room their sliders take, but
+  // the site has its own working ones of those
+  for (const label of ["Side by side", "Diff"]) {
+    await mode(label);
+    await shot(`compare-${label.toLowerCase().replaceAll(" ", "-")}`, page, clip);
+  }
+  // And the pictures themselves, which the site swipes and fades between
+  // itself, sized to match these screenshots (.site-compare__live)
+  writeFileSync(join(out, "garden-spring.svg"), gardenPlan(false));
+  writeFileSync(join(out, "garden-summer.svg"), gardenPlan(true));
 
   // Rings, in the orchard's own tab, with the heartwood of src/views picked:
   // the first month's views that are still there, after their rewrite, and

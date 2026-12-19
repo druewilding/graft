@@ -31,6 +31,7 @@ import {
   p,
   raw,
   section,
+  segmented,
   span,
   strong,
   ul,
@@ -97,11 +98,8 @@ const linesIcon = () => icon('<path d="M2 4.5h3M3.5 3v3M2 11.5h3M7 4.5h7M7 8h5M7
 const speedIcon = () => icon('<path d="M2.5 11.5a6 6 0 1 1 11 0"/><path d="M8 10l3-4"/>');
 const hashIcon = () => icon('<path d="M6 2.5L4.5 13.5M11.5 2.5L10 13.5M2.5 6h11M2 10h11"/>');
 
-// The screenshots' sizes, from scripts/screenshots.js: the gallery's are
-// taller, so the pictures being compared show whole
-const GALLERY = 1040;
-
-function shot(name, alt, caption, height = 860) {
+// The screenshots are of a 1280 × 860 window (scripts/screenshots.js)
+function shot(name, alt, caption) {
   return figure({ class: "site-shot" }, [
     div(
       { class: "site-shot__frame" },
@@ -109,7 +107,7 @@ function shot(name, alt, caption, height = 860) {
         src: `./screenshots/${name}.png`,
         alt,
         width: 1280,
-        height,
+        height: 860,
         loading: name === "history" ? "eager" : "lazy",
       })
     ),
@@ -234,22 +232,118 @@ function features() {
   ]);
 }
 
-function gallery() {
-  return section({ class: "site-section" }, [
-    grid({ class: "site-gallery", gap: 6 }, [
-      shot(
-        "changes",
-        "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message",
-        "Stage files one at a time, a whole selection at once, or just some of their lines, and see exactly what's changed.",
-        GALLERY
-      ),
-      shot(
-        "pictures",
-        "Graft showing an old and a new logo side by side",
-        "Compare the old and new versions of a picture side by side, with a swipe, as an onion skin, or with just the changed pixels lit up.",
-        GALLERY
-      ),
-    ]),
+function changes() {
+  return section({ id: "changes", class: "site-section site-changes" }, [
+    p({ class: "site-eyebrow" }, "Changes"),
+    heading("Commit exactly what you mean to"),
+    p(
+      { class: "site-section__lead site-changes__lead" },
+      "Stage files one at a time, a whole selection at once, or just some of their lines, and see exactly what's changed."
+    ),
+    shot("changes", "Graft's changes view, with unstaged and staged files, a file's changes, and a commit message"),
+  ]);
+}
+
+// The ways to compare pictures, each a screenshot of just the pictures (from
+// scripts/screenshots.js), of a garden plan with five small changes
+const WAYS = [
+  {
+    value: "side-by-side",
+    label: "Side by side",
+    alt: "Two plans of a garden, before and after, side by side, which look almost the same",
+    text: "Before and after, next to each other. Five things changed in the garden: can you spot them all?",
+  },
+  {
+    value: "swipe",
+    label: "Swipe",
+    // Swiped by the visitor, rather than a screenshot
+    live: { variable: "--site-swipe", slider: "Swipe between before and after" },
+    text: "One on top of the other. Drag the slider to swipe between before and after.",
+  },
+  {
+    value: "onion-skin",
+    label: "Onion skin",
+    live: { variable: "--site-onion", slider: "How much of after shows through" },
+    text: "After laid over before. Slide to fade from one to the other, and what's changed shows as a ghost.",
+  },
+  {
+    value: "diff",
+    label: "Diff",
+    alt: "The garden plan faded to grey, with three apples, a lettuce and a tomato lit up in green, and the words 7,526 pixels changed (1%)",
+    text: "Just the pixels that changed, lit up in your highlight colour, with the rest faded to grey. Graft counts them for you, too.",
+  },
+];
+
+// A PNG's size, from its header
+function pngSize(name) {
+  const bytes = readFileSync(new URL(`./public/screenshots/${name}.png`, import.meta.url));
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+// Swipe or onion skin, as Graft shows them, the same size as the screenshots
+// of the other ways: the pictures on top of each other, and a slider, which
+// site.js makes work (it's hidden until then)
+function liveWay(way, { variable, slider }, { width, height }) {
+  return div(
+    { class: ["site-compare__live", `site-compare__live--${way}`], style: `aspect-ratio: ${width} / ${height}` },
+    [
+      div({ class: "site-compare__stack" }, [
+        img({ src: "./screenshots/garden-spring.svg", alt: "The garden plan in spring", loading: "lazy" }),
+        img({
+          class: "site-compare__after",
+          src: "./screenshots/garden-summer.svg",
+          alt:
+            way === "swipe" ? "The garden plan in summer, swiped across it" : "The garden plan in summer, laid over it",
+          loading: "lazy",
+        }),
+        way === "swipe" ? span({ class: "site-compare__divider", "aria-hidden": "true" }) : null,
+      ]),
+      el("input", {
+        type: "range",
+        class: "site-compare__slider",
+        min: "0",
+        max: "100",
+        value: "50",
+        "aria-label": slider,
+        "data-variable": variable,
+        hidden: true,
+      }),
+    ]
+  );
+}
+
+// The visitor switches between them as in Graft. It's radio buttons and CSS
+// (:has), so it works without JavaScript.
+function pictures() {
+  return section({ id: "pictures", class: "site-section site-compare" }, [
+    p({ class: "site-eyebrow" }, "Pictures"),
+    heading("Spot the difference"),
+    p(
+      { class: "site-section__lead site-compare__lead" },
+      "Changed pictures show as pictures. Compare them side by side, with a swipe or as an onion skin, or with Diff, which lights up just the pixels that changed, however few."
+    ),
+    segmented({
+      name: "site-compare",
+      label: "How to compare the pictures",
+      options: WAYS.map(({ value, label }) => ({ value, label })),
+      value: "side-by-side",
+      class: "site-compare__ways",
+    }),
+    div(
+      { class: "site-compare__shots" },
+      WAYS.map(({ value, alt, live, text }) => {
+        const name = `compare-${value}`;
+        return figure({ class: "site-compare__shot", "data-way": value }, [
+          div(
+            { class: "site-compare__frame" },
+            live
+              ? liveWay(value, live, pngSize("compare-side-by-side"))
+              : img({ src: `./screenshots/${name}.png`, alt, ...pngSize(name), loading: "lazy" })
+          ),
+          figcaption(text),
+        ]);
+      })
+    ),
   ]);
 }
 
@@ -257,7 +351,7 @@ function gallery() {
 function rings() {
   const point = (title, text) => div({ class: "site-rings__point" }, [h3(title), p(text)]);
   return section({ id: "rings", class: "site-section site-rings" }, [
-    p({ class: "site-rings__eyebrow" }, "Only in Graft"),
+    p({ class: "site-eyebrow" }, "Only in Graft"),
     heading("Your code's growth rings"),
     p(
       { class: "site-section__lead site-rings__lead" },
@@ -429,7 +523,8 @@ export function renderPage() {
     el("main", { class: "site-main" }, [
       hero(),
       features(),
-      gallery(),
+      changes(),
+      pictures(),
       rings(),
       sha256(),
       story(),
