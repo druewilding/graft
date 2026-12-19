@@ -16,7 +16,7 @@ Graft can:
 - stash the changes to the files you choose, with a name for the stash, then apply, pop or delete it from the history
 - discard changes, whole or a hunk or a few lines at a time
 - fetch, pull (fast-forward, rebase or merge) from any remote branch, and push (with every tag, or forced after amending), and open a pull request on GitHub or a merge request on GitLab
-- compare pictures side by side, with a swipe, or as an onion skin
+- compare pictures side by side, with a swipe, as an onion skin, or with just the changed pixels lit up
 - check for updates, and install them, from its settings, or each time it opens
 - look light, dark or as your system does, in its own colours, one of five palettes, or a new colour every day from [daily-color](https://www.druewilding.com/daily-color/)
 - say what git is doing in a status bar, which lists what it's done lately, with git's own message when something didn't work

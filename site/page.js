@@ -211,7 +211,7 @@ function features() {
       feature(
         pictureIcon(),
         "Compare pictures",
-        "Changed images show as images: side by side, with a swipe between them, or as an onion skin."
+        "Changed images show as images: side by side, with a swipe between them, as an onion skin, or with just the changed pixels lit up."
       ),
       feature(
         tabsIcon(),
@@ -246,7 +246,7 @@ function gallery() {
       shot(
         "pictures",
         "Graft showing an old and a new logo side by side",
-        "Compare the old and new versions of a picture side by side, with a swipe, or as an onion skin.",
+        "Compare the old and new versions of a picture side by side, with a swipe, as an onion skin, or with just the changed pixels lit up.",
         GALLERY
       ),
     ]),
