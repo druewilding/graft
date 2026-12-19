@@ -336,8 +336,9 @@ html {
   font-size: 0.85em;
 }
 
-.site-gallery.klods-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+.site-changes .site-shot {
+  max-width: 64rem;
+  margin-inline: auto;
 }
 
 /* What the feature cards don't have room for */
@@ -401,13 +402,112 @@ html {
   font-size: var(--klods-font-size-lg);
 }
 
+/* Pictures, compared four ways */
+
+.site-compare {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.site-compare .site-compare__lead {
+  max-width: 44rem;
+  font-size: var(--klods-font-size-lg);
+  text-wrap: balance;
+}
+
+.site-compare__ways {
+  max-width: 100%;
+  margin-bottom: var(--klods-space-6);
+}
+
+/* All four on one line on a phone */
+@media (max-width: 30rem) {
+  .site-compare__ways .klods-segmented__option {
+    padding-inline: var(--klods-space-2);
+  }
+}
+
+/* All four in one place, so switching doesn't move what's below */
+.site-compare__shots {
+  display: grid;
+  width: 100%;
+  max-width: 48rem;
+}
+
+.site-compare__shot {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.site-compare__frame {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--klods-color-fg) 14%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.55);
+}
+
+.site-compare__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.site-compare__shot figcaption {
+  max-width: 36rem;
+  margin: var(--klods-space-4) auto 0;
+  color: var(--klods-color-muted);
+  text-wrap: balance;
+}
+
+/* Only the chosen one, where the browser can tell which (:has). Elsewhere,
+   all four, one after another, and no buttons. */
+@supports selector(:has(*)) {
+  .site-compare__shot {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .site-compare:has([value="side-by-side"]:checked) [data-way="side-by-side"],
+  .site-compare:has([value="swipe"]:checked) [data-way="swipe"],
+  .site-compare:has([value="onion-skin"]:checked) [data-way="onion-skin"],
+  .site-compare:has([value="diff"]:checked) [data-way="diff"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-compare__shot {
+      transition:
+        opacity 0.3s ease,
+        visibility 0.3s;
+    }
+  }
+}
+
+@supports not selector(:has(*)) {
+  .site-compare__ways {
+    display: none;
+  }
+
+  .site-compare__shot {
+    grid-area: auto;
+  }
+
+  .site-compare__shots {
+    gap: var(--klods-space-6);
+  }
+}
+
 /* Rings, Graft's own view */
 
 .site-rings {
   text-align: center;
 }
 
-.site-rings__eyebrow {
+/* A word above a section's heading */
+.site-eyebrow {
   margin: 0 0 var(--klods-space-2);
   color: var(--klods-color-accent);
   font-size: var(--klods-font-size-sm);
@@ -723,7 +823,8 @@ html {
     }
 
     .site-feature,
-    .site-gallery .site-shot,
+    .site-changes .site-shot,
+    .site-compare__shots,
     .site-also,
     .site-sha > *,
     .site-story,
