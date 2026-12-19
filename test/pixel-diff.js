@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { comparePixels, describeChange, nearChanged, paintPixels } from "../src/pixel-diff.js";
+import { comparePixels, describeChange, nearChanged, paintPixels, recolour } from "../src/pixel-diff.js";
 
 const pixels = (...list) => new Uint8ClampedArray(list.flat());
 
@@ -45,6 +45,12 @@ test("paints changed pixels in the highlight, a halo round them, and the rest gr
   assert.deepEqual([...out], [255, 255, 255, 89, 200, 100, 50, 255, 9, 9, 9, 0, 200, 100, 50, 96]);
 });
 
+test("recolours the highlighted pixels, keeping their see-throughness", () => {
+  const painted = pixels([1, 2, 3, 255], [200, 100, 50, 96], [9, 9, 9, 40]);
+  recolour(painted, new Uint8Array([1, 0, 0]), new Uint8Array([1, 1, 0]), [7, 8, 9]);
+  assert.deepEqual([...painted], [7, 8, 9, 255, 7, 8, 9, 96, 9, 9, 9, 40]);
+});
+
 const size = (width, height) => ({ width, height });
 const describe = (count, total, before = size(10, 10), after = before) =>
   describeChange({ count, total, before, after }, { locale: "en-GB" });
@@ -54,6 +60,8 @@ test("says how many pixels changed, and what share of the picture", () => {
   assert.equal(describe(1, 100), "1 pixel changed (1%)");
   assert.equal(describe(1204, 50_000), "1,204 pixels changed (2.4%)");
   assert.equal(describe(1, 4_000_000), "1 pixel changed (under 0.1%)");
+  assert.equal(describe(9996, 10_000), "9,996 pixels changed (over 99.9%)");
+  assert.equal(describe(100, 100), "100 pixels changed (100%)");
 });
 
 test("says when the size changed too", () => {

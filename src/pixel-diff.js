@@ -63,6 +63,15 @@ export function paintPixels(after, changed, near, highlight) {
   return out;
 }
 
+// Changes the highlight colour of pixels painted by paintPixels, keeping how
+// see-through each is
+export function recolour(pixels, changed, near, highlight) {
+  for (let i = 0; i < changed.length; i++) {
+    if (changed[i] || near[i]) pixels.set(highlight, i * 4);
+  }
+  return pixels;
+}
+
 // "1,204 pixels changed (2.4%)", saying so when the sizes differ too
 export function describeChange({ count, total, before, after }, { locale } = {}) {
   const number = new Intl.NumberFormat(locale);
@@ -71,7 +80,10 @@ export function describeChange({ count, total, before, after }, { locale } = {})
   else {
     const share = count / total;
     const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
-    const shown = share < 0.001 ? `under ${percent.format(0.001)}` : percent.format(share);
+    // Never 0% or 100% when some pixels did or didn't change
+    let shown = percent.format(share);
+    if (share < 0.001) shown = `under ${percent.format(0.001)}`;
+    else if (count < total && shown === percent.format(1)) shown = `over ${percent.format(0.999)}`;
     text = `${number.format(count)} ${count === 1 ? "pixel" : "pixels"} changed (${shown})`;
   }
   if (before.width === after.width && before.height === after.height) return text;

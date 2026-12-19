@@ -1092,13 +1092,20 @@ body,
   pointer-events: none;
 }
 
+.graft-pixel-diff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--klods-space-4);
+  /* The colour the changed pixels are painted in */
+  color: var(--klods-color-accent);
+}
+
 .graft-pixel-diff__canvas {
   display: block;
   max-width: calc(100cqi - 2 * var(--klods-space-4));
   max-height: 60vh;
   image-rendering: pixelated;
-  /* The colour the changed pixels are painted in */
-  color: var(--klods-color-accent);
 }
 
 .graft-pixel-diff__summary {
