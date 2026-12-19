@@ -4,13 +4,12 @@
 // the history.
 
 import { toOklch } from "daily-color";
-import { button, code, div, el, h2, li, p, span, ul } from "klods-js";
+import { button, code, div, el, h2, li, p, span, spinner, ul } from "klods-js";
 
 import { loadRings, pickRing, selectCommit, setView, state } from "../app.js";
 import { friendlyDate } from "../dates.js";
 import { ringEdges, trunk } from "../rings.js";
 import { revealSelectedCommit } from "./history.js";
-import { spinner } from "./status-bar.js";
 
 // The pith, as a share of the radius, and the room left round the bark for
 // the folders' names

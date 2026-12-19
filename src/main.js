@@ -1,7 +1,28 @@
 import "klods-css";
 import "./style.css";
 
-import { badge, button, buttonGroup, div, h1, h2, header, img, p, span } from "klods-js";
+import {
+  badge,
+  branchIcon,
+  branchPlusIcon,
+  button,
+  buttonGroup,
+  div,
+  downloadIcon,
+  fetchIcon,
+  folderIcon,
+  h1,
+  h2,
+  header,
+  img,
+  p,
+  showMenu,
+  span,
+  toolbar,
+  toolbarButton,
+  toolbarGroup,
+  uploadIcon,
+} from "klods-js";
 
 import iconUrl from "../assets/icon.svg";
 import { nextExpiry } from "./activity.js";
@@ -36,9 +57,9 @@ import {
   toggleFiles,
 } from "./app.js";
 import { ROW_HEIGHT } from "./graph/draw.js";
-import { branchIcon, fetchIcon, folderIcon, newBranchIcon, pullIcon, pushIcon } from "./icons.js";
 import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
+import { scrollQuietly } from "./scroll.js";
 import { applyTheme } from "./theme.js";
 import { changeCount, changesView } from "./views/changes.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
@@ -46,14 +67,12 @@ import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openDropStash } from "./views/drop-stash.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
-import { showMenu } from "./views/menu.js";
 import { openNewBranch } from "./views/new-branch.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { drawRings, ringsView } from "./views/rings.js";
 import { openSettings } from "./views/settings.js";
 import { openActivity, refreshActivity, statusBar } from "./views/status-bar.js";
-import { toolbar, toolbarButton, toolbarGroup } from "./views/toolbar.js";
 import { checkForUpdates } from "./views/updates.js";
 
 function branchInfo() {
@@ -64,7 +83,7 @@ function branchInfo() {
       class: "graft-branch",
       title: `${branch.head ?? "No branch"}\n${branch.upstream ? `Tracks ${branch.upstream}` : "Not tracking a remote branch"}`,
     },
-    [branchIcon({ size: 14 }), span({ class: "graft-branch__name" }, branch.head ?? "No branch (detached HEAD)")]
+    [branchIcon({ size: "small" }), span({ class: "graft-branch__name" }, branch.head ?? "No branch (detached HEAD)")]
   );
 }
 
@@ -85,10 +104,11 @@ function actions() {
   const branch = currentBranch();
   const busy = Boolean(state.busy);
   const { ahead = 0, behind = 0 } = state.status?.branch ?? {};
-  return toolbar([
+  return toolbar({ class: "graft-actions", "aria-label": "Actions" }, [
     toolbarGroup([
       toolbarButton({
-        icon: newBranchIcon,
+        icon: branchPlusIcon(),
+        id: "graft-action-branch",
         label: "Branch",
         title: `New branch, from the commit you're on (${shortcutLabel("B", { shift: true })})`,
         onclick: () => openNewBranch(),
@@ -97,19 +117,23 @@ function actions() {
     ]),
     toolbarGroup([
       toolbarButton({
-        icon: fetchIcon,
+        icon: fetchIcon(),
+        id: "graft-action-fetch",
         label: "Fetch",
         title: `Fetch (${shortcutLabel("F", { shift: true })})`,
         onclick: () => openFetch(),
         disabled: busy,
       }),
       toolbarButton({
-        icon: pullIcon,
+        icon: downloadIcon(),
+        id: "graft-action-pull",
         label: "Pull",
         title: `Pull into ${branch ?? "the current branch"}, the way your git settings say (${shortcutLabel("L", { shift: true })})`,
         onclick: () => openPull(),
         disabled: !branch || busy,
         count: behind,
+        countLabel: `${behind} ${behind === 1 ? "commit" : "commits"} to pull`,
+        menuLabel: "More ways to pull",
         menu: [
           { label: "Pull…", run: () => openPull() },
           "-",
@@ -119,12 +143,15 @@ function actions() {
         ],
       }),
       toolbarButton({
-        icon: pushIcon,
+        icon: uploadIcon(),
+        id: "graft-action-push",
         label: "Push",
         title: `Push ${branch ?? "the current branch"} (${shortcutLabel("P", { shift: true })})`,
         onclick: () => openPush(branch),
         disabled: !branch || busy,
         count: ahead,
+        countLabel: `${ahead} ${ahead === 1 ? "commit" : "commits"} to push`,
+        menuLabel: "More ways to push",
         menu: [
           { label: "Push…", run: () => openPush(branch) },
           {
@@ -260,7 +287,10 @@ function render() {
   }
   drawnScroll = state.scroll ?? null;
   const scroll = drawnScroll ?? {};
-  const focused = document.activeElement?.id;
+  // A toolbar's ▾ has no id of its own, so it's found again by its button's
+  const active = document.activeElement;
+  const focused = active?.id;
+  const moreOf = active?.matches(".klods-toolbar__more") ? active.previousElementSibling?.id : null;
   app.replaceChildren();
   div({ class: ["graft-app", !state.repo && "graft-app--empty"] }, [
     tabBar(),
@@ -276,10 +306,11 @@ function render() {
   const wait = nextExpiry(state.activity);
   if (wait != null) expiring = setTimeout(render, wait);
   document.title = state.repo ? `${state.repo.root.split(/[\\/]/).at(-1)} · Graft` : "Graft";
-  for (const el of app.querySelectorAll("[data-scroll]")) el.scrollTop = scroll[el.dataset.scroll] ?? 0;
+  for (const el of app.querySelectorAll("[data-scroll]")) scrollQuietly(el, scroll[el.dataset.scroll] ?? 0);
   showRowsInView();
   drawRings();
-  if (focused) document.getElementById(focused)?.focus();
+  if (moreOf) document.getElementById(moreOf)?.nextElementSibling?.focus();
+  else if (focused) document.getElementById(focused)?.focus();
 }
 
 // Up and down move through the commits, or through the changed files
@@ -320,6 +351,8 @@ function deleteSelectedBranch() {
     { preventDefault() {}, type: "contextmenu", clientX: row?.left ?? 0, clientY: row?.bottom ?? 0 },
     branches.map((ref) => ({ label: `Delete ${ref.name}…`, run: () => openDeleteBranch(ref) }))
   );
+  // Nothing opened it that klods could name it after
+  [...document.querySelectorAll(".klods-menu--floating")].at(-1)?.setAttribute("aria-label", "Delete which branch?");
 }
 
 listen([

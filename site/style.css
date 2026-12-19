@@ -322,6 +322,12 @@ html {
   color: var(--klods-color-accent);
 }
 
+/* klods' own icons, at the size of the ones drawn here */
+.site-feature__icon .klods-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
 .site-nowrap {
   white-space: nowrap;
 }

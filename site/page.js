@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 
 import {
   a,
+  branchIcon,
   button,
   card,
   cardBody,
@@ -13,6 +14,7 @@ import {
   cluster,
   code,
   div,
+  downloadIcon,
   el,
   figcaption,
   figure,
@@ -32,9 +34,9 @@ import {
   span,
   strong,
   ul,
+  uploadIcon,
 } from "klods-js";
 
-import { branchIcon, pullIcon, pushIcon } from "../src/icons.js";
 import { sprig } from "./leaves.js";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -44,7 +46,7 @@ const github = "https://github.com/druewilding/graft";
 // release as soon as it's made, before its downloads are built.
 const downloads = `${github}/releases/download/v${version}`;
 
-// A few more icons for the features, drawn like Graft's own
+// A few more icons for the features, drawn like klods' own
 const icon = (paths) =>
   span(
     { class: "klods-icon site-feature__icon", "aria-hidden": "true" },
@@ -172,7 +174,7 @@ function features() {
     heading("Everything you do every day, in one window"),
     grid({ class: "site-features", gap: 5 }, [
       feature(
-        span({ class: "site-feature__icon" }, branchIcon({ size: 28 })),
+        span({ class: "site-feature__icon" }, branchIcon({ size: "large" })),
         "Branches you can follow",
         "Every branch gets its own lane and colour, and keeps it down to where it started. Tags and remote branches are badges on their commits."
       ),
@@ -197,12 +199,12 @@ function features() {
         "Stage, unstage or discard a whole file, one hunk of it, or just the lines you choose."
       ),
       feature(
-        span({ class: "site-feature__icon" }, pushIcon({ size: 28 })),
+        span({ class: "site-feature__icon" }, uploadIcon({ size: "large" })),
         "Push, and open a pull request",
         "Push the branch you're on, or any other, and open the new pull request page on GitHub, or merge request on GitLab, in one go."
       ),
       feature(
-        span({ class: "site-feature__icon" }, pullIcon({ size: 28 })),
+        span({ class: "site-feature__icon" }, downloadIcon({ size: "large" })),
         "Fetch and pull your way",
         "Pull with your own git settings, or choose fast-forward, rebase or merge. Double-click a remote branch to bring yours up to date."
       ),

@@ -1,7 +1,21 @@
 // What's changed in the working tree: unstaged and staged files, the selected
 // file's diff, and the commit message
 
-import { alert, badge, button, checkbox, div, el, h2, p, showToast, span, textarea } from "klods-js";
+import {
+  alert,
+  badge,
+  button,
+  checkbox,
+  div,
+  el,
+  h2,
+  inputStack,
+  p,
+  showMenu,
+  showToast,
+  span,
+  textarea,
+} from "klods-js";
 
 import {
   abortInProgress,
@@ -28,9 +42,8 @@ import {
 import { pasteIntoSubject } from "../git/message.js";
 import { STATUS_NAMES } from "../git/status.js";
 import { isMac, shortcutLabel } from "../keys.js";
-import { fileDiff, pressOnly } from "./diff.js";
+import { fileDiff } from "./diff.js";
 import { openDiscard, openDiscardLines } from "./discard.js";
-import { showMenu } from "./menu.js";
 import { openStash } from "./stash.js";
 
 const statusVariants = {
@@ -192,7 +205,7 @@ function commitLabel() {
 function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
-    div({ class: "graft-commit-box__message" }, [
+    inputStack({ class: "graft-commit-box__message", "aria-label": "Commit message" }, [
       // klods' input() keeps oninput only for ranges and colours, so this is
       // made as it would make it
       el("input", {
@@ -320,7 +333,6 @@ function diffBar() {
                   class: "graft-changes__stage",
                   variant: "ghost",
                   onclick: () => openDiscardLines(),
-                  onkeydown: pressOnly,
                   disabled: Boolean(state.busy),
                 },
                 "Discard…"
@@ -330,7 +342,6 @@ function diffBar() {
               class: "graft-changes__stage",
               variant: "primary",
               onclick: () => stageLines(),
-              onkeydown: pressOnly,
               disabled: Boolean(state.busy),
             },
             `${diff.staged ? "Unstage" : "Stage"} ${n === 1 ? "1 line" : `${n} lines`}`

@@ -179,9 +179,9 @@ try {
   // The history, with a commit from a merged branch open below it, and the
   // status bar saying how a fetch went
   await page.locator(".graft-commit").first().waitFor();
-  await page.locator(".graft-toolbar__button", { hasText: "Fetch" }).first().click();
+  await page.locator(".klods-toolbar__button", { hasText: "Fetch" }).first().click();
   await page.locator(".graft-fetch button[type=submit]").click();
-  await page.locator(".graft-status", { hasText: "Fetched" }).waitFor();
+  await page.locator(".graft-status-bar", { hasText: "Fetched" }).waitFor();
   await commit("Make an RSS feed of the latest pages");
   await page.locator(".graft-details .graft-diff").waitFor();
   await shot("history");
