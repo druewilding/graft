@@ -4,11 +4,13 @@ import { button, div, el, figcaption, figure, img, p, segmented, span } from "kl
 
 import { prefs, setImageMode } from "../app.js";
 import { fileSize } from "../bytes.js";
+import { pixelDiff } from "./pixel-diff.js";
 
 const IMAGE_MODES = [
   { label: "Side by side", value: "side-by-side" },
   { label: "Swipe", value: "swipe" },
   { label: "Onion skin", value: "onion-skin" },
+  { label: "Diff", value: "diff" },
 ];
 
 // Adds the picture's size, in pixels and bytes, to its caption once it's
@@ -63,6 +65,8 @@ function imageDiff({ before, after, vector }) {
     view = [stacked(before, after, "swipe"), slider("Swipe between before and after", "--graft-swipe", 50)];
   } else if (mode === "onion-skin") {
     view = [stacked(before, after, "onion-skin"), slider("How much of after shows through", "--graft-onion", 50)];
+  } else if (mode === "diff") {
+    view = pixelDiff(before, after, vector);
   } else {
     view = div({ class: "graft-side-by-side" }, [picture(before, "Before"), picture(after, "After")]);
   }

@@ -68,6 +68,7 @@ import { openDropStash } from "./views/drop-stash.js";
 import { openFetch } from "./views/fetch.js";
 import { historyView, mergeSelected, revealSelectedCommit, showRowsInView } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
+import { drawPixelDiff } from "./views/pixel-diff.js";
 import { openPull } from "./views/pull.js";
 import { openPush } from "./views/push.js";
 import { drawRings, ringsView } from "./views/rings.js";
@@ -309,6 +310,7 @@ function render() {
   for (const el of app.querySelectorAll("[data-scroll]")) scrollQuietly(el, scroll[el.dataset.scroll] ?? 0);
   showRowsInView();
   drawRings();
+  drawPixelDiff();
   if (moreOf) document.getElementById(moreOf)?.nextElementSibling?.focus();
   else if (focused) document.getElementById(focused)?.focus();
 }
