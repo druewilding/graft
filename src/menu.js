@@ -23,6 +23,8 @@ import {
   tabList,
 } from "./app.js";
 import { isMac } from "./keys.js";
+import { openAddRemote } from "./views/add-remote.js";
+import { openClone } from "./views/clone.js";
 import { openFetch } from "./views/fetch.js";
 import { mergeSelected } from "./views/history.js";
 import { openNewBranch } from "./views/new-branch.js";
@@ -66,6 +68,7 @@ async function build() {
     items: [
       { text: "New tab…", accelerator: "CmdOrCtrl+T", action: () => openInNewTab() },
       { text: "Open in this tab…", accelerator: "CmdOrCtrl+O", action: () => chooseRepo() },
+      { text: "Clone a repository…", action: () => openClone() },
       separator,
       { text: "Close tab", accelerator: "CmdOrCtrl+W", action: () => closeTab() },
       // The Graft menu has Settings and Quit on a Mac; elsewhere they go here
@@ -120,6 +123,8 @@ async function build() {
         action: () => openPush(currentBranch(), { request: true }),
       },
       { text: "Force push…", enabled: branch, action: () => openPush(currentBranch(), { force: true }) },
+      separator,
+      { text: "Add a remote…", enabled: repo, action: () => openAddRemote() },
       separator,
       {
         text: "Merge into the current branch…",

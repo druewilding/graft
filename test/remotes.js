@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  cloneName,
   defaultRemote,
   forgeOf,
   forgeSetting,
@@ -185,4 +186,20 @@ test("reads the remote branch a local one tracks", () => {
   assert.equal(parseUpstream(""), null);
   // Tracking another local branch isn't a remote one to delete
   assert.equal(parseUpstream(".\x1frefs/heads/main\n"), null);
+});
+
+test("names a clone's folder the way git does", () => {
+  assert.equal(cloneName("git@github.com:druewilding/graft.git"), "graft");
+  assert.equal(cloneName("https://github.com/druewilding/graft"), "graft");
+  assert.equal(cloneName("https://github.com/druewilding/graft.git/"), "graft");
+  assert.equal(cloneName("ssh://git@example.com:2222/team/lantern.git"), "lantern");
+  assert.equal(cloneName("/Users/me/code/orchard/.git"), "orchard");
+  assert.equal(cloneName("C:\\repos\\garden-notes"), "garden-notes");
+  assert.equal(cloneName("  git@gitlab.com:group/sub/notes.git \n"), "notes");
+  assert.equal(cloneName("ssh://git@example.com:2222"), "example.com");
+  assert.equal(cloneName("ssh://git@example.com:2222/"), "example.com");
+  assert.equal(cloneName("git@example.com:lantern.git"), "lantern");
+  assert.equal(cloneName("/backups/graft.bundle"), "graft");
+  assert.equal(cloneName(""), "");
+  assert.equal(cloneName(".."), "");
 });

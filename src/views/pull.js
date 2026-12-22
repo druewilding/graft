@@ -20,7 +20,8 @@ import {
   stack,
 } from "klods-js";
 
-import { branchChoices, currentBranch, fail, pull } from "../app.js";
+import { branchChoices, currentBranch, pull } from "../app.js";
+import { openAddRemote } from "./add-remote.js";
 
 const MODES = [
   ["default", "As your git settings say"],
@@ -36,7 +37,7 @@ export async function openPull(mode = "default") {
   const choices = await branchChoices(into);
   if (!choices || document.querySelector(".graft-pull")) return;
   const { remotes, branches, upstream, defaultRemote } = choices;
-  if (remotes.length === 0) return fail("This repository has no remotes to pull from.");
+  if (remotes.length === 0) return openAddRemote("This repository has no remotes to pull from yet.");
 
   // The branch it tracks, or else one of the same name, or else the first
   const branchIn = (remote) => {

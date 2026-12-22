@@ -7,6 +7,7 @@ A git client that draws your branches, merges and tags, for macOS, Windows and L
 Graft can:
 
 - open several repositories at once, in tabs, and open them again next time, with your recent ones a click away
+- clone a repository, and add a remote to one
 - draw the history as a graph, with every branch and tag, conventional commit types in bold, and links to pull requests on GitHub and merge requests on GitLab
 - show a commit's details and the files it changed, with its message's Markdown and links
 - make, switch between, rename and delete branches, and delete them from a remote too

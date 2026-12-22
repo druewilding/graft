@@ -23,7 +23,8 @@ import {
   stack,
 } from "klods-js";
 
-import { branchChoices, fail, push, upstreamOf } from "../app.js";
+import { branchChoices, push, upstreamOf } from "../app.js";
+import { openAddRemote } from "./add-remote.js";
 
 // The remote a branch goes to: the one it tracks a branch of its own name
 // on, or else the usual one
@@ -35,7 +36,7 @@ export async function openPush(branch, { force = false, request = false } = {}) 
   const choices = await branchChoices(branch);
   if (!choices || document.querySelector(".graft-push")) return;
   const { remotes, branches, upstream, defaultRemote } = choices;
-  if (remotes.length === 0) return fail("This repository has no remotes to push to.");
+  if (remotes.length === 0) return openAddRemote("This repository has no remotes to push to yet.");
 
   const toOptions = (name, chosen) =>
     remotes.map((remote) => option({ value: remote.name, selected: remote.name === chosen }, `${remote.name}/${name}`));

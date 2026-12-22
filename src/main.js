@@ -61,7 +61,9 @@ import { listen, shortcutLabel } from "./keys.js";
 import { updateMenu } from "./menu.js";
 import { scrollQuietly } from "./scroll.js";
 import { applyTheme } from "./theme.js";
+import { openAddRemote } from "./views/add-remote.js";
 import { changeCount, changesView } from "./views/changes.js";
+import { openClone } from "./views/clone.js";
 import { openDeleteBranch } from "./views/delete-branch.js";
 import { openDiscard, openDiscardLines } from "./views/discard.js";
 import { openDropStash } from "./views/drop-stash.js";
@@ -124,6 +126,12 @@ function actions() {
         title: `Fetch (${shortcutLabel("F", { shift: true })})`,
         onclick: () => openFetch(),
         disabled: busy,
+        menuLabel: "More about remotes",
+        menu: [
+          { label: "Fetch…", run: () => openFetch() },
+          "-",
+          { label: "Add a remote…", run: () => openAddRemote() },
+        ],
       }),
       toolbarButton({
         icon: downloadIcon(),
@@ -243,9 +251,12 @@ function welcome() {
       img({ class: "graft-welcome__icon", src: iconUrl, alt: "" }),
       h1({ class: "graft-welcome__title" }, "Graft"),
       p({ class: "graft-welcome__lead" }, "Open a repository to see its branches, merges and tags."),
-      button({ variant: "primary", class: "graft-welcome__open", onclick: chooseRepo, title: shortcutLabel("O") }, [
-        folderIcon(),
-        "Open a repository…",
+      div({ class: "graft-welcome__actions" }, [
+        button({ variant: "primary", class: "graft-welcome__open", onclick: chooseRepo, title: shortcutLabel("O") }, [
+          folderIcon(),
+          "Open a repository…",
+        ]),
+        button({ class: "graft-welcome__open", onclick: () => openClone() }, [downloadIcon(), "Clone a repository…"]),
       ]),
       recent.length > 0
         ? div({ class: "graft-welcome__recent" }, [

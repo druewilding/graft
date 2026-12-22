@@ -8,6 +8,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { dirname, homeDir } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -48,6 +49,7 @@ const TABS = "graft.tabs";
 const LAST_REPO = "graft.lastRepo";
 const RECENT = "graft.recent";
 const MAX_RECENT = 10;
+const CLONE_FOLDER = "graft.cloneFolder";
 const IMAGE_MODE = "graft.imageMode";
 const CHECK_FOR_UPDATES = "graft.checkForUpdates";
 const MODE = "graft.mode";
@@ -302,6 +304,75 @@ async function openRepo(path, tab) {
     // It's no use offering it again if it's gone
     forget(path);
   }
+}
+
+// Where the clone dialog offers to put a clone: where the last one went, or
+// next to the repository opened last, or else the home folder
+export async function cloneFolder() {
+  const saved = localStorage.getItem(CLONE_FOLDER);
+  if (saved) return saved;
+  try {
+    const last = recentRepos()[0];
+    // Tauri's dirname keeps a drive's root, like C:\, where cutting off the
+    // last part would leave C:, which means somewhere else on Windows
+    const next = last ? await dirname(last) : "";
+    return next || (await homeDir());
+  } catch {
+    return "";
+  }
+}
+
+// A folder typed as ~/code is in the home folder: git's run without a shell,
+// which would usually say so
+async function expandHome(folder) {
+  if (!/^~(?:[\\/]|$)/.test(folder)) return folder;
+  return (await homeDir()) + folder.slice(1);
+}
+
+export async function chooseCloneFolder(from) {
+  return open({ directory: true, title: "Clone it into", defaultPath: from || undefined });
+}
+
+// Whether a clone is on its way, so a second can't start while it is
+let cloning = false;
+
+export function isCloning() {
+  return cloning;
+}
+
+// Clones a repository into a new folder, `name`, in `parent`, then opens it:
+// in the tab it was asked for from when that's empty, or else in a new one.
+// Resolves to true when it worked, or false, having said why.
+export async function cloneRepo(url, parent, name) {
+  const tab = current();
+  if (cloning) {
+    fail("Wait until the clone that's on its way has finished", tab);
+    return false;
+  }
+  cloning = true;
+  let path;
+  try {
+    parent = await expandHome(parent);
+    path = await invoke("clone_repo", { url, parent, name });
+  } catch (error) {
+    // Git says where it was cloning into first, which isn't news
+    fail(String(error).replace(/^Cloning into .*\n/, ""), tab);
+    return false;
+  } finally {
+    cloning = false;
+  }
+  localStorage.setItem(CLONE_FOLDER, parent);
+  // Opened where it was asked for, if that tab's still there and empty
+  const target = tabs.includes(tab) && !tab.repo ? tab : null;
+  if (target) {
+    switchTab(tabs.indexOf(target));
+    await openRepo(path, target);
+  } else {
+    await openInTab(path);
+  }
+  const opened = target ?? current();
+  if (opened.repo) note(opened, `Cloned ${repoName(opened)} from ${url}`);
+  return true;
 }
 
 // The repositories opened most recently, newest first, for the welcome page
@@ -911,6 +982,23 @@ export async function remoteList() {
     fail(error, tab);
     return [];
   }
+}
+
+// Adds a remote, fetching from it straight away if asked. Resolves to
+// { result } when the remote was added, or null, having said why.
+export async function addRemote(name, url, fetch) {
+  const tab = current();
+  // act would quietly do nothing, so this says why
+  if (tab.busy) {
+    fail("Wait until git has finished what it's doing, then add the remote", tab);
+    return null;
+  }
+  const added = await act(tab, `Adding ${name}…`, "add_remote", { name, url }, () => `Added ${name}`);
+  // The remote's there even if the fetch fails, which says so itself
+  if (added && fetch) {
+    await act(tab, `Fetching from ${name}…`, "fetch", { remote: name }, () => `Fetched ${repoName(tab)} from ${name}`);
+  }
+  return added;
 }
 
 // Fetches from one remote, or from every remote when `remote` is empty

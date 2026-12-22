@@ -12,6 +12,23 @@ export function parseRemotes(output) {
   return [...remotes].map(([name, url]) => ({ name, url }));
 }
 
+// The folder a clone goes in when it isn't given a name, as git chooses it
+// (guess_dir_name): the address's last part, without ".git" or ".bundle", so
+// "git@github.com:me/graft.git" and "https://github.com/me/graft/" are both
+// "graft", and an address that's only a server, like
+// "ssh://git@example.com:2222", is the server's name. Empty if there's none.
+export function cloneName(url) {
+  let path = url
+    .trim()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/[\\/]+$/, "")
+    .replace(/[\\/]\.git$/, "");
+  // Only a server: without who's logging in, or the port
+  if (!/[\\/]/.test(path)) path = path.replace(/^[^@]*@/, "").replace(/:\d*$/, "");
+  const name = (path.split(/[\\/:]/).at(-1) ?? "").replace(/\.(?:git|bundle)$/, "");
+  return name === "." || name === ".." ? "" : name;
+}
+
 // The remote to push a branch to when it doesn't track one yet: origin if
 // there is one, or else the only remote
 export function defaultRemote(remotes) {
