@@ -146,6 +146,37 @@ async fn open_repo(path: String) -> Result<Repo, String> {
     }
 }
 
+/// An address to clone or fetch from, which git mustn't take for an option
+fn check_address(url: &str) -> Result<(), String> {
+    if url.is_empty() || url.starts_with('-') || url.contains(['\n', '\r']) {
+        Err(format!("“{url}” isn't an address git can use"))
+    } else {
+        Ok(())
+    }
+}
+
+/// Clones `url` into a new folder called `name` in `parent`, and returns the
+/// new folder's path. It can take a while, so it runs on the thread for work
+/// that waits. If it fails, git tidies away the folder it started.
+#[tauri::command]
+async fn clone_repo(url: String, parent: String, name: String) -> Result<String, String> {
+    check_address(&url)?;
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.starts_with('-')
+        || name.contains(['/', '\\'])
+    {
+        return Err(format!("“{name}” isn't a name a folder can have"));
+    }
+    let target = Path::new(&parent).join(&name);
+    if target.exists() {
+        return Err(format!("There's already a {name} in {parent}"));
+    }
+    run_waiting(parent, owned(&["clone", "--", &url, &name]), &[]).await?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
 /// Every commit on every branch and tag, newest first, in the format that
 /// src/git/log.js reads (keep the two in step), up to LOG_LIMIT there
 #[tauri::command]
@@ -227,6 +258,19 @@ async fn status(repo: String) -> Result<String, String> {
 #[tauri::command]
 async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
+}
+
+/// Adds a remote, and fetches from it straight away if asked
+#[tauri::command]
+async fn add_remote(repo: String, name: String, url: String, fetch: bool) -> Result<(), String> {
+    check_name(&name)?;
+    check_address(&url)?;
+    let mut args = vec!["remote", "add"];
+    if fetch {
+        args.push("--fetch");
+    }
+    args.extend(["--", &name, &url]);
+    git(&repo, &args).map(|_| ())
 }
 
 /// Every `graft.forge` setting in git's config, saying which kind of site a
@@ -1005,12 +1049,14 @@ pub fn run_app() {
         .invoke_handler(tauri::generate_handler![
             opened_folders,
             open_repo,
+            clone_repo,
             log,
             text_files,
             tree,
             blame,
             status,
             remotes,
+            add_remote,
             forge_settings,
             diff,
             amend_staged,

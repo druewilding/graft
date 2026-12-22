@@ -75,6 +75,13 @@ body,
   color: var(--klods-color-muted);
 }
 
+.graft-welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--klods-space-3);
+}
+
 .graft-welcome__open.klods-button {
   gap: var(--klods-space-2);
 }
@@ -601,11 +608,18 @@ body,
 
 .graft-push__note,
 .graft-pull__note,
+.graft-add-remote__note,
 .graft-merge__note,
 .graft-cherry-pick__note {
   margin: 0;
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);
+}
+
+/* The folder a clone goes in, and the button to choose another */
+.graft-clone__folder > .klods-input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The commit being copied, as the history shows it */

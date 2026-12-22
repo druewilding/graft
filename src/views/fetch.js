@@ -22,11 +22,12 @@ import {
 
 import { fetchFrom, remoteList, state } from "../app.js";
 import { defaultRemote } from "../git/remotes.js";
+import { openAddRemote } from "./add-remote.js";
 
 export async function openFetch() {
   if (!state.repo || document.querySelector(".graft-fetch")) return;
   const remotes = await remoteList();
-  if (remotes.length === 0) return;
+  if (remotes.length === 0) return openAddRemote("This repository has no remotes to fetch from yet.");
   const chosen = defaultRemote(remotes)?.name ?? remotes[0].name;
 
   const dialog = modal({ class: "graft-fetch", onclose: (event) => event.target.remove() }, [

@@ -8,6 +8,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { homeDir } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -48,6 +49,7 @@ const TABS = "graft.tabs";
 const LAST_REPO = "graft.lastRepo";
 const RECENT = "graft.recent";
 const MAX_RECENT = 10;
+const CLONE_FOLDER = "graft.cloneFolder";
 const IMAGE_MODE = "graft.imageMode";
 const CHECK_FOR_UPDATES = "graft.checkForUpdates";
 const MODE = "graft.mode";
@@ -302,6 +304,43 @@ async function openRepo(path, tab) {
     // It's no use offering it again if it's gone
     forget(path);
   }
+}
+
+// Where the clone dialog offers to put a clone: where the last one went, or
+// next to the repository opened last, or else the home folder
+export async function cloneFolder() {
+  const saved = localStorage.getItem(CLONE_FOLDER);
+  if (saved) return saved;
+  const last = recentRepos()[0];
+  if (last) return last.replace(/[\\/][^\\/]+$/, "");
+  try {
+    return await homeDir();
+  } catch {
+    return "";
+  }
+}
+
+export async function chooseCloneFolder(from) {
+  return open({ directory: true, title: "Clone it into", defaultPath: from || undefined });
+}
+
+// Clones a repository into a new folder, `name`, in `parent`, then opens it:
+// in this tab when it's empty, or else in a new one. Resolves to true when it
+// worked, or false, having said why.
+export async function cloneRepo(url, parent, name) {
+  let path;
+  try {
+    path = await invoke("clone_repo", { url, parent, name });
+  } catch (error) {
+    // Git says where it was cloning into first, which isn't news
+    fail(String(error).replace(/^Cloning into .*\n/, ""), current());
+    return false;
+  }
+  localStorage.setItem(CLONE_FOLDER, parent);
+  await openInTab(path);
+  const tab = current();
+  if (tab.repo?.root) note(tab, `Cloned ${repoName(tab)} from ${url}`);
+  return true;
 }
 
 // The repositories opened most recently, newest first, for the welcome page
@@ -911,6 +950,18 @@ export async function remoteList() {
     fail(error, tab);
     return [];
   }
+}
+
+// Adds a remote, fetching from it straight away if asked. Resolves to
+// { result } when it worked, or null, having said why.
+export function addRemote(name, url, fetch) {
+  return act(
+    current(),
+    fetch ? `Adding and fetching ${name}…` : `Adding ${name}…`,
+    "add_remote",
+    { name, url, fetch },
+    () => (fetch ? `Added ${name} and fetched from it` : `Added ${name}`)
+  );
 }
 
 // Fetches from one remote, or from every remote when `remote` is empty
