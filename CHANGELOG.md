@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/druewilding/graft/compare/v1.7.0...v1.8.0) (2026-12-22)
+
+
+### Features
+
+* Clone a repository and add a remote from within Graft ([#108](https://github.com/druewilding/graft/issues/108)) ([2bc28f8](https://github.com/druewilding/graft/commit/2bc28f8e1dece69481080d45b0412a7a59ddd718b5662928b06cc433f15b3039))
+
 ## [1.7.0](https://github.com/druewilding/graft/compare/v1.6.0...v1.7.0) (2026-12-19)
 
 
