@@ -196,6 +196,10 @@ test("names a clone's folder the way git does", () => {
   assert.equal(cloneName("/Users/me/code/orchard/.git"), "orchard");
   assert.equal(cloneName("C:\\repos\\garden-notes"), "garden-notes");
   assert.equal(cloneName("  git@gitlab.com:group/sub/notes.git \n"), "notes");
+  assert.equal(cloneName("ssh://git@example.com:2222"), "example.com");
+  assert.equal(cloneName("ssh://git@example.com:2222/"), "example.com");
+  assert.equal(cloneName("git@example.com:lantern.git"), "lantern");
+  assert.equal(cloneName("/backups/graft.bundle"), "graft");
   assert.equal(cloneName(""), "");
   assert.equal(cloneName(".."), "");
 });

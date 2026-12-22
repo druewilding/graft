@@ -161,11 +161,13 @@ fn check_address(url: &str) -> Result<(), String> {
 #[tauri::command]
 async fn clone_repo(url: String, parent: String, name: String) -> Result<String, String> {
     check_address(&url)?;
+    // Nothing Windows doesn't allow either, such as "D:proj", which would
+    // take the clone to another drive
     if name.is_empty()
         || name == "."
         || name == ".."
         || name.starts_with('-')
-        || name.contains(['/', '\\'])
+        || name.contains(['/', '\\', ':', '<', '>', '"', '|', '?', '*'])
     {
         return Err(format!("“{name}” isn't a name a folder can have"));
     }
@@ -260,17 +262,13 @@ async fn remotes(repo: String) -> Result<String, String> {
     git(&repo, &["remote", "--verbose"])
 }
 
-/// Adds a remote, and fetches from it straight away if asked
+/// Adds a remote. Fetching from it is a separate step (`fetch`), so a fetch
+/// that fails doesn't look as if the remote wasn't added.
 #[tauri::command]
-async fn add_remote(repo: String, name: String, url: String, fetch: bool) -> Result<(), String> {
+async fn add_remote(repo: String, name: String, url: String) -> Result<(), String> {
     check_name(&name)?;
     check_address(&url)?;
-    let mut args = vec!["remote", "add"];
-    if fetch {
-        args.push("--fetch");
-    }
-    args.extend(["--", &name, &url]);
-    git(&repo, &args).map(|_| ())
+    git(&repo, &["remote", "add", "--", &name, &url]).map(|_| ())
 }
 
 /// Every `graft.forge` setting in git's config, saying which kind of site a
