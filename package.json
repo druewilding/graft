@@ -37,14 +37,14 @@
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "daily-color": "^4.3.0",
-    "klods-css": "^2.3.0",
-    "klods-js": "^4.3.0"
+    "klods-css": "^2.4.1",
+    "klods-js": "^4.4.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
     "eslint-config-plus-prettier": "6.0.1",
-    "playwright": "1.66.0",
-    "vite": "8.4.3"
+    "playwright": "1.66.1",
+    "vite": "8.4.6"
   },
   "private": true
 }
