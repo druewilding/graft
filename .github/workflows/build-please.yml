@@ -27,12 +27,12 @@ on:
         # both Apple silicon and Intel.
         type: choice
         description: Mac to build on
-        default: macos-15
+        default: macos-26-intel
         options:
-          - macos-15
+          - macos-26-intel
           - macos-15-intel
           - macos-26
-          - macos-26-intel
+          - macos-15
 
 permissions:
   contents: write
@@ -44,10 +44,10 @@ jobs:
       matrix:
         include:
           - system: macOS
-            # Not macos-latest: it's the busiest pool of Macs, so builds there
-            # can wait a long time for one, and it moves to a new macOS without
-            # warning
-            runner: ${{ inputs.mac-runner || 'macos-15' }}
+            # An Intel Mac: GitHub is often short of Apple silicon ones, and
+            # cancels a build that waits 15 minutes for one. Not macos-latest,
+            # which is Apple silicon and moves to a new macOS without warning.
+            runner: ${{ inputs.mac-runner || 'macos-26-intel' }}
             args: --target universal-apple-darwin
           - system: Windows
             runner: windows-latest
