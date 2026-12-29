@@ -36,6 +36,15 @@ import {
   requestWord,
 } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
+import {
+  formatAgreed,
+  movedTagsText,
+  moveTo,
+  parseAgreed,
+  parseTagRefs,
+  tagsToMove,
+  updateAgreed,
+} from "./git/tags.js";
 import { isAncestor } from "./graph/ancestry.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
@@ -203,12 +212,14 @@ function gitIn(tab) {
 
 // Runs a git action that changes something, then reloads. Resolves to
 // { result } when it worked, or null when it didn't (having said why).
-// `success` turns git's answer into what to say (see settle).
+// `success` turns git's answer into what to say (see settle). `command` can
+// also be a function that runs several, given gitIn(tab).
 async function act(tab, label, command, args, success) {
   if (tab.busy) return null;
   const entry = begin(tab, label);
   try {
-    const result = await gitIn(tab)(command, args);
+    const git = gitIn(tab);
+    const result = await (typeof command === "function" ? command(git) : git(command, args));
     settle(tab, entry, success?.(result));
     return { result };
   } catch (error) {
@@ -464,7 +475,10 @@ export async function refresh(tab = current()) {
     const sites = parseRemotes(remotes).map((remote) => ({ ...remote, forge: forgeOf(remote.url, settings) }));
     tab.forge = sites.find((remote) => remote.name === "origin")?.forge ?? null;
     tab.requestWord = requestWord(sites.map((remote) => remote.forge));
-    tab.commits = parseLog(log);
+    tab.commits = parseLog(
+      log,
+      sites.map((remote) => remote.name)
+    );
     tab.graph = layoutGraph(tab.commits);
     tab.status = parseStatus(status);
     // When a merge or cherry-pick stops for conflicts, its commit message
@@ -1017,18 +1031,86 @@ export async function addRemote(name, url, fetch) {
   const added = await act(tab, `Adding ${name}…`, "add_remote", { name, url }, () => `Added ${name}`);
   // The remote's there even if the fetch fails, which says so itself
   if (added && fetch) {
-    await act(tab, `Fetching from ${name}…`, "fetch", { remote: name }, () => `Fetched ${repoName(tab)} from ${name}`);
+    await fetchFrom(name, tab);
   }
   return added;
 }
 
 // Fetches from one remote, or from every remote when `remote` is empty
-export function fetchFrom(remote = "") {
-  const tab = current();
+export function fetchFrom(remote = "", tab = current()) {
   if (!tab.repo) return;
-  return act(tab, "Fetching…", "fetch", { remote }, () =>
-    remote ? `Fetched ${repoName(tab)} from ${remote}` : `Fetched ${repoName(tab)} from every remote`
+  return act(
+    tab,
+    remote ? `Fetching from ${remote}…` : "Fetching…",
+    (git) => fetchWithTags(git, remote),
+    {},
+    (tags) => {
+      const text = `Fetched ${repoName(tab)} from ${remote || "every remote"}${movedTagsText(tags)}`;
+      return tags.failed.length > 0 ? { warning: text } : text;
+    }
   );
+}
+
+// Moves your tag to where a remote has its own, given that one's ref from the
+// history, { name: "origin/v1", remote: "origin", tag: "v1" }
+export function moveTagTo(ref) {
+  const tab = current();
+  return act(
+    tab,
+    `Moving your tag to ${ref.name}…`,
+    async (git) => {
+      const move = moveTo(await tagRefs(git), ref);
+      if (!move) throw new Error(`There's no tag of yours to move to ${ref.name} any more`);
+      const { failed } = await git("move_tags", { tags: [move] });
+      if (failed.length > 0)
+        throw new Error(`Git couldn't move ${move.name}. Something else may have just changed it.`);
+    },
+    {},
+    () => `Moved your tag ${ref.tag} to ${ref.name}`
+  );
+}
+
+async function tagRefs(git) {
+  const [refs, remotes] = await Promise.all([git("tag_refs"), git("remotes")]);
+  return parseTagRefs(
+    refs,
+    parseRemotes(remotes).map(({ name }) => name)
+  );
+}
+
+// Fetches, then moves your tags along with the remotes' (src/git/tags.js).
+// Resolves to the names of the tags that { moved, failed }. If it's cut short,
+// or a remote can't be reached, the next fetch picks up where it left off,
+// since what's kept is only where the tags were last the same.
+async function fetchWithTags(git, remote) {
+  let kept = await git("agreed_tags");
+  let agreed = parseAgreed(kept);
+  const keepAgreed = async (refs) => {
+    agreed = updateAgreed(agreed, refs);
+    const text = formatAgreed(agreed);
+    if (text !== kept) await git("keep_agreed_tags", { text });
+    kept = text;
+  };
+  // Before fetching too, for tags pushed or moved since the last fetch
+  await keepAgreed(await tagRefs(git));
+  let failure = null;
+  try {
+    await git("fetch", { remote });
+  } catch (error) {
+    failure = error;
+  }
+  // Even if one remote couldn't be reached, the others' tags may have moved
+  let after = await tagRefs(git);
+  const all = !failure && (!remote || after.remote.size === 1);
+  const moves = tagsToMove(after, agreed, { all });
+  let tags = { moved: [], failed: [] };
+  if (moves.length > 0) {
+    tags = await git("move_tags", { tags: moves });
+    after = await tagRefs(git);
+  }
+  await keepAgreed(after);
+  if (failure) throw failure;
+  return tags;
 }
 
 const PULL_MODES = {

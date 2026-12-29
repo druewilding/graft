@@ -5,13 +5,18 @@
 // Hashes are whatever length the repository uses: 40 characters for SHA-1, 64
 // for SHA-256. Never assume either.
 
+import { splitRemoteTag } from "./tags.js";
+
 // The most commits the log gives, so a huge repository still loads quickly.
 // The same as --max-count in the Rust `log` command.
 export const LOG_LIMIT = 50_000;
 
+const REMOTE_TAGS = "refs/graft/tags/";
+
 const FIELDS = ["hash", "shortHash", "parents", "refs", "author", "email", "time", "subject"];
 
-export function parseLog(output) {
+// remoteNames: the repository's remotes, to tell which one a remote's tag is on
+export function parseLog(output, remoteNames = []) {
   const commits = output
     .split("\0")
     .map((record) => record.replace(/^\n/, ""))
@@ -22,7 +27,7 @@ export function parseLog(output) {
       return {
         ...commit,
         parents: commit.parents === "" ? [] : commit.parents.split(" "),
-        refs: parseRefs(commit.refs),
+        refs: parseRefs(commit.refs, remoteNames),
         date: new Date(Number(commit.time) * 1000),
       };
     });
@@ -60,26 +65,39 @@ export function foldStash(commits) {
 // Full names are needed to tell a local branch called origin/x from a remote one.
 // A remote branch goes just before the local branch of the same name
 // (origin/main, then main), and the rest keep git's order.
-export function parseRefs(decoration) {
+//
+// A remote's tags are Graft's own refs (src/git/tags.js). One on the same commit
+// as your tag of that name isn't listed as well: your tag has it in `remotes`.
+export function parseRefs(decoration, remoteNames = []) {
   if (decoration === "") return [];
   const refs = decoration.split(", ").flatMap((ref) => {
     if (ref === "HEAD") return [{ type: "head", name: "HEAD" }];
-    if (ref.startsWith("HEAD -> ")) return [{ ...parseRef(ref.slice("HEAD -> ".length)), current: true }];
-    if (ref.startsWith("tag: ")) return [parseRef(ref.slice("tag: ".length))];
-    const parsed = parseRef(ref);
+    if (ref.startsWith("HEAD -> ")) return [{ ...parseRef(ref.slice("HEAD -> ".length), remoteNames), current: true }];
+    if (ref.startsWith("tag: ")) return [parseRef(ref.slice("tag: ".length), remoteNames)];
+    const parsed = parseRef(ref, remoteNames);
     // origin/HEAD only says which branch the remote thinks is the main one
     return parsed.type === "remote" && parsed.name.endsWith("/HEAD") ? [] : [parsed];
   });
   const local = (remote) => remote.name.slice(remote.name.indexOf("/") + 1);
+  const sameTag = (theirs, tag) => theirs.type === "remote-tag" && tag.type === "tag" && theirs.tag === tag.name;
   const paired = (remote) => refs.some((ref) => ref.type === "branch" && ref.name === local(remote));
   return refs.flatMap((ref) => {
     if (ref.type === "remote") return paired(ref) ? [] : [ref];
+    if (ref.type === "remote-tag") return refs.some((other) => sameTag(ref, other)) ? [] : [ref];
+    if (ref.type === "tag") {
+      const remotes = refs.filter((other) => sameTag(other, ref)).map(({ remote }) => remote);
+      return [remotes.length > 0 ? { ...ref, remotes } : ref];
+    }
     if (ref.type !== "branch") return [ref];
     return [...refs.filter((other) => other.type === "remote" && local(other) === ref.name), ref];
   });
 }
 
-function parseRef(ref) {
+function parseRef(ref, remoteNames) {
+  if (ref.startsWith(REMOTE_TAGS)) {
+    const name = ref.slice(REMOTE_TAGS.length);
+    return { type: "remote-tag", name, ...splitRemoteTag(name, remoteNames) };
+  }
   for (const [prefix, type] of [
     ["refs/heads/", "branch"],
     ["refs/remotes/", "remote"],

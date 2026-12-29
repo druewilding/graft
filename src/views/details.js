@@ -56,7 +56,7 @@ function meta({ info }) {
   const index = state.commits.findIndex((c) => c.hash === info.hash);
   const refs = state.commits[index]?.refs ?? [];
   const branches = refs.filter((ref) => ref.type === "branch" || ref.type === "remote");
-  const tags = refs.filter((ref) => ref.type === "tag");
+  const tags = refs.filter((ref) => ref.type === "tag" || ref.type === "remote-tag");
   if (branches.length > 0) {
     rows.push([
       branches.length === 1 ? "Branch" : "Branches",

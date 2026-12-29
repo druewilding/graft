@@ -80,6 +80,19 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
   assert.deepEqual(parseRefs(""), []);
 });
 
+test("lists a remote's tag only where yours isn't", () => {
+  const remotes = ["origin", "fork", "team", "team/backup"];
+  assert.deepEqual(
+    parseRefs("tag: refs/tags/v1, refs/graft/tags/origin/v1, tag: refs/graft/tags/team/backup/v1", remotes),
+    [{ type: "tag", name: "v1", remotes: ["origin", "team/backup"] }]
+  );
+  assert.deepEqual(parseRefs("refs/graft/tags/team/backup/v1, tag: refs/tags/v1.0.0, refs/heads/v1", remotes), [
+    { type: "remote-tag", name: "team/backup/v1", remote: "team/backup", tag: "v1" },
+    { type: "tag", name: "v1.0.0" },
+    { type: "branch", name: "v1" },
+  ]);
+});
+
 test("folds a stash into one row just above the commit it was made on", () => {
   const [stash, index, untracked, newer, base, old] = ["1", "2", "3", "4", "5", "6"].map((c) => c.repeat(64));
   const row = (hash, parents, refs, subject) =>

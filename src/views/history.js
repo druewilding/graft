@@ -29,11 +29,13 @@ import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";
 import { openRenameBranch } from "./rename-branch.js";
 import { subjectView } from "./subject.js";
+import { openUpdateTag, yourTag } from "./update-tag.js";
 
 const refVariants = {
   branch: "accent",
   remote: "info",
   tag: "warning",
+  "remote-tag": "warning",
   head: "danger",
   stash: "default",
   other: "default",
@@ -41,7 +43,8 @@ const refVariants = {
 const refTitles = {
   branch: "Branch: double-click to switch to it, or right-click to push it",
   remote: "Remote branch: double-click to switch to a local copy, or bring yours up to date",
-  tag: "Tag",
+  tag: "Tag on this computer",
+  "remote-tag": "Tag on the remote, which you haven't got",
   head: "HEAD, with no branch",
   stash: "Stash",
   other: "",
@@ -51,7 +54,14 @@ const refTitles = {
 // takes too (branchColour in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
-  const about = ref.current ? "The current branch" : refTitles[ref.type];
+  const movable = ref.type === "remote-tag" && yourTag(ref);
+  let about = refTitles[ref.type];
+  if (ref.current) about = "The current branch";
+  else if (ref.remotes) about = `Tag, the same on ${ref.remotes.join(" and ")}`;
+  else if (movable) about = `Tag on the remote: double-click to move your ${ref.tag} here`;
+  let ondblclick;
+  if (switchable) ondblclick = () => switchBranch(ref);
+  else if (movable) ondblclick = () => openUpdateTag(ref);
   return badge(
     {
       variant: refVariants[ref.type],
@@ -64,7 +74,7 @@ function refBadge(ref, lane = null) {
       ],
       // A long name is cut short, so it's in full here
       title: about ? `${ref.name}\n${about}` : ref.name,
-      ondblclick: switchable ? () => switchBranch(ref) : undefined,
+      ondblclick,
     },
     span({ class: "graft-ref__name" }, ref.name)
   );
@@ -74,6 +84,8 @@ function refBadge(ref, lane = null) {
 // become one badge, in place of the first
 const MANY_TAGS = 3;
 const TAGS_LISTED = 20;
+
+const isTag = (ref) => ref.type === "tag" || ref.type === "remote-tag";
 
 function tagsBadge(tags) {
   const names = tags.slice(0, TAGS_LISTED).map((tag) => tag.name);
@@ -85,10 +97,10 @@ function tagsBadge(tags) {
 }
 
 export function refBadges(refs, lane = null) {
-  const tags = refs.filter((ref) => ref.type === "tag");
+  const tags = refs.filter(isTag);
   if (tags.length < MANY_TAGS) return refs.map((ref) => refBadge(ref, lane));
   return refs.flatMap((ref) => {
-    if (ref.type !== "tag") return [refBadge(ref, lane)];
+    if (!isTag(ref)) return [refBadge(ref, lane)];
     return ref === tags[0] ? [tagsBadge(tags)] : [];
   });
 }
@@ -154,6 +166,22 @@ function refItems(ref) {
   }
   if (ref.type === "tag") {
     return [mergeIt, "-", { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
+  }
+  if (ref.type === "remote-tag") {
+    const yours = yourTag(ref);
+    return [
+      ...(yours
+        ? [
+            {
+              label: `Move your ${ref.tag} here…`,
+              disabled: Boolean(state.busy),
+              run: () => openUpdateTag(ref),
+            },
+            "-",
+          ]
+        : []),
+      { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) },
+    ];
   }
   return null;
 }
