@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/druewilding/graft/compare/v1.8.0...v1.9.0) (2026-12-29)
+
+
+### Features
+
+* Install the graft terminal command from Settings, on macOS, Windows and Linux ([#112](https://github.com/druewilding/graft/issues/112)) ([2b90d80](https://github.com/druewilding/graft/commit/2b90d80d213f0913976d0a9694ded912c1bc7acd3027f91cbef72c69e0915278))
+
+
+### Chores
+
+* Update dependencies ([#111](https://github.com/druewilding/graft/issues/111)) ([aa9735d](https://github.com/druewilding/graft/commit/aa9735dd8f9ccf07ad12b980ad331c10ec86de0474bcb1fcdde86d9e0d5b2cbf))
+
 ## [1.8.0](https://github.com/druewilding/graft/compare/v1.7.0...v1.8.0) (2026-12-22)
 
 
