@@ -41,7 +41,7 @@ The whole window is redrawn on every change, keeping each tab's scroll positions
 
 Use klods components for the UI. Anything that could be useful outside Graft (split panes, tree lists, keyboard shortcuts…) belongs in klods, but changes there are made separately, in the klods repo, when the user decides: don't change klods from here. Graft's own CSS classes start with `graft-`.
 
-The menus, toolbar, git icons, spinner, status bar and the commit box's frame (`inputStack`) all came from Graft and now live in klods. Graft only keeps what's its own, such as the list of recent activity in `src/views/status-bar.js`. Behind a dialog, Graft dims and blurs the window less than klods does, with klods' `--klods-modal-backdrop` tokens.
+The menus, toolbar, git icons, spinner, status bar and the commit box's frame (`inputStack`) all came from Graft and now live in klods. So do the outline badges for local branches, which take the colour of their line in the graph (`branchOutline` in `src/views/details.js`), the "…" on long branch names (`truncate`), and the spacing in dialogs: put a dialog's contents straight into `modalBody`, with no stack around them. klods doesn't space what's inside tabs, so Settings has stacks of its own. Graft only keeps what's its own, such as the list of recent activity in `src/views/status-bar.js`. Behind a dialog, Graft dims and blurs the window less than klods does, with klods' `--klods-modal-backdrop` tokens.
 
 ## Commands
 

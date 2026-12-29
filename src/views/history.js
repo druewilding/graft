@@ -22,7 +22,7 @@ import { shortcutLabel } from "../keys.js";
 import { scrollQuietly } from "../scroll.js";
 import { openCherryPick } from "./cherry-pick.js";
 import { openDeleteBranch } from "./delete-branch.js";
-import { branchColour, commitDetails } from "./details.js";
+import { branchOutline, commitDetails } from "./details.js";
 import { openDropStash } from "./drop-stash.js";
 import { openMerge } from "./merge.js";
 import { openNewBranch } from "./new-branch.js";
@@ -51,7 +51,7 @@ const refTitles = {
 };
 
 // lane: the colour of the commit's line in the graph, which a local branch
-// takes too (branchColour in src/views/details.js)
+// takes too (branchOutline in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
   const movable = ref.type === "remote-tag" && yourTag(ref);
@@ -62,21 +62,24 @@ function refBadge(ref, lane = null) {
   let ondblclick;
   if (switchable) ondblclick = () => switchBranch(ref);
   else if (movable) ondblclick = () => openUpdateTag(ref);
+  const outline = ref.type === "branch" ? branchOutline(lane) : {};
   return badge(
     {
       variant: refVariants[ref.type],
+      ...outline,
+      truncate: true,
       // Short names like main stay whole, so the long ones shrink instead
       class: [
         "graft-ref",
         ref.current && "graft-ref--current",
         ref.name.length <= 16 && "graft-ref--short",
-        ref.type === "branch" && branchColour(lane),
+        outline.class,
       ],
       // A long name is cut short, so it's in full here
       title: about ? `${ref.name}\n${about}` : ref.name,
       ondblclick,
     },
-    span({ class: "graft-ref__name" }, ref.name)
+    ref.name
   );
 }
 
@@ -91,8 +94,8 @@ function tagsBadge(tags) {
   const names = tags.slice(0, TAGS_LISTED).map((tag) => tag.name);
   if (tags.length > TAGS_LISTED) names.push(`and ${tags.length - TAGS_LISTED} more`);
   return badge(
-    { variant: refVariants.tag, class: ["graft-ref", "graft-ref--short"], title: names.join("\n") },
-    span({ class: "graft-ref__name" }, `${tags.length} tags`)
+    { variant: refVariants.tag, truncate: true, class: ["graft-ref", "graft-ref--short"], title: names.join("\n") },
+    `${tags.length} tags`
   );
 }
 
