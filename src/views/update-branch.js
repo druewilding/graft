@@ -47,29 +47,32 @@ export function openUpdateBranch(comparison) {
     choices.push({ how: "switch", label: `Just switch to ${local}` });
   }
 
+  const start = choices.find((choice) => !choice.disabled);
+
   const dialog = modal({ class: "graft-update-branch", onclose: (event) => event.target.remove() }, [
     modalPanel([
       modalHeader([modalTitle(remote), modalClose()]),
       modalBody([
         p(describe(comparison)),
-        ...choices.map(({ how, label, disabled, primary }) =>
-          button(
+        ...choices.map((choice) => {
+          const { how, label, disabled, primary } = choice;
+          return button(
             {
               variant: primary && !disabled ? "primary" : "default",
               class: "graft-update-branch__choice",
               disabled,
+              autofocus: choice === start,
               onclick: async (event) => {
                 event.target.closest("dialog").close();
                 await updateBranch(local, remote, how);
               },
             },
             label
-          )
-        ),
+          );
+        }),
       ]),
       modalActions(modalDismiss("Cancel")),
     ]),
   ]).render(document.body);
   openModal(dialog);
-  dialog.querySelector(".graft-update-branch__choice:not(:disabled)")?.focus();
 }

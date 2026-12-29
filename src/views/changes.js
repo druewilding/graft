@@ -7,8 +7,8 @@ import {
   button,
   checkbox,
   div,
-  el,
   h2,
+  input,
   inputStack,
   p,
   showMenu,
@@ -206,12 +206,10 @@ function commitBox() {
   const { amend, status } = state;
   return div({ class: "graft-commit-box" }, [
     inputStack({ class: "graft-commit-box__message", "aria-label": "Commit message" }, [
-      // klods' input() keeps oninput only for ranges and colours, so this is
-      // made as it would make it
-      el("input", {
+      input({
         type: "text",
         id: "graft-subject",
-        class: "klods-input graft-commit-box__subject",
+        class: "graft-commit-box__subject",
         value: state.message.subject,
         placeholder: "Subject",
         "aria-label": "Commit subject",

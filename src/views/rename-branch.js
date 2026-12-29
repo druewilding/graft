@@ -22,6 +22,7 @@ import {
 } from "klods-js";
 
 import { renameBranch, state, upstreamOf } from "../app.js";
+import { hyphenate } from "./hyphens.js";
 
 export async function openRenameBranch(name) {
   if (!state.repo || document.querySelector(".graft-rename-branch")) return;
@@ -31,15 +32,6 @@ export async function openRenameBranch(name) {
     modalPanel(
       form(
         {
-          // Branch names can't have spaces, so they're typed as hyphens, as
-          // in the new branch dialog
-          oninput: (event) => {
-            const box = event.target;
-            if (box.name !== "name" || !/\s/.test(box.value)) return;
-            const caret = box.selectionStart;
-            box.value = box.value.replace(/\s/g, "-");
-            box.setSelectionRange(caret, caret);
-          },
           onsubmit: async (event) => {
             event.preventDefault();
             const newName = String(new FormData(event.target).get("name")).trim();
@@ -54,6 +46,7 @@ export async function openRenameBranch(name) {
               input({
                 id,
                 name: "name",
+                oninput: hyphenate,
                 value: name,
                 autocomplete: "off",
                 spellcheck: "false",

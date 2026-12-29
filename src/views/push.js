@@ -96,7 +96,10 @@ export async function openPush(branch, { force = false, request = false } = {}) 
           ),
           modalActions([
             modalDismiss("Cancel"),
-            button({ variant: force ? "danger" : "primary", type: "submit" }, force ? "Force push" : "Push"),
+            button(
+              { variant: force ? "danger" : "primary", type: "submit", autofocus: true },
+              force ? "Force push" : "Push"
+            ),
           ]),
         ]
       )
@@ -128,5 +131,4 @@ export async function openPush(branch, { force = false, request = false } = {}) 
   showRequest(dialog.querySelector("select[name=remote]").value);
 
   openModal(dialog);
-  submit.focus();
 }

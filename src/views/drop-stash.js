@@ -42,12 +42,14 @@ export function openDropStash(commit) {
               p("This can't be undone."),
             ])
           ),
-          modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Delete")]),
+          // ⌘⌫ then ↩ deletes it, as with a branch
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "danger", type: "submit", autofocus: true }, "Delete"),
+          ]),
         ]
       )
     ),
   ]).render(document.body);
   openModal(dialog);
-  // ⌘⌫ then ↩ deletes it, as with a branch
-  dialog.querySelector("button[type=submit]").focus();
 }

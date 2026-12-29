@@ -23,6 +23,7 @@ import {
 } from "klods-js";
 
 import { addRemote, remoteList, state } from "../app.js";
+import { hyphenate } from "./hyphens.js";
 
 // note: why it's being asked for, such as a push with nowhere to go
 export async function openAddRemote(note = null) {
@@ -43,15 +44,6 @@ export async function openAddRemote(note = null) {
       modalPanel(
         form(
           {
-            // Remote names can't have spaces, so they're typed as hyphens, as
-            // in the new branch dialog
-            oninput: (event) => {
-              const box = event.target;
-              if (box.name !== "name" || !/\s/.test(box.value)) return;
-              const caret = box.selectionStart;
-              box.value = box.value.replace(/\s/g, "-");
-              box.setSelectionRange(caret, caret);
-            },
             onsubmit: async (event) => {
               event.preventDefault();
               const box = event.target;
@@ -78,7 +70,10 @@ export async function openAddRemote(note = null) {
                   input({
                     id,
                     name: "name",
+                    oninput: hyphenate,
                     value: first ? "origin" : "",
+                    // Filled in already when it's origin, so it starts at the address
+                    autofocus: !first,
                     autocomplete: "off",
                     spellcheck: "false",
                     required: true,
@@ -88,6 +83,7 @@ export async function openAddRemote(note = null) {
                   input({
                     id,
                     name: "url",
+                    autofocus: first,
                     placeholder: "git@github.com:owner/repository.git",
                     autocomplete: "off",
                     spellcheck: "false",
@@ -105,6 +101,4 @@ export async function openAddRemote(note = null) {
   ).render(document.body);
   const submit = dialog.querySelector("button[type=submit]");
   openModal(dialog);
-  // origin's filled in already, so it starts at the address
-  dialog.querySelector(first ? "input[name=url]" : "input[name=name]").focus();
 }

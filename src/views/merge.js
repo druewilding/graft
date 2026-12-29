@@ -84,7 +84,7 @@ export async function openMerge(what = null, { label } = {}) {
           ),
           modalActions([
             modalDismiss("Cancel"),
-            button({ variant: "primary", type: "submit", disabled: items.length === 0 }, "Merge"),
+            button({ variant: "primary", type: "submit", autofocus: true, disabled: items.length === 0 }, "Merge"),
           ]),
         ]
       )
@@ -92,5 +92,4 @@ export async function openMerge(what = null, { label } = {}) {
   ]).render(document.body);
 
   openModal(dialog);
-  dialog.querySelector("button[type=submit]").focus();
 }

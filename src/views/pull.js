@@ -90,7 +90,10 @@ export async function openPull(mode = "default") {
               ),
             ])
           ),
-          modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Pull")]),
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "primary", type: "submit", autofocus: true }, "Pull"),
+          ]),
         ]
       )
     ),
@@ -104,5 +107,4 @@ export async function openPull(mode = "default") {
 
   canPull();
   openModal(dialog);
-  submit.focus();
 }
