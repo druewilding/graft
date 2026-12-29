@@ -9,14 +9,15 @@
 //! branch names, remotes and commits are checked before they reach git.
 
 mod shell_path;
+mod terminal;
 
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
 use tauri::ipc::Response;
-use tauri::{AppHandle, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 /// Runs git in `repo`, returning what it prints, or what it complained about.
 /// `input` is sent to git's standard input. Exit codes in `ok` count as
@@ -1004,9 +1005,9 @@ async fn pull(
     git(&repo, &args)
 }
 
-/// Folders Graft has been asked to open, by `open -a Graft <folder>` (the
-/// `graft` command in a terminal) or by dropping one on its Dock icon, kept
-/// until the window takes them. They can arrive before the window has loaded.
+/// Folders Graft has been asked to open, by the `graft` command in a terminal
+/// (terminal.rs) or by dropping one on its Dock icon, kept until the window
+/// takes them. They can arrive before the window has loaded.
 #[derive(Default)]
 struct Opened(Mutex<Vec<String>>);
 
@@ -1016,27 +1017,128 @@ fn opened_folders(opened: tauri::State<Opened>) -> Vec<String> {
     std::mem::take(&mut *opened.0.lock().unwrap())
 }
 
+fn ask_for(app: &AppHandle, folders: Vec<String>) {
+    if folders.is_empty() {
+        return;
+    }
+    app.state::<Opened>().0.lock().unwrap().extend(folders);
+    // Tells the window to come and get them
+    let _ = app.emit("opened", ());
+}
+
+/// A Mac hands folders to the Graft that's open, or opens it with them
 #[cfg(target_os = "macos")]
 fn on_event(app: &AppHandle, event: RunEvent) {
-    use tauri::{Emitter, Manager};
     if let RunEvent::Opened { urls } = event {
-        let paths = urls
+        let folders = urls
             .iter()
             .filter_map(|url| url.to_file_path().ok())
-            .map(|path| path.to_string_lossy().into_owned());
-        app.state::<Opened>().0.lock().unwrap().extend(paths);
-        // Tells the window to come and get them
-        let _ = app.emit("opened", ());
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect();
+        ask_for(app, folders);
     }
 }
 
 #[cfg(not(target_os = "macos"))]
 fn on_event(_app: &AppHandle, _event: RunEvent) {}
 
+/// Windows and Linux start Graft again with the folders as its arguments,
+/// after the app's own name. `cwd` is where it was started.
+#[cfg(not(target_os = "macos"))]
+fn folders_in(args: impl IntoIterator<Item = String>, cwd: &Path) -> Vec<String> {
+    args.into_iter()
+        .skip(1)
+        .filter(|arg| !arg.is_empty() && !arg.starts_with('-'))
+        // Going through its components tidies away a `.` at the end
+        .map(|arg| cwd.join(arg).components().collect::<PathBuf>())
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect()
+}
+
+/// Keeps to one Graft on Windows and Linux, as a Mac does: a second one hands
+/// its folders to the first and closes. Not while developing, or `npm run dev`
+/// would only bring the installed Graft forward.
+#[cfg(not(target_os = "macos"))]
+fn one_graft(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    if tauri::is_dev() {
+        return builder;
+    }
+    builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+        ask_for(app, folders_in(args, Path::new(&cwd)));
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }))
+}
+
+#[cfg(target_os = "macos")]
+fn one_graft(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
+}
+
+/// The folders this Graft was started with. A Mac sends an event for them
+/// instead.
+#[cfg(not(target_os = "macos"))]
+fn started_with(app: &AppHandle) -> Vec<String> {
+    // Updating starts Graft again with the arguments it had the first time,
+    // perhaps long ago, so they aren't asking for anything now
+    if just_updated(app) {
+        return Vec::new();
+    }
+    let args = std::env::args_os().map(|arg| arg.to_string_lossy().into_owned());
+    folders_in(args, &std::env::current_dir().unwrap_or_default())
+}
+
+#[cfg(target_os = "macos")]
+fn started_with(_app: &AppHandle) -> Vec<String> {
+    Vec::new()
+}
+
+/// A file that's there while Graft restarts to update. It's a file because the
+/// Windows installer closes Graft before the window could save anything.
+fn updating_note(app: &AppHandle) -> Option<PathBuf> {
+    Some(app.path().app_cache_dir().ok()?.join("updating"))
+}
+
+/// Says that Graft is about to restart to update, or that it isn't after all
+#[tauri::command]
+fn updating(app: AppHandle, now: bool) {
+    let Some(note) = updating_note(&app) else {
+        return;
+    };
+    // Without it, the worst that happens is that a folder opens again
+    let _ = if now {
+        note.parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&note, ""))
+    } else {
+        std::fs::remove_file(&note)
+    };
+}
+
+/// Takes the note away, so it only counts once, and not at all if it's old:
+/// then the update never finished
+#[cfg(not(target_os = "macos"))]
+fn just_updated(app: &AppHandle) -> bool {
+    let Some(note) = updating_note(app) else {
+        return false;
+    };
+    let recent = std::fs::metadata(&note)
+        .and_then(|file| file.modified())
+        .is_ok_and(|then| {
+            then.elapsed()
+                .is_ok_and(|age| age < std::time::Duration::from_secs(600))
+        });
+    let _ = std::fs::remove_file(&note);
+    recent
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_app() {
     shell_path::use_login_shell_path();
-    tauri::Builder::default()
+    // First of all the plugins, so a second Graft closes before it does anything
+    one_graft(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         // Check for updates: see plugins.updater in tauri.conf.json
@@ -1044,8 +1146,16 @@ pub fn run_app() {
         // To restart after updating
         .plugin(tauri_plugin_process::init())
         .manage(Opened::default())
+        // Only the Graft that stays gets this far, not a second one
+        .setup(|app| {
+            ask_for(app.handle(), started_with(app.handle()));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             opened_folders,
+            updating,
+            terminal::terminal_command,
+            terminal::install_terminal_command,
             open_repo,
             clone_repo,
             log,

@@ -417,8 +417,8 @@ export async function restoreTabs() {
 }
 
 // Opens the folders Graft's been asked to open, each in a tab of its own: by
-// the `graft` command in a terminal (`open -a Graft .`) or by dropping one on
-// the Dock icon. Ones that arrived before the window loaded are waiting.
+// the `graft` command in a terminal or by dropping one on the Dock icon. Ones
+// that arrived before the window loaded are waiting.
 export async function openAskedFor() {
   await listen("opened", openWaiting);
   await openWaiting();
@@ -426,6 +426,27 @@ export async function openAskedFor() {
 
 async function openWaiting() {
   for (const path of await invoke("opened_folders")) await openInTab(path);
+}
+
+// Says that Graft is about to restart to update, so that it doesn't take the
+// folders it was first started with for new ones
+export async function sayUpdating(now) {
+  await invoke("updating", { now }).catch(() => {});
+}
+
+// The `graft` command, and whether it's installed, or null without an app to ask
+export async function terminalCommand() {
+  return invoke("terminal_command").catch(() => null);
+}
+
+// Installs it, and says what went wrong if it didn't work: { error } or, when
+// the question about the password was closed, { note }
+export async function installTerminalCommand() {
+  try {
+    return (await invoke("install_terminal_command")) ? {} : { note: "Nothing was installed." };
+  } catch (error) {
+    return { error: String(error) };
+  }
 }
 
 // Reloads a tab's history and status (the active tab's, unless told otherwise)

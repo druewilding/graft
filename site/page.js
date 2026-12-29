@@ -83,7 +83,7 @@ const ALSO = [
   "Friendly dates: today, yesterday, Friday",
   "A status bar that says what git is doing",
   "Keyboard shortcuts for everyday git",
-  "Open repositories from a Mac's terminal",
+  "Open repositories from a terminal, by typing graft",
 ];
 
 const tabsIcon = () =>

@@ -1174,6 +1174,8 @@ body,
 
 /* Settings */
 .graft-settings .klods-modal__panel {
+  /* Room for setting up the graft command by hand */
+  --klods-modal-max-height: 90vh;
   width: min(32rem, 92vw);
 }
 
@@ -1211,6 +1213,30 @@ body,
 .graft-settings__note {
   color: var(--klods-color-muted);
   font-size: var(--klods-font-size-sm);
+}
+
+/* The graft command, in Settings */
+.graft-terminal [role="status"]:empty {
+  display: none;
+}
+
+.graft-terminal__by-hand summary {
+  cursor: pointer;
+}
+
+.graft-terminal [role="status"] > * {
+  margin: 0;
+}
+
+/* A path has nowhere to break, so it can break anywhere */
+.graft-terminal .klods-alert {
+  overflow-wrap: anywhere;
+}
+
+.graft-terminal__copy {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Renaming a branch */

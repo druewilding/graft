@@ -1,6 +1,7 @@
 // Settings (⌘, or Ctrl+,), for every tab, in tabs of their own: Appearance
-// (light or dark, and the colours) and Updates (which Graft this is, and
-// checking for a newer one). Each setting is kept, and shown, as soon as it
+// (light or dark, and the colours), Terminal (the `graft` command, in
+// terminal.js) and Updates (which Graft this is, and checking for a newer
+// one). Each setting is kept, and shown, as soon as it
 // changes.
 
 import { getVersion } from "@tauri-apps/api/app";
@@ -32,8 +33,9 @@ import {
   tabs,
 } from "klods-js";
 
-import { openLink, prefs, setCheckForUpdates, setMode, setOwnColour, setPalette } from "../app.js";
+import { openLink, prefs, setCheckForUpdates, setMode, setOwnColour, setPalette, terminalCommand } from "../app.js";
 import { MODES, paletteColour, PALETTES } from "../theme.js";
+import { terminal } from "./terminal.js";
 import { checkForUpdates } from "./updates.js";
 
 const DAILY_COLOR = "https://www.druewilding.com/daily-color/";
@@ -57,7 +59,8 @@ function pickOwnColour(event) {
 export async function openSettings() {
   if (document.querySelector(".graft-settings")) return;
   // In the page alone (npm run web:dev) there's no app to ask
-  const version = await getVersion().catch(() => null);
+  const [version, command] = await Promise.all([getVersion().catch(() => null), terminalCommand()]);
+  if (document.querySelector(".graft-settings")) return;
 
   const dialog = modal(
     {
@@ -71,6 +74,7 @@ export async function openSettings() {
         modalBody(
           tabs({ class: "graft-settings__tabs" }, [
             tabPanel({ label: "Appearance" }, appearance()),
+            tabPanel({ label: "Terminal" }, terminal(command)),
             tabPanel({ label: "Updates" }, updates(version)),
           ])
         ),
