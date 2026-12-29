@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.10.0](https://github.com/druewilding/graft/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+
+### Features
+
+* Show where a remote's tags are, and update yours when fetching ([#114](https://github.com/druewilding/graft/issues/114)) ([f7e02f3](https://github.com/druewilding/graft/commit/f7e02f35481f22614e12c32f8b57dc86a38e97628bbde75f4a4613b689463746))
+
+
+### Bug Fixes
+
+* Let the Diff view load pictures in the installed app ([#116](https://github.com/druewilding/graft/issues/116)) ([f7f321a](https://github.com/druewilding/graft/commit/f7f321aa28e7836b9695c379fb69642f760993931be9085b0d919b993089d631))
+
+
+### Chores
+
+* Update dependencies ([#117](https://github.com/druewilding/graft/issues/117)) ([0b8e5dc](https://github.com/druewilding/graft/commit/0b8e5dcd7262fdc1d7e3e5abf511fba42f6a79a497b66bdb08ca84c804705402))
+
+
+### Continuous Integration
+
+* Build the Mac app on macos-26-intel by default ([#115](https://github.com/druewilding/graft/issues/115)) ([81532eb](https://github.com/druewilding/graft/commit/81532eb7c467e653c0b8675889e105bc88b747020643964e7a8217514d905b37))
+
 ## [1.9.0](https://github.com/druewilding/graft/compare/v1.8.0...v1.9.0) (2026-12-29)
 
 
