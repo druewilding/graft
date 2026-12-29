@@ -15,7 +15,6 @@ import {
   modalTitle,
   openModal,
   p,
-  stack,
 } from "klods-js";
 
 import { moveTagTo, state } from "../app.js";
@@ -57,13 +56,7 @@ export function openUpdateTag(ref) {
         },
         [
           modalHeader([modalTitle(`Update ${name}`), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              p(describe(name, remoteTag, from, to)),
-              commitLine("Now", from),
-              commitLine("After", to),
-            ])
-          ),
+          modalBody([p(describe(name, remoteTag, from, to)), commitLine("Now", from), commitLine("After", to)]),
           modalActions([
             modalDismiss("Cancel"),
             button({ variant: "primary", type: "submit", autofocus: true }, `Move ${name} to ${remoteTag}`),

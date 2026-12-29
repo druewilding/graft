@@ -17,7 +17,6 @@ import {
   option,
   p,
   select,
-  stack,
 } from "klods-js";
 
 import { branchChoices, currentBranch, pull } from "../app.js";
@@ -69,27 +68,25 @@ export async function openPull(mode = "default") {
         },
         [
           modalHeader([modalTitle(`Pull into ${into}`), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              field({ label: "Remote" }, (id) =>
-                select(
-                  { id, name: "remote" },
-                  remotes.map(({ name }) => option({ value: name, selected: name === startRemote }, name))
-                )
-              ),
-              field({ label: "Branch" }, (id) => select({ id, name: "branch" }, branchOptions(startRemote))),
-              field({ label: "How" }, (id) =>
-                select(
-                  { id, name: "mode" },
-                  MODES.map(([value, label]) => option({ value, selected: value === mode }, label))
-                )
-              ),
-              p(
-                { class: "graft-pull__note" },
-                "Any changes you haven't committed are put aside while pulling, and brought back after."
-              ),
-            ])
-          ),
+          modalBody([
+            field({ label: "Remote" }, (id) =>
+              select(
+                { id, name: "remote" },
+                remotes.map(({ name }) => option({ value: name, selected: name === startRemote }, name))
+              )
+            ),
+            field({ label: "Branch" }, (id) => select({ id, name: "branch" }, branchOptions(startRemote))),
+            field({ label: "How" }, (id) =>
+              select(
+                { id, name: "mode" },
+                MODES.map(([value, label]) => option({ value, selected: value === mode }, label))
+              )
+            ),
+            p(
+              { class: "graft-pull__note" },
+              "Any changes you haven't committed are put aside while pulling, and brought back after."
+            ),
+          ]),
           modalActions([
             modalDismiss("Cancel"),
             button({ variant: "primary", type: "submit", autofocus: true }, "Pull"),

@@ -10,7 +10,7 @@ import { byHand, terminalStatus } from "../terminal.js";
 export function terminal(command, { error = null, note = null } = {}) {
   if (!command) return p("The graft command can only be set up from the app.");
   const { ok, stuck, text } = terminalStatus(command);
-  return stack({ class: "graft-dialog graft-terminal" }, [
+  return stack({ class: "graft-terminal" }, [
     p([
       "Type ",
       code("graft"),
@@ -39,7 +39,7 @@ function instructions(command, open) {
   const { before, copy, after } = byHand(command);
   return details({ class: "graft-terminal__by-hand", open }, [
     summary("Set it up by hand"),
-    stack({ class: "graft-dialog", gap: 2 }, [
+    stack({ gap: 2 }, [
       p(before),
       pre({ class: "graft-terminal__copy" }, code(copy)),
       button(

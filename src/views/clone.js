@@ -18,7 +18,6 @@ import {
   openModal,
   row,
   spinner,
-  stack,
 } from "klods-js";
 
 import { chooseCloneFolder, cloneFolder, cloneRepo, fail, isCloning } from "../app.js";
@@ -66,60 +65,58 @@ export async function openClone() {
           },
           [
             modalHeader([modalTitle("Clone a repository"), modalClose()]),
-            modalBody(
-              stack({ class: "graft-dialog" }, [
-                field({ label: "Address" }, (id) =>
+            modalBody([
+              field({ label: "Address" }, (id) =>
+                input({
+                  id,
+                  name: "url",
+                  autofocus: true,
+                  oninput: (event) => {
+                    const box = event.target;
+                    if (!named) box.form.elements.name.value = cloneName(box.value);
+                  },
+                  placeholder: "git@github.com:owner/repository.git",
+                  autocomplete: "off",
+                  spellcheck: "false",
+                  required: true,
+                })
+              ),
+              field({ label: "Into" }, (id) =>
+                row({ class: "graft-clone__folder" }, [
                   input({
                     id,
-                    name: "url",
-                    autofocus: true,
-                    oninput: (event) => {
-                      const box = event.target;
-                      if (!named) box.form.elements.name.value = cloneName(box.value);
-                    },
-                    placeholder: "git@github.com:owner/repository.git",
+                    name: "parent",
+                    value: parent,
                     autocomplete: "off",
                     spellcheck: "false",
                     required: true,
-                  })
-                ),
-                field({ label: "Into" }, (id) =>
-                  row({ class: "graft-clone__folder" }, [
-                    input({
-                      id,
-                      name: "parent",
-                      value: parent,
-                      autocomplete: "off",
-                      spellcheck: "false",
-                      required: true,
-                    }),
-                    button(
-                      {
-                        type: "button",
-                        onclick: async () => {
-                          const box = dialog.querySelector("input[name=parent]");
-                          const chosen = await chooseCloneFolder(box.value.trim());
-                          if (chosen) box.value = chosen;
-                        },
+                  }),
+                  button(
+                    {
+                      type: "button",
+                      onclick: async () => {
+                        const box = dialog.querySelector("input[name=parent]");
+                        const chosen = await chooseCloneFolder(box.value.trim());
+                        if (chosen) box.value = chosen;
                       },
-                      "Choose…"
-                    ),
-                  ])
-                ),
-                field({ label: "Name", help: "A new folder, which the clone goes in" }, (id) =>
-                  input({
-                    id,
-                    name: "name",
-                    autocomplete: "off",
-                    spellcheck: "false",
-                    required: true,
-                    oninput: (event) => {
-                      named = event.target.value.trim() !== "";
                     },
-                  })
-                ),
-              ])
-            ),
+                    "Choose…"
+                  ),
+                ])
+              ),
+              field({ label: "Name", help: "A new folder, which the clone goes in" }, (id) =>
+                input({
+                  id,
+                  name: "name",
+                  autocomplete: "off",
+                  spellcheck: "false",
+                  required: true,
+                  oninput: (event) => {
+                    named = event.target.value.trim() !== "";
+                  },
+                })
+              ),
+            ]),
             modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Clone")]),
           ]
         )

@@ -19,7 +19,6 @@ import {
   openModal,
   p,
   spinner,
-  stack,
 } from "klods-js";
 
 import { addRemote, remoteList, state } from "../app.js";
@@ -63,36 +62,34 @@ export async function openAddRemote(note = null) {
           },
           [
             modalHeader([modalTitle("Add a remote"), modalClose()]),
-            modalBody(
-              stack({ class: "graft-dialog" }, [
-                note ? p({ class: "graft-add-remote__note" }, note) : null,
-                field({ label: "Name" }, (id) =>
-                  input({
-                    id,
-                    name: "name",
-                    oninput: hyphenate,
-                    value: first ? "origin" : "",
-                    // Filled in already when it's origin, so it starts at the address
-                    autofocus: !first,
-                    autocomplete: "off",
-                    spellcheck: "false",
-                    required: true,
-                  })
-                ),
-                field({ label: "Address" }, (id) =>
-                  input({
-                    id,
-                    name: "url",
-                    autofocus: first,
-                    placeholder: "git@github.com:owner/repository.git",
-                    autocomplete: "off",
-                    spellcheck: "false",
-                    required: true,
-                  })
-                ),
-                checkbox({ label: "Fetch from it now", name: "fetch", checked: true }),
-              ])
-            ),
+            modalBody([
+              note ? p({ class: "graft-add-remote__note" }, note) : null,
+              field({ label: "Name" }, (id) =>
+                input({
+                  id,
+                  name: "name",
+                  oninput: hyphenate,
+                  value: first ? "origin" : "",
+                  // Filled in already when it's origin, so it starts at the address
+                  autofocus: !first,
+                  autocomplete: "off",
+                  spellcheck: "false",
+                  required: true,
+                })
+              ),
+              field({ label: "Address" }, (id) =>
+                input({
+                  id,
+                  name: "url",
+                  autofocus: first,
+                  placeholder: "git@github.com:owner/repository.git",
+                  autocomplete: "off",
+                  spellcheck: "false",
+                  required: true,
+                })
+              ),
+              checkbox({ label: "Fetch from it now", name: "fetch", checked: true }),
+            ]),
             modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Add the remote")]),
           ]
         )

@@ -87,7 +87,7 @@ export async function openSettings() {
 
 function appearance() {
   const today = paletteColour("daily");
-  return stack({ class: "graft-dialog" }, [
+  return stack([
     div({ class: "klods-field" }, [
       p({ class: "klods-label" }, "Mode"),
       segmented({ name: "mode", label: "Mode", value: prefs.mode, options: MODES }),
@@ -148,7 +148,7 @@ function swatch(value, colour, today) {
 }
 
 function updates(version) {
-  return stack({ class: "graft-dialog" }, [
+  return stack([
     version ? p(`You have Graft ${version}.`) : null,
     checkbox({
       label: "Check for updates when Graft opens",
