@@ -57,7 +57,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | ⌘O         | Open a repository in this tab                                      |
 | ⌘T         | Open a repository in a new tab                                     |
 | ⌘W         | Close the tab                                                      |
-| ⌘,         | Settings: updates, light or dark, and colours                      |
+| ⌘,         | Settings: colours, light or dark, the `graft` command, and updates |
 | ⌃Tab ⌃⇧Tab | Next or previous tab (⇧⌘] and ⇧⌘[ work too)                        |
 | ↑ ↓        | Move through the commits, or the changed files                     |
 | ← →        | In the history, move between the commits and their files           |
@@ -71,13 +71,20 @@ Double-click a branch to switch to it, or a remote branch to fast-forward, merge
 
 ## Opening Graft from a terminal
 
-On a Mac, add this to your `~/.zshrc`, then type `graft` in a repository to open it in Graft, or `graft some/folder`:
+In Graft's settings (⌘,), choose **Terminal** and install the `graft` command. Then type `graft` in a repository to open it in Graft, or `graft some/folder`. It opens in the Graft that's already running, in a tab of its own.
+
+- On macOS and Linux, the command goes in `~/.local/bin` if your terminal looks there, or else in `/usr/local/bin`, which may take your password.
+- On Windows, it goes in `%LOCALAPPDATA%\Microsoft\WindowsApps`, and works in the Command Prompt, PowerShell and Git Bash.
+
+Graft never replaces a `graft` command that isn't its own. To take the command away again, delete the file: the settings say where it is.
+
+If it can't be installed, the settings also say how to set it up by hand. On a Mac, for example, add this to your `~/.zshrc`:
 
 ```sh
 graft() { open -a Graft "${1:-.}"; }
 ```
 
-You can also drop a folder on Graft's icon in the Dock.
+On a Mac, you can also drop a folder on Graft's icon in the Dock.
 
 ## How it works
 

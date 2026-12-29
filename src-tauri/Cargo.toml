@@ -26,6 +26,10 @@ serde_json = "1"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
+# A Mac only ever opens one copy of an app by itself
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
 # Smaller, faster release builds: https://tauri.app/concept/size/
 [profile.release]
 codegen-units = 1
