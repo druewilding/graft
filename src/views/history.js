@@ -8,6 +8,7 @@ import {
   applyStash,
   currentBranch,
   headCommit,
+  moveTagTo,
   requestName,
   selectCommit,
   setHistoryFocus,
@@ -34,6 +35,7 @@ const refVariants = {
   branch: "accent",
   remote: "info",
   tag: "warning",
+  "remote-tag": "warning",
   head: "danger",
   stash: "default",
   other: "default",
@@ -41,7 +43,8 @@ const refVariants = {
 const refTitles = {
   branch: "Branch: double-click to switch to it, or right-click to push it",
   remote: "Remote branch: double-click to switch to a local copy, or bring yours up to date",
-  tag: "Tag",
+  tag: "Tag on this computer",
+  "remote-tag": "Tag on the remote, where yours isn't",
   head: "HEAD, with no branch",
   stash: "Stash",
   other: "",
@@ -51,7 +54,11 @@ const refTitles = {
 // takes too (branchColour in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
-  const about = ref.current ? "The current branch" : refTitles[ref.type];
+  const about = ref.current
+    ? "The current branch"
+    : ref.remotes
+      ? `Tag, the same on ${ref.remotes.join(" and ")}`
+      : refTitles[ref.type];
   return badge(
     {
       variant: refVariants[ref.type],
@@ -75,6 +82,8 @@ function refBadge(ref, lane = null) {
 const MANY_TAGS = 3;
 const TAGS_LISTED = 20;
 
+const isTag = (ref) => ref.type === "tag" || ref.type === "remote-tag";
+
 function tagsBadge(tags) {
   const names = tags.slice(0, TAGS_LISTED).map((tag) => tag.name);
   if (tags.length > TAGS_LISTED) names.push(`and ${tags.length - TAGS_LISTED} more`);
@@ -85,10 +94,10 @@ function tagsBadge(tags) {
 }
 
 export function refBadges(refs, lane = null) {
-  const tags = refs.filter((ref) => ref.type === "tag");
+  const tags = refs.filter(isTag);
   if (tags.length < MANY_TAGS) return refs.map((ref) => refBadge(ref, lane));
   return refs.flatMap((ref) => {
-    if (ref.type !== "tag") return [refBadge(ref, lane)];
+    if (!isTag(ref)) return [refBadge(ref, lane)];
     return ref === tags[0] ? [tagsBadge(tags)] : [];
   });
 }
@@ -154,6 +163,15 @@ function refItems(ref) {
   }
   if (ref.type === "tag") {
     return [mergeIt, "-", { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
+  }
+  if (ref.type === "remote-tag") {
+    const name = ref.name.slice(ref.name.indexOf("/") + 1);
+    const yours = state.commits.some((c) => c.refs.some((r) => r.type === "tag" && r.name === name));
+    return [
+      { label: `Move your ${name} here`, disabled: !yours || Boolean(state.busy), run: () => moveTagTo(ref.name) },
+      "-",
+      { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) },
+    ];
   }
   return null;
 }

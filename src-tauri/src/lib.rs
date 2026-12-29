@@ -191,6 +191,14 @@ async fn log(repo: String) -> Result<String, String> {
             "--all",
             "--topo-order",
             "--decorate=full",
+            // git leaves refs of our own out unless they're asked for, and
+            // then only gives the ones asked for
+            "--decorate-refs=HEAD",
+            "--decorate-refs=refs/heads/",
+            "--decorate-refs=refs/remotes/",
+            "--decorate-refs=refs/tags/",
+            "--decorate-refs=refs/stash",
+            "--decorate-refs=refs/graft/tags/",
             "--max-count=50000",
             "-z",
             "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s",
@@ -779,8 +787,11 @@ async fn push(
     if force {
         args.extend(["--force-with-lease", "--force-if-includes"]);
     }
+    // Notes where the remote's tags are now, as fetching does
+    let keep_tags = keep_tags(&remote);
     if tags {
         args.push("--tags");
+        args.splice(0..0, ["-c", keep_tags.as_str()]);
     }
     args.extend([remote.as_str(), &refspec]);
     git(&repo, &args)?;
@@ -860,15 +871,107 @@ async fn update_branch(
     })
 }
 
+/// Git's setting for a remote's tags to be kept as refs/graft/tags/<remote>/…,
+/// alongside what it fetches already, since git doesn't otherwise keep track of
+/// where a remote's tags are. It's only given to one command at a time (`-c`),
+/// never saved in the repository's config.
+fn keep_tags(remote: &str) -> String {
+    format!("remote.{remote}.fetch=+refs/tags/*:refs/graft/tags/{remote}/*")
+}
+
 /// Fetches from one remote, or from every remote when `remote` is empty, and
-/// forgets remote branches that have been deleted there
+/// forgets remote branches and tags that have been deleted there. Your own
+/// tags stay where they are, until `move_tags`.
 #[tauri::command]
 async fn fetch(repo: String, remote: String) -> Result<(), String> {
-    if remote.is_empty() {
-        return git(&repo, &["fetch", "--all", "--prune"]).map(|_| ());
+    if !remote.is_empty() {
+        check_name(&remote)?;
+        let tags = keep_tags(&remote);
+        return git(&repo, &["-c", &tags, "fetch", "--prune", &remote]).map(|_| ());
     }
-    check_name(&remote)?;
-    git(&repo, &["fetch", "--prune", &remote]).map(|_| ())
+    let remotes = git(&repo, &["remote"])?;
+    let tags: Vec<String> = remotes.lines().map(keep_tags).collect();
+    let mut args: Vec<&str> = tags.iter().flat_map(|tag| ["-c", tag.as_str()]).collect();
+    args.extend(["fetch", "--all", "--prune"]);
+    git(&repo, &args)?;
+    forget_tags(&repo, &remotes)
+}
+
+/// Forgets the tags of remotes that aren't there any more, which git only does
+/// for their branches
+fn forget_tags(repo: &str, remotes: &str) -> Result<(), String> {
+    let kept = git(
+        repo,
+        &["for-each-ref", "--format=%(refname)", "refs/graft/tags"],
+    )?;
+    for tag in kept.lines() {
+        let known = remotes
+            .lines()
+            .any(|remote| tag.starts_with(&format!("refs/graft/tags/{remote}/")));
+        if !known {
+            git(repo, &["update-ref", "-d", tag])?;
+        }
+    }
+    Ok(())
+}
+
+/// Every tag, yours and the remotes' (`keep_tags`), with the object each
+/// points to and the commit behind an annotated one, which src/git/tags.js reads
+#[tauri::command]
+async fn tag_refs(repo: String) -> Result<String, String> {
+    git(
+        &repo,
+        &[
+            "for-each-ref",
+            "--format=%(refname)%1f%(objectname)%1f%(*objectname)",
+            "refs/tags",
+            "refs/graft/tags",
+        ],
+    )
+}
+
+#[derive(serde::Deserialize)]
+struct TagMove {
+    name: String,
+    from: String,
+    to: String,
+    /// Only if it would move forwards, to a commit that comes after its own
+    forward: bool,
+}
+
+/// Moves your tags to where a remote has them (tagsToMove in src/git/tags.js),
+/// and returns the names of those that moved. One that's no longer at `from`
+/// stops it, so a tag moved in a terminal meanwhile isn't lost.
+#[tauri::command]
+async fn move_tags(repo: String, tags: Vec<TagMove>) -> Result<Vec<String>, String> {
+    let mut moved = Vec::new();
+    for TagMove {
+        name,
+        from,
+        to,
+        forward,
+    } in tags
+    {
+        check_commit(&from)?;
+        check_commit(&to)?;
+        // A tag can be on something other than a commit, which git has no
+        // answer for, so that one stays too
+        let ahead = || {
+            matches!(
+                git_maybe(&repo, &["merge-base", "--is-ancestor", &from, &to]),
+                Ok(Some(_))
+            )
+        };
+        if forward && !ahead() {
+            continue;
+        }
+        git(
+            &repo,
+            &["update-ref", &format!("refs/tags/{name}"), &to, &from],
+        )?;
+        moved.push(name);
+    }
+    Ok(moved)
 }
 
 /// Merges a branch, remote branch or commit into the current branch. `mode`
@@ -1186,6 +1289,8 @@ pub fn run_app() {
             switch_branch,
             push,
             fetch,
+            tag_refs,
+            move_tags,
             pull,
             compare_branch,
             update_branch,

@@ -36,6 +36,7 @@ import {
   requestWord,
 } from "./git/remotes.js";
 import { isPushed, parseAmendStaged, parseStatus } from "./git/status.js";
+import { movedTagsText, moveTo, parseTagRefs, tagsToMove } from "./git/tags.js";
 import { isAncestor } from "./graph/ancestry.js";
 import { layoutGraph } from "./graph/layout.js";
 import { isMac } from "./keys.js";
@@ -203,12 +204,14 @@ function gitIn(tab) {
 
 // Runs a git action that changes something, then reloads. Resolves to
 // { result } when it worked, or null when it didn't (having said why).
-// `success` turns git's answer into what to say (see settle).
+// `success` turns git's answer into what to say (see settle). `command` can
+// also be a function that runs several, given gitIn(tab).
 async function act(tab, label, command, args, success) {
   if (tab.busy) return null;
   const entry = begin(tab, label);
   try {
-    const result = await gitIn(tab)(command, args);
+    const git = gitIn(tab);
+    const result = await (typeof command === "function" ? command(git) : git(command, args));
     settle(tab, entry, success?.(result));
     return { result };
   } catch (error) {
@@ -1026,9 +1029,53 @@ export async function addRemote(name, url, fetch) {
 export function fetchFrom(remote = "") {
   const tab = current();
   if (!tab.repo) return;
-  return act(tab, "Fetching…", "fetch", { remote }, () =>
-    remote ? `Fetched ${repoName(tab)} from ${remote}` : `Fetched ${repoName(tab)} from every remote`
+  return act(
+    tab,
+    "Fetching…",
+    (git) => fetchWithTags(git, remote),
+    {},
+    (moved) => `Fetched ${repoName(tab)} from ${remote || "every remote"}${movedTagsText(moved)}`
   );
+}
+
+// Moves your tag to where a remote has its own, given that one's name in the
+// history, like "origin/v1"
+export function moveTagTo(remoteTag) {
+  const tab = current();
+  return act(
+    tab,
+    `Moving your tag to ${remoteTag}…`,
+    async (git) => {
+      const names = parseRemotes(await git("remotes")).map(({ name }) => name);
+      const move = moveTo(parseTagRefs(await git("tag_refs"), names), remoteTag);
+      if (!move) throw new Error(`There's no tag of yours to move to ${remoteTag} any more`);
+      await git("move_tags", { tags: [move] });
+      return move.name;
+    },
+    {},
+    (name) => `Moved your tag ${name} to ${remoteTag}`
+  );
+}
+
+// Fetches, then moves your tags along with the remotes' (src/git/tags.js).
+// Resolves to the names of the tags that moved.
+async function fetchWithTags(git, remote) {
+  const names = parseRemotes(await git("remotes")).map(({ name }) => name);
+  const tags = async () => parseTagRefs(await git("tag_refs"), names);
+  const all = !remote || names.length === 1;
+  const before = await tags();
+  let failed = null;
+  try {
+    await git("fetch", { remote });
+  } catch (error) {
+    failed = error;
+  }
+  // Even if one remote couldn't be reached, the others' tags may have moved,
+  // and the next fetch wouldn't know where they were before
+  const moves = tagsToMove(before, await tags(), { all: all && !failed });
+  const moved = moves.length > 0 ? await git("move_tags", { tags: moves }) : [];
+  if (failed) throw failed;
+  return moved;
 }
 
 const PULL_MODES = {
