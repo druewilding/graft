@@ -54,14 +54,14 @@ const refTitles = {
 // takes too (branchColour in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
-  const movable = ref.type === "remote-tag" && yourTag(ref.name);
+  const movable = ref.type === "remote-tag" && yourTag(ref);
   let about = refTitles[ref.type];
   if (ref.current) about = "The current branch";
   else if (ref.remotes) about = `Tag, the same on ${ref.remotes.join(" and ")}`;
-  else if (movable) about = `Tag on the remote: double-click to move your ${movable.name} here`;
+  else if (movable) about = `Tag on the remote: double-click to move your ${ref.tag} here`;
   let ondblclick;
   if (switchable) ondblclick = () => switchBranch(ref);
-  else if (movable) ondblclick = () => openUpdateTag(ref.name);
+  else if (movable) ondblclick = () => openUpdateTag(ref);
   return badge(
     {
       variant: refVariants[ref.type],
@@ -168,14 +168,14 @@ function refItems(ref) {
     return [mergeIt, "-", { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
   }
   if (ref.type === "remote-tag") {
-    const yours = yourTag(ref.name);
+    const yours = yourTag(ref);
     return [
       ...(yours
         ? [
             {
-              label: `Move your ${yours.name} here…`,
+              label: `Move your ${ref.tag} here…`,
               disabled: Boolean(state.busy),
-              run: () => openUpdateTag(ref.name),
+              run: () => openUpdateTag(ref),
             },
             "-",
           ]

@@ -81,11 +81,13 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
 });
 
 test("lists a remote's tag only where yours isn't", () => {
-  assert.deepEqual(parseRefs("tag: refs/tags/v1, refs/graft/tags/origin/v1, tag: refs/graft/tags/fork/v1"), [
-    { type: "tag", name: "v1", remotes: ["origin", "fork"] },
-  ]);
-  assert.deepEqual(parseRefs("refs/graft/tags/origin/v1, tag: refs/tags/v1.0.0, refs/heads/v1"), [
-    { type: "remote-tag", name: "origin/v1" },
+  const remotes = ["origin", "fork", "team", "team/backup"];
+  assert.deepEqual(
+    parseRefs("tag: refs/tags/v1, refs/graft/tags/origin/v1, tag: refs/graft/tags/team/backup/v1", remotes),
+    [{ type: "tag", name: "v1", remotes: ["origin", "team/backup"] }]
+  );
+  assert.deepEqual(parseRefs("refs/graft/tags/team/backup/v1, tag: refs/tags/v1.0.0, refs/heads/v1", remotes), [
+    { type: "remote-tag", name: "team/backup/v1", remote: "team/backup", tag: "v1" },
     { type: "tag", name: "v1.0.0" },
     { type: "branch", name: "v1" },
   ]);

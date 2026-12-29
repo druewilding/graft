@@ -40,19 +40,6 @@ function git(repo, args, { ok = [], bytes = false } = {}) {
 const LOG_FORMAT = "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s";
 const INFO_FORMAT = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%ce%x1f%ct%x1f%B";
 
-// The refs the log asks for, as in lib.rs
-const DECORATE = [
-  "--decorate-refs=HEAD",
-  "--decorate-refs=refs/heads/",
-  "--decorate-refs=refs/remotes/",
-  "--decorate-refs=refs/tags/",
-  "--decorate-refs=refs/stash",
-  "--decorate-refs=refs/graft/tags/",
-];
-
-// As keep_tags in lib.rs
-const keepTags = (remote) => ["-c", `remote.${remote}.fetch=+refs/tags/*:refs/graft/tags/${remote}/*`];
-
 // As PATCHABLE in lib.rs
 const PATCHABLE = [
   "-c",
@@ -71,8 +58,25 @@ const commands = {
     const [root, objectFormat] = git(path, ["rev-parse", "--show-toplevel", "--show-object-format"]).trim().split("\n");
     return { root, objectFormat };
   },
-  log: ({ repo }) =>
-    git(repo, ["log", "--all", "--topo-order", "--decorate=full", ...DECORATE, "--max-count=50000", "-z", LOG_FORMAT]),
+  log({ repo }) {
+    const remotes = git(repo, ["remote"]).split("\n").filter(Boolean);
+    return git(repo, [
+      "log",
+      "--exclude=refs/graft/*",
+      "--all",
+      ...remotes.flatMap((name) => [`--glob=refs/graft/tags/${name}/*`, `--decorate-refs=refs/graft/tags/${name}/`]),
+      "--decorate-refs=HEAD",
+      "--decorate-refs=refs/heads/",
+      "--decorate-refs=refs/remotes/",
+      "--decorate-refs=refs/tags/",
+      "--decorate-refs=refs/stash",
+      "--topo-order",
+      "--decorate=full",
+      "--max-count=50000",
+      "-z",
+      LOG_FORMAT,
+    ]);
+  },
   status: ({ repo }) => git(repo, ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"]),
   // origin is really a folder, so the fetch works, but Graft is told it's on
   // GitHub, so #12 in a message is a link as it would be. The screenshots
@@ -85,10 +89,12 @@ const commands = {
   // No graft.forge settings: github.com is enough to go on
   forge_settings: () => "",
   fetch({ repo, remote }) {
-    const remotes = remote ? [remote] : git(repo, ["remote"]).trim().split("\n");
-    git(repo, [...remotes.flatMap(keepTags), "fetch", "--prune", remote || "--all"]);
+    // Without noting the remotes' tags, which never move here
+    git(repo, remote ? ["fetch", "--prune", remote] : ["fetch", "--all", "--prune"]);
     return null;
   },
+  agreed_tags: () => "",
+  keep_agreed_tags: () => null,
   tag_refs: ({ repo }) =>
     git(repo, ["for-each-ref", "--format=%(refname)%1f%(objectname)%1f%(*objectname)", "refs/tags", "refs/graft/tags"]),
   // The made-up repositories are never in the middle of a merge

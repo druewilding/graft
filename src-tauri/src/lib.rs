@@ -11,6 +11,7 @@
 mod shell_path;
 mod terminal;
 
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -181,29 +182,32 @@ async fn clone_repo(url: String, parent: String, name: String) -> Result<String,
 }
 
 /// Every commit on every branch and tag, newest first, in the format that
-/// src/git/log.js reads (keep the two in step), up to LOG_LIMIT there
+/// src/git/log.js reads (keep the two in step), up to LOG_LIMIT there.
+///
+/// Of Graft's own refs (`note_tags`), only the tags of remotes that are still
+/// there. git only decorates commits with those if they're asked for, and then
+/// only with what's asked for, so everything is.
 #[tauri::command]
 async fn log(repo: String) -> Result<String, String> {
-    git(
-        &repo,
-        &[
-            "log",
-            "--all",
-            "--topo-order",
-            "--decorate=full",
-            // git leaves refs of our own out unless they're asked for, and
-            // then only gives the ones asked for
-            "--decorate-refs=HEAD",
-            "--decorate-refs=refs/heads/",
-            "--decorate-refs=refs/remotes/",
-            "--decorate-refs=refs/tags/",
-            "--decorate-refs=refs/stash",
-            "--decorate-refs=refs/graft/tags/",
-            "--max-count=50000",
-            "-z",
-            "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s",
-        ],
-    )
+    let mut args = owned(&["log", "--exclude=refs/graft/*", "--all"]);
+    for remote in remote_names(&repo)? {
+        args.push(format!("--glob={REMOTE_TAGS}/{remote}/*"));
+        args.push(format!("--decorate-refs={REMOTE_TAGS}/{remote}/"));
+    }
+    args.extend(owned(&[
+        "--decorate-refs=HEAD",
+        "--decorate-refs=refs/heads/",
+        "--decorate-refs=refs/remotes/",
+        "--decorate-refs=refs/tags/",
+        "--decorate-refs=refs/stash",
+        "--topo-order",
+        "--decorate=full",
+        "--max-count=50000",
+        "-z",
+        "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ae%x1f%at%x1f%s",
+    ]));
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    git(&repo, &args)
 }
 
 /// Runs git on a thread kept for work that waits, so the rings view, which
@@ -871,51 +875,194 @@ async fn update_branch(
     })
 }
 
-/// Git's setting for a remote's tags to be kept as refs/graft/tags/<remote>/…,
-/// alongside what it fetches already, since git doesn't otherwise keep track of
-/// where a remote's tags are. It's only given to one command at a time (`-c`),
-/// never saved in the repository's config.
+/// Where Graft keeps each remote's tags, as refs/graft/tags/<remote>/<tag>,
+/// since git itself doesn't keep track of where they are
+const REMOTE_TAGS: &str = "refs/graft/tags";
+
+/// Where your tags and the remotes' were last the same: a ref to a blob, which
+/// src/git/tags.js writes and reads
+const AGREED_TAGS: &str = "refs/graft/agreed";
+
+/// For a push to note where it leaves the remote's tags, as it does for
+/// branches. It's only given to that command (`-c`), never saved in the config.
 fn keep_tags(remote: &str) -> String {
-    format!("remote.{remote}.fetch=+refs/tags/*:refs/graft/tags/{remote}/*")
+    format!("remote.{remote}.fetch=+refs/tags/*:{REMOTE_TAGS}/{remote}/*")
+}
+
+fn remote_names(repo: &str) -> Result<Vec<String>, String> {
+    Ok(git(repo, &["remote"])?.lines().map(String::from).collect())
+}
+
+fn remote_setting(repo: &str, remote: &str, name: &str) -> Result<Option<String>, String> {
+    git_maybe(
+        repo,
+        &["config", "--get", &format!("remote.{remote}.{name}")],
+    )
+}
+
+/// Whether a remote is left out of fetching from every remote, as
+/// `git fetch --all` would
+fn skipped(repo: &str, remote: &str) -> Result<bool, String> {
+    for name in ["skipFetchAll", "skipDefaultUpdate"] {
+        let key = format!("remote.{remote}.{name}");
+        if git_maybe(repo, &["config", "--type=bool", "--get", &key])?.as_deref() == Some("true") {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Fetches from one remote, or from every remote when `remote` is empty, and
-/// forgets remote branches and tags that have been deleted there. Your own
-/// tags stay where they are, until `move_tags`.
+/// forgets remote branches that have been deleted there. Also notes where the
+/// remotes have the tags you have (`note_tags`); yours stay where they are,
+/// until `move_tags`. One remote that can't be reached doesn't stop the rest.
 #[tauri::command]
 async fn fetch(repo: String, remote: String) -> Result<(), String> {
+    let remotes = remote_names(&repo)?;
+    forget_tags(&repo, &remotes)?;
     if !remote.is_empty() {
         check_name(&remote)?;
-        let tags = keep_tags(&remote);
-        return git(&repo, &["-c", &tags, "fetch", "--prune", &remote]).map(|_| ());
+        return fetch_one(&repo, &remote, &remotes);
     }
-    let remotes = git(&repo, &["remote"])?;
-    let tags: Vec<String> = remotes.lines().map(keep_tags).collect();
-    let mut args: Vec<&str> = tags.iter().flat_map(|tag| ["-c", tag.as_str()]).collect();
-    args.extend(["fetch", "--all", "--prune"]);
-    git(&repo, &args)?;
-    forget_tags(&repo, &remotes)
+    let mut errors = Vec::new();
+    for remote in &remotes {
+        if skipped(&repo, remote)? {
+            continue;
+        }
+        if let Err(error) = fetch_one(&repo, remote, &remotes) {
+            errors.push(format!("{remote}: {error}"));
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n\n"))
+    }
 }
 
-/// Forgets the tags of remotes that aren't there any more, which git only does
-/// for their branches
-fn forget_tags(repo: &str, remotes: &str) -> Result<(), String> {
-    let kept = git(
-        repo,
-        &["for-each-ref", "--format=%(refname)", "refs/graft/tags"],
-    )?;
-    for tag in kept.lines() {
-        let known = remotes
-            .lines()
-            .any(|remote| tag.starts_with(&format!("refs/graft/tags/{remote}/")));
-        if !known {
-            git(repo, &["update-ref", "-d", tag])?;
+fn fetch_one(repo: &str, remote: &str, remotes: &[String]) -> Result<(), String> {
+    git(repo, &["fetch", "--prune", "--", remote])?;
+    note_tags(repo, remote, remotes)
+}
+
+/// Notes where a remote has the tags that you have too, as refs of Graft's own
+/// (REMOTE_TAGS), and forgets the ones it hasn't got any more.
+///
+/// Only those: git copies any tag on a commit you have into your own tags the
+/// next time it fetches, so getting them all would give you every tag of a
+/// fork. A remote set to fetch no tags is left alone.
+fn note_tags(repo: &str, remote: &str, remotes: &[String]) -> Result<(), String> {
+    let noted: HashMap<String, String> = refs_in(repo, REMOTE_TAGS)?
+        .into_iter()
+        .filter(|(name, _)| owner(name, remotes) == Some(remote))
+        .map(|(name, object)| (name[remote.len() + 1..].to_string(), object))
+        .collect();
+    let mut theirs = HashMap::new();
+    if remote_setting(repo, remote, "tagOpt")?.as_deref() != Some("--no-tags") {
+        let yours = refs_in(repo, "refs/tags")?;
+        if !yours.is_empty() {
+            let listed = git(repo, &["ls-remote", "--tags", "--", remote])?;
+            for line in listed.lines() {
+                // An annotated tag's commit is listed too, as "v1^{}", which
+                // is never the name of a tag
+                if let Some((object, name)) = line.split_once("\trefs/tags/")
+                    && yours.contains_key(name)
+                {
+                    theirs.insert(name.to_string(), object.to_string());
+                }
+            }
         }
+    }
+
+    let gone: String = noted
+        .keys()
+        .filter(|name| !theirs.contains_key(*name))
+        .map(|name| format!("delete {REMOTE_TAGS}/{remote}/{name}\n"))
+        .collect();
+    if !gone.is_empty() {
+        run(repo, &["update-ref", "--stdin"], Some(&gone), &[])?;
+    }
+    let moved: String = theirs
+        .iter()
+        .filter(|(name, object)| noted.get(*name) != Some(object))
+        .map(|(name, _)| format!("+refs/tags/{name}:{REMOTE_TAGS}/{remote}/{name}\n"))
+        .collect();
+    if !moved.is_empty() {
+        // Through standard input, since there may be thousands
+        let args = [
+            "fetch",
+            "--no-tags",
+            "--no-prune",
+            "--no-recurse-submodules",
+            "--no-write-fetch-head",
+            "--stdin",
+            "--",
+            remote,
+        ];
+        run(repo, &args, Some(&moved), &[])?;
     }
     Ok(())
 }
 
-/// Every tag, yours and the remotes' (`keep_tags`), with the object each
+/// The refs in a folder of them, by their names in it, with what each points to
+fn refs_in(repo: &str, folder: &str) -> Result<HashMap<String, String>, String> {
+    let refs = git(
+        repo,
+        &["for-each-ref", "--format=%(objectname) %(refname)", folder],
+    )?;
+    Ok(refs
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .map(|(object, name)| (name[folder.len() + 1..].to_string(), object.to_string()))
+        .collect())
+}
+
+/// Which remote a name like "origin/v1" belongs to: the longest that fits,
+/// since remotes can have slashes in their names too
+fn owner<'a>(name: &str, remotes: &'a [String]) -> Option<&'a str> {
+    remotes
+        .iter()
+        .filter(|remote| {
+            name.strip_prefix(remote.as_str())
+                .is_some_and(|rest| rest.starts_with('/'))
+        })
+        .max_by_key(|remote| remote.len())
+        .map(String::as_str)
+}
+
+/// Forgets the tags of remotes that aren't there any more, which git only does
+/// for their branches
+fn forget_tags(repo: &str, remotes: &[String]) -> Result<(), String> {
+    let gone: String = refs_in(repo, REMOTE_TAGS)?
+        .keys()
+        .filter(|name| owner(name, remotes).is_none())
+        .map(|name| format!("delete {REMOTE_TAGS}/{name}\n"))
+        .collect();
+    if gone.is_empty() {
+        return Ok(());
+    }
+    run(repo, &["update-ref", "--stdin"], Some(&gone), &[]).map(|_| ())
+}
+
+/// Where your tags and the remotes' were last the same, as `keep_agreed_tags`
+/// was given it, or nothing
+#[tauri::command]
+async fn agreed_tags(repo: String) -> Result<String, String> {
+    match git_maybe(&repo, &["rev-parse", "--verify", "--quiet", AGREED_TAGS])? {
+        Some(blob) => git(&repo, &["cat-file", "blob", &blob]),
+        None => Ok(String::new()),
+    }
+}
+
+/// Keeps where your tags and the remotes' were last the same, in the
+/// repository, so it's there however Graft is closed
+#[tauri::command]
+async fn keep_agreed_tags(repo: String, text: String) -> Result<(), String> {
+    let blob = run(&repo, &["hash-object", "-w", "--stdin"], Some(&text), &[])?;
+    git(&repo, &["update-ref", AGREED_TAGS, blob.trim()]).map(|_| ())
+}
+
+/// Every tag, yours and the remotes' (`note_tags`), with the object each
 /// points to and the commit behind an annotated one, which src/git/tags.js reads
 #[tauri::command]
 async fn tag_refs(repo: String) -> Result<String, String> {
@@ -925,7 +1072,7 @@ async fn tag_refs(repo: String) -> Result<String, String> {
             "for-each-ref",
             "--format=%(refname)%1f%(objectname)%1f%(*objectname)",
             "refs/tags",
-            "refs/graft/tags",
+            REMOTE_TAGS,
         ],
     )
 }
@@ -939,12 +1086,19 @@ struct TagMove {
     forward: bool,
 }
 
-/// Moves your tags to where a remote has them (tagsToMove in src/git/tags.js),
-/// and returns the names of those that moved. One that's no longer at `from`
-/// stops it, so a tag moved in a terminal meanwhile isn't lost.
+#[derive(Default, serde::Serialize)]
+struct TagsMoved {
+    moved: Vec<String>,
+    /// The names of those git couldn't move
+    failed: Vec<String>,
+}
+
+/// Moves your tags to where a remote has them (tagsToMove in src/git/tags.js).
+/// One that's no longer at `from` fails, so a tag moved in a terminal meanwhile
+/// isn't lost, and doesn't stop the others.
 #[tauri::command]
-async fn move_tags(repo: String, tags: Vec<TagMove>) -> Result<Vec<String>, String> {
-    let mut moved = Vec::new();
+async fn move_tags(repo: String, tags: Vec<TagMove>) -> Result<TagsMoved, String> {
+    let mut done = TagsMoved::default();
     for TagMove {
         name,
         from,
@@ -965,13 +1119,13 @@ async fn move_tags(repo: String, tags: Vec<TagMove>) -> Result<Vec<String>, Stri
         if forward && !ahead() {
             continue;
         }
-        git(
-            &repo,
-            &["update-ref", &format!("refs/tags/{name}"), &to, &from],
-        )?;
-        moved.push(name);
+        let tag = format!("refs/tags/{name}");
+        match git(&repo, &["update-ref", &tag, &to, &from]) {
+            Ok(_) => done.moved.push(name),
+            Err(_) => done.failed.push(name),
+        }
     }
-    Ok(moved)
+    Ok(done)
 }
 
 /// Merges a branch, remote branch or commit into the current branch. `mode`
@@ -1291,6 +1445,8 @@ pub fn run_app() {
             fetch,
             tag_refs,
             move_tags,
+            agreed_tags,
+            keep_agreed_tags,
             pull,
             compare_branch,
             update_branch,

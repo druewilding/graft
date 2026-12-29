@@ -22,12 +22,10 @@ import { moveTagTo, state } from "../app.js";
 import { isAncestor } from "../graph/ancestry.js";
 import { subjectView } from "./subject.js";
 
-// Your tag with the same name as a remote's ("v1" for "origin/v1"), and the
-// commit it's on, or null if you haven't got one
-export function yourTag(remoteTag) {
-  const name = remoteTag.slice(remoteTag.indexOf("/") + 1);
-  const commit = state.commits.find((c) => c.refs.some((ref) => ref.type === "tag" && ref.name === name));
-  return commit ? { name, commit } : null;
+// The commit your tag is on, for a remote's tag of the same name (its ref from
+// the history), or null if you haven't got one
+export function yourTag(ref) {
+  return state.commits.find((c) => c.refs.some((r) => r.type === "tag" && r.name === ref.tag)) ?? null;
 }
 
 function describe(name, remoteTag, from, to) {
@@ -39,12 +37,13 @@ function describe(name, remoteTag, from, to) {
 
 const commitLine = (label, commit) => p([`${label}: `, code(commit.shortHash), " ", subjectView(commit.subject)]);
 
-export function openUpdateTag(remoteTag) {
+// ref: the remote's tag, from the history
+export function openUpdateTag(ref) {
   if (document.querySelector(".graft-update-tag")) return;
-  const yours = yourTag(remoteTag);
-  const to = state.commits.find((c) => c.refs.some((ref) => ref.type === "remote-tag" && ref.name === remoteTag));
-  if (!yours || !to) return;
-  const { name, commit: from } = yours;
+  const { name: remoteTag, tag: name } = ref;
+  const from = yourTag(ref);
+  const to = state.commits.find((c) => c.refs.some((r) => r.type === "remote-tag" && r.name === remoteTag));
+  if (!from || !to) return;
 
   const dialog = modal({ class: "graft-update-tag", onclose: (event) => event.target.remove() }, [
     modalPanel(
@@ -53,7 +52,7 @@ export function openUpdateTag(remoteTag) {
           onsubmit: (event) => {
             event.preventDefault();
             event.target.closest("dialog").close();
-            moveTagTo(remoteTag);
+            moveTagTo(ref);
           },
         },
         [
