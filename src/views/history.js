@@ -8,7 +8,6 @@ import {
   applyStash,
   currentBranch,
   headCommit,
-  moveTagTo,
   requestName,
   selectCommit,
   setHistoryFocus,
@@ -30,6 +29,7 @@ import { openNewBranch } from "./new-branch.js";
 import { openPush } from "./push.js";
 import { openRenameBranch } from "./rename-branch.js";
 import { subjectView } from "./subject.js";
+import { openUpdateTag, yourTag } from "./update-tag.js";
 
 const refVariants = {
   branch: "accent",
@@ -44,7 +44,7 @@ const refTitles = {
   branch: "Branch: double-click to switch to it, or right-click to push it",
   remote: "Remote branch: double-click to switch to a local copy, or bring yours up to date",
   tag: "Tag on this computer",
-  "remote-tag": "Tag on the remote, where yours isn't",
+  "remote-tag": "Tag on the remote, which you haven't got",
   head: "HEAD, with no branch",
   stash: "Stash",
   other: "",
@@ -54,11 +54,14 @@ const refTitles = {
 // takes too (branchColour in src/views/details.js)
 function refBadge(ref, lane = null) {
   const switchable = ref.type === "branch" || ref.type === "remote";
-  const about = ref.current
-    ? "The current branch"
-    : ref.remotes
-      ? `Tag, the same on ${ref.remotes.join(" and ")}`
-      : refTitles[ref.type];
+  const movable = ref.type === "remote-tag" && yourTag(ref.name);
+  let about = refTitles[ref.type];
+  if (ref.current) about = "The current branch";
+  else if (ref.remotes) about = `Tag, the same on ${ref.remotes.join(" and ")}`;
+  else if (movable) about = `Tag on the remote: double-click to move your ${movable.name} here`;
+  let ondblclick;
+  if (switchable) ondblclick = () => switchBranch(ref);
+  else if (movable) ondblclick = () => openUpdateTag(ref.name);
   return badge(
     {
       variant: refVariants[ref.type],
@@ -71,7 +74,7 @@ function refBadge(ref, lane = null) {
       ],
       // A long name is cut short, so it's in full here
       title: about ? `${ref.name}\n${about}` : ref.name,
-      ondblclick: switchable ? () => switchBranch(ref) : undefined,
+      ondblclick,
     },
     span({ class: "graft-ref__name" }, ref.name)
   );
@@ -165,11 +168,18 @@ function refItems(ref) {
     return [mergeIt, "-", { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) }];
   }
   if (ref.type === "remote-tag") {
-    const name = ref.name.slice(ref.name.indexOf("/") + 1);
-    const yours = state.commits.some((c) => c.refs.some((r) => r.type === "tag" && r.name === name));
+    const yours = yourTag(ref.name);
     return [
-      { label: `Move your ${name} here`, disabled: !yours || Boolean(state.busy), run: () => moveTagTo(ref.name) },
-      "-",
+      ...(yours
+        ? [
+            {
+              label: `Move your ${yours.name} here…`,
+              disabled: Boolean(state.busy),
+              run: () => openUpdateTag(ref.name),
+            },
+            "-",
+          ]
+        : []),
       { label: "Copy the tag's name", run: () => navigator.clipboard.writeText(ref.name) },
     ];
   }

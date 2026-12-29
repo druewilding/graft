@@ -68,7 +68,7 @@ On Windows and Linux, use Ctrl for ⌘. Everything here is in the menu bar too, 
 | Esc        | Let go of the chosen lines                                         |
 | ⌫ or ⌘⌫    | Discard the selected files' or chosen lines' changes, after asking |
 
-Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. In a file's changes, each hunk has buttons to stage, unstage or discard it, and clicking line numbers chooses lines to stage, unstage or discard on their own: drag over them, shift-click for a range, or ⌘-click to add or take away one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push, rename or delete one of its branches.
+Double-click a branch to switch to it, or a remote branch to fast-forward, merge or rebase your copy of it, or a remote's tag to move yours to it, or a file to stage or unstage it (with every other file selected). Shift-click selects a range of files, and ⌘-click adds or removes one. In a file's changes, each hunk has buttons to stage, unstage or discard it, and clicking line numbers chooses lines to stage, unstage or discard on their own: drag over them, shift-click for a range, or ⌘-click to add or take away one. Right-click **Pull** to choose fast-forward only, rebase or merge. Right-click a commit to merge it (or its branch) into yours, cherry-pick it onto your branch, make a branch from it, or push, rename or delete one of its branches.
 
 ## Opening Graft from a terminal
 
