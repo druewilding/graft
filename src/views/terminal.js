@@ -9,9 +9,7 @@ import { byHand, terminalStatus } from "../terminal.js";
 // `command` is null in the page alone (npm run web:dev), with no app to ask
 export function terminal(command, { error = null, note = null } = {}) {
   if (!command) return p("The graft command can only be set up from the app.");
-  const { ok, text } = terminalStatus(command);
-  // Installed, but it doesn't run: installing it again wouldn't help
-  const stuck = Boolean(command.installed) && !ok;
+  const { ok, stuck, text } = terminalStatus(command);
   return stack({ class: "graft-dialog graft-terminal" }, [
     p([
       "Type ",
@@ -33,7 +31,7 @@ export function terminal(command, { error = null, note = null } = {}) {
     command.installed || command.system === "windows"
       ? null
       : p({ class: "graft-settings__note" }, "Your computer may ask for your password."),
-    instructions(command, Boolean(error) || stuck),
+    instructions(command, Boolean(error || stuck)),
   ]);
 }
 

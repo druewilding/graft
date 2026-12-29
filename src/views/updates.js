@@ -22,7 +22,7 @@ import {
   stack,
 } from "klods-js";
 
-import { openLink } from "../app.js";
+import { openLink, sayUpdating } from "../app.js";
 import { forgeOf } from "../git/remotes.js";
 import { canInstall } from "../update-check.js";
 import { markdownView } from "./markdown.js";
@@ -132,17 +132,21 @@ export async function checkForUpdates({ quiet = false } = {}) {
     let size = 0;
     let done = 0;
     try {
-      await found.downloadAndInstall((progress) => {
+      await found.download((progress) => {
         if (progress.event === "Started") size = progress.data.contentLength ?? 0;
         if (progress.event === "Progress") {
           done += progress.data.chunkLength;
           if (size) say(`Downloading… ${Math.round((done / size) * 100)}%`);
         }
-        if (progress.event === "Finished") say("Installing…");
       });
+      say("Installing…");
+      // First, since on Windows installing closes Graft
+      await sayUpdating(true);
+      await found.install();
       say("Restarting…");
       await relaunch();
     } catch (error) {
+      await sayUpdating(false);
       installing = false;
       dialog.querySelector(".klods-modal__close").disabled = false;
       problem(`Graft couldn't install ${found.version}, so you still have ${found.currentVersion}.`, error);

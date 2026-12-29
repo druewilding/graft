@@ -21,6 +21,9 @@ pub struct TerminalCommand {
     app: String,
     /// Where Graft's own command is, if it's installed
     installed: Option<String>,
+    /// Whether it's just what installing it now would write. If not, it's from
+    /// an older Graft, or opens one that's somewhere else.
+    current: bool,
     /// What typing `graft` runs, if anything: not always Graft's own command,
     /// if another comes first or its folder isn't one the terminal looks in
     runs: Option<String>,
@@ -28,10 +31,16 @@ pub struct TerminalCommand {
 
 #[tauri::command]
 pub async fn terminal_command() -> Result<TerminalCommand, String> {
+    let app = app()?;
+    let installed = installed();
     Ok(TerminalCommand {
         system: std::env::consts::OS,
-        app: text(&app()?),
-        installed: installed().map(|path| text(&path)),
+        current: installed
+            .as_ref()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .is_some_and(|written| written == script(&app)),
+        app: text(&app),
+        installed: installed.map(|path| text(&path)),
         runs: on_path().map(|path| text(&path)),
     })
 }
@@ -127,27 +136,97 @@ fn places() -> Vec<PathBuf> {
         .collect()
 }
 
-/// A shell's single-quoted text
-fn quoted(text: &str) -> String {
-    format!("'{}'", text.replace('\'', r"'\''"))
-}
-
-/// The script for a Unix shell. The folder is worked out in the script, so a
-/// wrong one is an error in the terminal, where it was typed.
-fn shell_script(open: &str) -> String {
+/// The script for a Unix shell, which ends by opening "$folder". The folder is
+/// worked out in the script, so a wrong one is an error in the terminal, where
+/// it was typed. `first` comes before that.
+fn shell_script(first: &str, open: &str) -> String {
     format!(
         "#!/bin/sh
 # {MARK}, from its settings. Opens a folder in Graft: the one you're in,
 # or the one you name.
-folder=$(CDPATH= cd -- \"${{1:-.}}\" && pwd) || exit 1
+{first}folder=$(CDPATH= cd -- \"${{1:-.}}\" && pwd) || exit 1
 {open}
 "
     )
 }
 
-/// Opens the app and lets go of the terminal, so it can be closed
-fn shell_open(app: &str) -> String {
-    format!("nohup {} \"$folder\" >/dev/null 2>&1 &", quoted(app))
+/// The script for Linux and for Git Bash, which know the app by where it is.
+/// It lets go of the terminal, so that can be closed.
+#[cfg(not(target_os = "macos"))]
+fn shell_script_for(app: &str) -> String {
+    let quoted = app.replace('\'', r"'\''");
+    // The .deb's menu entry only says `graft`, so the desktop can find this
+    // script before the app. Then there's no terminal, and it's in the home
+    // folder or /, which isn't one to open.
+    let first = format!(
+        "app='{quoted}'
+if [ ! -x \"$app\" ]; then
+  echo \"Graft isn't at $app any more. Open it, and install this command again from its settings.\" >&2
+  exit 1
+fi
+if [ $# -eq 0 ] && [ ! -t 0 ] && [ ! -t 1 ] && [ ! -t 2 ]; then
+  case $PWD in \"$HOME\" | /) exec \"$app\" ;; esac
+fi
+"
+    );
+    shell_script(&first, "nohup \"$app\" \"$folder\" >/dev/null 2>&1 &")
+}
+
+/// A Mac finds the app by its identifier, wherever it's been moved to, and
+/// hands the folder to the Graft that's open
+#[cfg(target_os = "macos")]
+fn script(_app: &Path) -> String {
+    shell_script("", "exec open -b com.druewilding.graft \"$folder\"")
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn script(app: &Path) -> String {
+    shell_script_for(&text(app))
+}
+
+/// For the Command Prompt and PowerShell. The `\.` keeps a drive's own folder,
+/// C:\, from ending in a backslash, which would escape the quote after it.
+#[cfg(windows)]
+fn script(app: &Path) -> String {
+    let app = text(app);
+    // A person's name is often in this folder's, so let it fill that part in
+    let named = match std::env::var("LOCALAPPDATA") {
+        Ok(local) if app.starts_with(&local) => {
+            format!("%LOCALAPPDATA%{}", app[local.len()..].replace('%', "%%"))
+        }
+        _ => app.replace('%', "%%"),
+    };
+    // The Command Prompt reads a script in its own code page, so any accents
+    // need it to change to UTF-8, and then back to the one it had. Some
+    // languages end the number with a full stop.
+    let (utf8, back) = if named.is_ascii() {
+        ("", "")
+    } else {
+        (
+            "for /f \"tokens=2 delims=:.\" %%c in ('chcp') do set \"codepage=%%c\"\nchcp 65001 >nul\n",
+            "chcp %codepage% >nul\n",
+        )
+    };
+    format!(
+        "@echo off
+rem {MARK}, from its settings. Opens a folder in Graft: the one you're in,
+rem or the one you name.
+setlocal
+set \"folder=%~f1\"
+if \"%~1\"==\"\" set \"folder=%CD%\"
+if not exist \"%folder%\\.\" (
+  echo There's no folder at \"%folder%\">&2
+  exit /b 1
+)
+{utf8}set \"app={named}\"
+{back}if not exist \"%app%\" (
+  echo Graft isn't at \"%app%\" any more. Open it, and install this command again from its settings.>&2
+  exit /b 1
+)
+start \"\" \"%app%\" \"%folder%\\.\"
+"
+    )
+    .replace('\n', "\r\n")
 }
 
 #[cfg(unix)]
@@ -155,13 +234,7 @@ fn install(target: &Path, app: &Path) -> Result<bool, String> {
     use std::io::ErrorKind;
     use std::os::unix::fs::PermissionsExt;
 
-    // A Mac finds the app by its identifier, wherever it's been moved to, and
-    // hands the folder to the Graft that's open
-    let script = shell_script(&if cfg!(target_os = "macos") {
-        "exec open -b com.druewilding.graft \"$folder\"".to_string()
-    } else {
-        shell_open(&text(app))
-    });
+    let script = script(app);
     let folder = target.parent().unwrap_or(Path::new("/"));
     let written = std::fs::create_dir_all(folder)
         .and_then(|()| std::fs::write(target, &script))
@@ -235,15 +308,6 @@ fn install_with_password(script: &str) -> Result<bool, String> {
 /// PowerShell, and one without an ending for Git Bash
 #[cfg(windows)]
 fn install(target: &Path, app: &Path) -> Result<bool, String> {
-    let app = text(app);
-    // The Command Prompt can misread accents in a script, and a person's name
-    // is often in this folder's, so let it fill that part in
-    let named = match std::env::var("LOCALAPPDATA") {
-        Ok(local) if app.starts_with(&local) => {
-            format!("%LOCALAPPDATA%{}", app[local.len()..].replace('%', "%%"))
-        }
-        _ => app.replace('%', "%%"),
-    };
     let bash = target.with_extension("");
     if bash.exists() && !is_ours(&bash) {
         return Err(format!(
@@ -253,29 +317,8 @@ fn install(target: &Path, app: &Path) -> Result<bool, String> {
     }
     let folder = target.parent().unwrap_or(target);
     std::fs::create_dir_all(folder)
-        .and_then(|()| std::fs::write(target, batch_script(&named)))
-        .and_then(|()| std::fs::write(&bash, shell_script(&shell_open(&app.replace('\\', "/")))))
+        .and_then(|()| std::fs::write(target, script(app)))
+        .and_then(|()| std::fs::write(&bash, shell_script_for(&text(app).replace('\\', "/"))))
         .map_err(|error| format!("Couldn't write {}: {error}", target.display()))?;
     Ok(true)
-}
-
-/// The `\.` keeps a drive's own folder, C:\, from ending in a backslash, which
-/// would escape the quote after it
-#[cfg(windows)]
-fn batch_script(app: &str) -> String {
-    format!(
-        "@echo off
-rem {MARK}, from its settings. Opens a folder in Graft: the one you're in,
-rem or the one you name.
-setlocal
-set \"folder=%~f1\"
-if \"%~1\"==\"\" set \"folder=%CD%\"
-if not exist \"%folder%\\.\" (
-  echo There's no folder at \"%folder%\">&2
-  exit /b 1
-)
-start \"\" \"{app}\" \"%folder%\\.\"
-"
-    )
-    .replace('\n', "\r\n")
 }
