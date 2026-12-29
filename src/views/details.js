@@ -24,11 +24,13 @@ function person(name, email, date) {
   ]);
 }
 
-// The classes that draw a local branch's badge as an outline in the colour
-// of its line in the graph, where lane is its commit's colour
-// (src/graph/layout.js). The history's badges use it too.
-export function branchColour(lane) {
-  return lane == null ? null : `graft-ref--lane graft-lane-${lane}`;
+// What makes a local branch's badge an outline in the colour of its line in
+// the graph, where lane is its commit's colour (src/graph/layout.js). The
+// history's badges use it too.
+export function branchOutline(lane) {
+  return lane == null
+    ? {}
+    : { outline: true, class: `graft-lane-${lane}`, style: "--klods-badge-color: var(--graft-lane)" };
 }
 
 function refList(refs, variant, lane = null) {
@@ -38,7 +40,7 @@ function refList(refs, variant, lane = null) {
       badge(
         {
           variant: ref.type === "remote" ? "info" : variant,
-          class: ref.type === "branch" ? branchColour(lane) : null,
+          ...(ref.type === "branch" && branchOutline(lane)),
         },
         ref.name
       )
