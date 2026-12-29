@@ -77,7 +77,10 @@ export async function openDeleteBranch(ref) {
                 : null,
             ])
           ),
-          modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Delete")]),
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "danger", type: "submit", autofocus: true }, "Delete"),
+          ]),
         ]
       )
     ),
@@ -103,5 +106,4 @@ export async function openDeleteBranch(ref) {
   }
 
   openModal(dialog);
-  submit.focus();
 }

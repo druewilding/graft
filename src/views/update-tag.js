@@ -66,12 +66,11 @@ export function openUpdateTag(ref) {
           ),
           modalActions([
             modalDismiss("Cancel"),
-            button({ variant: "primary", type: "submit" }, `Move ${name} to ${remoteTag}`),
+            button({ variant: "primary", type: "submit", autofocus: true }, `Move ${name} to ${remoteTag}`),
           ]),
         ]
       )
     ),
   ]).render(document.body);
   openModal(dialog);
-  dialog.querySelector("button[type=submit]").focus();
 }

@@ -49,12 +49,14 @@ export function openCherryPick(commit) {
               ),
             ])
           ),
-          modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Cherry-pick")]),
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "primary", type: "submit", autofocus: true }, "Cherry-pick"),
+          ]),
         ]
       )
     ),
   ]).render(document.body);
 
   openModal(dialog);
-  dialog.querySelector("button[type=submit]").focus();
 }

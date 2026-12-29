@@ -58,11 +58,13 @@ export async function openFetch() {
               checkbox({ label: "Fetch every remote", name: "all", checked: true }),
             ])
           ),
-          modalActions([modalDismiss("Cancel"), button({ variant: "primary", type: "submit" }, "Fetch")]),
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "primary", type: "submit", autofocus: true }, "Fetch"),
+          ]),
         ]
       )
     ),
   ]).render(document.body);
   openModal(dialog);
-  dialog.querySelector("button[type=submit]").focus();
 }

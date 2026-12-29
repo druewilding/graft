@@ -70,12 +70,14 @@ function ask(text, more, discard) {
         [
           modalHeader([modalTitle("Discard changes?"), modalClose()]),
           modalBody(stack({ class: "graft-dialog" }, [p(text), more && p(more), p("This can't be undone.")])),
-          modalActions([modalDismiss("Cancel"), button({ variant: "danger", type: "submit" }, "Discard")]),
+          // ⌫ then ↩ discards, as ⌘⌫ then ↩ deletes a branch
+          modalActions([
+            modalDismiss("Cancel"),
+            button({ variant: "danger", type: "submit", autofocus: true }, "Discard"),
+          ]),
         ]
       )
     ),
   ]).render(document.body);
   openModal(dialog);
-  // ⌫ then ↩ discards, as ⌘⌫ then ↩ deletes a branch
-  dialog.querySelector("button[type=submit]").focus();
 }

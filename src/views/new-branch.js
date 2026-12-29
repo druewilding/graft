@@ -23,6 +23,7 @@ import {
 } from "klods-js";
 
 import { createBranch, headCommit, state } from "../app.js";
+import { hyphenate } from "./hyphens.js";
 
 export function openNewBranch(at = null) {
   if (!state.repo || document.querySelector(".graft-new-branch")) return;
@@ -35,16 +36,6 @@ export function openNewBranch(at = null) {
     modalPanel(
       form(
         {
-          // Branch names can't have spaces, so they're typed as hyphens. It
-          // listens here, on the form, because klods' input() drops an
-          // oninput given to a text box.
-          oninput: (event) => {
-            const box = event.target;
-            if (box.name !== "name" || !/\s/.test(box.value)) return;
-            const caret = box.selectionStart;
-            box.value = box.value.replace(/\s/g, "-");
-            box.setSelectionRange(caret, caret);
-          },
           onsubmit: async (event) => {
             event.preventDefault();
             const data = new FormData(event.target);
@@ -62,6 +53,7 @@ export function openNewBranch(at = null) {
                 input({
                   id,
                   name: "name",
+                  oninput: hyphenate,
                   autofocus: true,
                   autocomplete: "off",
                   spellcheck: "false",
@@ -77,5 +69,4 @@ export function openNewBranch(at = null) {
     ),
   ]).render(document.body);
   openModal(dialog);
-  dialog.querySelector("input[name=name]").focus();
 }

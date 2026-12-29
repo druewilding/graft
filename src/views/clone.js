@@ -45,13 +45,6 @@ export async function openClone() {
       modalPanel(
         form(
           {
-            // Here on the form, because klods' input() drops an oninput given
-            // to a text box
-            oninput: (event) => {
-              const { elements } = event.currentTarget;
-              if (event.target.name === "name") named = event.target.value.trim() !== "";
-              if (event.target.name === "url" && !named) elements.name.value = cloneName(event.target.value);
-            },
             onsubmit: async (event) => {
               event.preventDefault();
               const box = event.target;
@@ -79,6 +72,11 @@ export async function openClone() {
                   input({
                     id,
                     name: "url",
+                    autofocus: true,
+                    oninput: (event) => {
+                      const box = event.target;
+                      if (!named) box.form.elements.name.value = cloneName(box.value);
+                    },
                     placeholder: "git@github.com:owner/repository.git",
                     autocomplete: "off",
                     spellcheck: "false",
@@ -109,7 +107,16 @@ export async function openClone() {
                   ])
                 ),
                 field({ label: "Name", help: "A new folder, which the clone goes in" }, (id) =>
-                  input({ id, name: "name", autocomplete: "off", spellcheck: "false", required: true })
+                  input({
+                    id,
+                    name: "name",
+                    autocomplete: "off",
+                    spellcheck: "false",
+                    required: true,
+                    oninput: (event) => {
+                      named = event.target.value.trim() !== "";
+                    },
+                  })
                 ),
               ])
             ),
@@ -121,5 +128,4 @@ export async function openClone() {
   ).render(document.body);
   const submit = dialog.querySelector("button[type=submit]");
   openModal(dialog);
-  dialog.querySelector("input[name=url]").focus();
 }
