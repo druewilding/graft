@@ -17,7 +17,6 @@ import {
   option,
   p,
   select,
-  stack,
 } from "klods-js";
 
 import { branchChoices, currentBranch, merge } from "../app.js";
@@ -62,26 +61,24 @@ export async function openMerge(what = null, { label } = {}) {
         },
         [
           modalHeader([modalTitle(`Merge into ${into}`), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              field({ label: "Merge" }, (id) =>
-                select(
-                  { id, name: "what" },
-                  items.map(({ value, text }) => option({ value, selected: value === chosen }, text))
-                )
-              ),
-              field({ label: "How" }, (id) =>
-                select(
-                  { id, name: "mode" },
-                  MODES.map(([value, text]) => option({ value, selected: value === "default" }, text))
-                )
-              ),
-              p(
-                { class: "graft-merge__note" },
-                "Any changes you haven't committed are put aside while merging, and brought back after. If there are conflicts, Graft shows them in Changes for you to fix, and committing finishes the merge."
-              ),
-            ])
-          ),
+          modalBody([
+            field({ label: "Merge" }, (id) =>
+              select(
+                { id, name: "what" },
+                items.map(({ value, text }) => option({ value, selected: value === chosen }, text))
+              )
+            ),
+            field({ label: "How" }, (id) =>
+              select(
+                { id, name: "mode" },
+                MODES.map(([value, text]) => option({ value, selected: value === "default" }, text))
+              )
+            ),
+            p(
+              { class: "graft-merge__note" },
+              "Any changes you haven't committed are put aside while merging, and brought back after. If there are conflicts, Graft shows them in Changes for you to fix, and committing finishes the merge."
+            ),
+          ]),
           modalActions([
             modalDismiss("Cancel"),
             button({ variant: "primary", type: "submit", autofocus: true, disabled: items.length === 0 }, "Merge"),

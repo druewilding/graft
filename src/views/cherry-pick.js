@@ -14,7 +14,6 @@ import {
   modalTitle,
   openModal,
   p,
-  stack,
 } from "klods-js";
 
 import { cherryPick, currentBranch } from "../app.js";
@@ -37,18 +36,16 @@ export function openCherryPick(commit) {
         },
         [
           modalHeader([modalTitle(`Cherry-pick onto ${onto}`), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              p({ class: "graft-cherry-pick__commit" }, `${commit.shortHash} ${commit.subject}`),
-              p(
-                `This copies the commit onto ${onto}, as a new commit with the same changes, message and author. The original stays where it is.`
-              ),
-              p(
-                { class: "graft-cherry-pick__note" },
-                "If there are conflicts, Graft shows them in Changes for you to fix, and committing finishes the cherry-pick. If the commit changes files you haven't committed yet, git won't start, so commit or stash them first."
-              ),
-            ])
-          ),
+          modalBody([
+            p({ class: "graft-cherry-pick__commit" }, `${commit.shortHash} ${commit.subject}`),
+            p(
+              `This copies the commit onto ${onto}, as a new commit with the same changes, message and author. The original stays where it is.`
+            ),
+            p(
+              { class: "graft-cherry-pick__note" },
+              "If there are conflicts, Graft shows them in Changes for you to fix, and committing finishes the cherry-pick. If the commit changes files you haven't committed yet, git won't start, so commit or stash them first."
+            ),
+          ]),
           modalActions([
             modalDismiss("Cancel"),
             button({ variant: "primary", type: "submit", autofocus: true }, "Cherry-pick"),

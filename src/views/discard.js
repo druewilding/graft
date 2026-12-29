@@ -15,7 +15,6 @@ import {
   modalTitle,
   openModal,
   p,
-  stack,
 } from "klods-js";
 
 import { discardable, discardFiles, discardLines, linesFor, state } from "../app.js";
@@ -69,7 +68,7 @@ function ask(text, more, discard) {
         },
         [
           modalHeader([modalTitle("Discard changes?"), modalClose()]),
-          modalBody(stack({ class: "graft-dialog" }, [p(text), more && p(more), p("This can't be undone.")])),
+          modalBody([p(text), more && p(more), p("This can't be undone.")]),
           // ⌫ then ↩ discards, as ⌘⌫ then ↩ deletes a branch
           modalActions([
             modalDismiss("Cancel"),

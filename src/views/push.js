@@ -20,7 +20,6 @@ import {
   option,
   p,
   select,
-  stack,
 } from "klods-js";
 
 import { branchChoices, push, upstreamOf } from "../app.js";
@@ -71,29 +70,25 @@ export async function openPush(branch, { force = false, request = false } = {}) 
         },
         [
           modalHeader([modalTitle("Push"), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              field({ label: "Branch" }, (id) =>
-                select(
-                  { id, name: "branch" },
-                  branches.local.map((name) => option({ value: name, selected: name === branch }, name))
-                )
-              ),
-              field({ label: "To" }, (id) =>
-                select({ id, name: "remote" }, toOptions(branch, remoteFor(branch, upstream, defaultRemote)))
-              ),
-              stack({ gap: 2 }, [
-                checkbox({ label: "Push every tag too", name: "tags" }),
-                checkbox({ label: "Force push", name: "force", checked: force }),
-                p(
-                  { class: "graft-push__note", hidden: !force },
-                  "This replaces the branch there with yours, as you need to after amending or rebasing commits you've pushed. If someone has pushed to it since you last fetched, git stops, so their work isn't lost."
-                ),
-                // Its words depend on the remote (see showRequest)
-                checkbox({ label: "", name: "request" }),
-              ]),
-            ])
-          ),
+          modalBody([
+            field({ label: "Branch" }, (id) =>
+              select(
+                { id, name: "branch" },
+                branches.local.map((name) => option({ value: name, selected: name === branch }, name))
+              )
+            ),
+            field({ label: "To" }, (id) =>
+              select({ id, name: "remote" }, toOptions(branch, remoteFor(branch, upstream, defaultRemote)))
+            ),
+            checkbox({ label: "Push every tag too", name: "tags" }),
+            checkbox({ label: "Force push", name: "force", checked: force }),
+            p(
+              { class: "graft-push__note", hidden: !force },
+              "This replaces the branch there with yours, as you need to after amending or rebasing commits you've pushed. If someone has pushed to it since you last fetched, git stops, so their work isn't lost."
+            ),
+            // Its words depend on the remote (see showRequest)
+            checkbox({ label: "", name: "request" }),
+          ]),
           modalActions([
             modalDismiss("Cancel"),
             button(

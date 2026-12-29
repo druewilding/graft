@@ -19,7 +19,6 @@ import {
   openModal,
   p,
   spinner,
-  stack,
 } from "klods-js";
 
 import { openLink, sayUpdating } from "../app.js";
@@ -57,7 +56,7 @@ export async function checkForUpdates({ quiet = false } = {}) {
     [
       modalPanel([
         modalHeader([modalTitle("Check for updates"), modalClose()]),
-        modalBody(stack({ class: "graft-dialog" }, [working("Checking…")])),
+        modalBody([working("Checking…")]),
         modalActions([modalDismiss("Close")]),
       ]),
     ]
@@ -66,7 +65,7 @@ export async function checkForUpdates({ quiet = false } = {}) {
 
   const show = (content, buttons = [modalDismiss("Close")]) => {
     const render = (part) => (part instanceof Node ? part : part.render());
-    dialog.querySelector(".graft-dialog").replaceChildren(...content.filter(Boolean).map(render));
+    dialog.querySelector(".klods-modal__body").replaceChildren(...content.filter(Boolean).map(render));
     dialog.querySelector(".klods-modal__actions").replaceChildren(...buttons.map(render));
     dialog.querySelector(".klods-modal__actions .klods-button:last-child")?.focus();
   };

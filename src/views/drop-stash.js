@@ -14,7 +14,6 @@ import {
   modalTitle,
   openModal,
   p,
-  stack,
 } from "klods-js";
 
 import { dropStash } from "../app.js";
@@ -36,12 +35,10 @@ export function openDropStash(commit) {
         },
         [
           modalHeader([modalTitle("Delete the stash?"), modalClose()]),
-          modalBody(
-            stack({ class: "graft-dialog" }, [
-              p(`This deletes the stash “${commit.subject}”, and the changes kept in it.`),
-              p("This can't be undone."),
-            ])
-          ),
+          modalBody([
+            p(`This deletes the stash “${commit.subject}”, and the changes kept in it.`),
+            p("This can't be undone."),
+          ]),
           // ⌘⌫ then ↩ deletes it, as with a branch
           modalActions([
             modalDismiss("Cancel"),
