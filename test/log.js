@@ -55,9 +55,10 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
       "HEAD -> refs/heads/main, refs/remotes/origin/main, refs/remotes/origin/HEAD, tag: refs/tags/v1.0.0, refs/heads/origin/odd, refs/stash"
     ),
     [
+      // Tags come first, wherever git puts them
+      { type: "tag", name: "v1.0.0" },
       { type: "remote", name: "origin/main" },
       { type: "branch", name: "main", current: true },
-      { type: "tag", name: "v1.0.0" },
       // A local branch that happens to have a slash, which only the full name can tell apart
       { type: "branch", name: "origin/odd" },
       { type: "stash", name: "stash" },
