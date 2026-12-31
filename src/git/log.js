@@ -63,8 +63,9 @@ export function foldStash(commits) {
 // Reads git's --decorate=full list, like
 // "HEAD -> refs/heads/main, refs/remotes/origin/main, tag: refs/tags/v1.0.0".
 // Full names are needed to tell a local branch called origin/x from a remote one.
-// A remote branch goes just before the local branch of the same name
-// (origin/main, then main), and the rest keep git's order.
+// Tags always come first and the current branch last. A remote branch goes just
+// before the local branch of the same name (origin/main, then main), and the
+// rest keep git's order.
 //
 // A remote's tags are Graft's own refs (src/git/tags.js). One on the same commit
 // as your tag of that name isn't listed as well: your tag has it in `remotes`.
@@ -81,7 +82,8 @@ export function parseRefs(decoration, remoteNames = []) {
   const local = (remote) => remote.name.slice(remote.name.indexOf("/") + 1);
   const sameTag = (theirs, tag) => theirs.type === "remote-tag" && tag.type === "tag" && theirs.tag === tag.name;
   const paired = (remote) => refs.some((ref) => ref.type === "branch" && ref.name === local(remote));
-  return refs.flatMap((ref) => {
+  const currentLast = [...refs.filter((ref) => !ref.current), ...refs.filter((ref) => ref.current)];
+  const ordered = currentLast.flatMap((ref) => {
     if (ref.type === "remote") return paired(ref) ? [] : [ref];
     if (ref.type === "remote-tag") return refs.some((other) => sameTag(ref, other)) ? [] : [ref];
     if (ref.type === "tag") {
@@ -91,6 +93,8 @@ export function parseRefs(decoration, remoteNames = []) {
     if (ref.type !== "branch") return [ref];
     return [...refs.filter((other) => other.type === "remote" && local(other) === ref.name), ref];
   });
+  const isTag = (ref) => ref.type === "tag" || ref.type === "remote-tag";
+  return [...ordered.filter(isTag), ...ordered.filter((ref) => !isTag(ref))];
 }
 
 function parseRef(ref, remoteNames) {

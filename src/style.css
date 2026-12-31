@@ -386,6 +386,12 @@ body,
   overflow: hidden;
 }
 
+/* With no room for them all, the current branch, which is last, stays in view
+   and the first ones are cut off instead */
+.graft-commit__refs:has(.graft-ref--current) {
+  justify-content: flex-end;
+}
+
 .graft-commit__message {
   flex: 1 0 8rem;
   min-width: 0;
