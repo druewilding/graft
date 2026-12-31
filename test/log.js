@@ -57,11 +57,12 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
     [
       // Tags come first, wherever git puts them
       { type: "tag", name: "v1.0.0" },
-      { type: "remote", name: "origin/main" },
-      { type: "branch", name: "main", current: true },
       // A local branch that happens to have a slash, which only the full name can tell apart
       { type: "branch", name: "origin/odd" },
       { type: "stash", name: "stash" },
+      // The current branch comes last, with its remote one just before it
+      { type: "remote", name: "origin/main" },
+      { type: "branch", name: "main", current: true },
     ]
   );
   assert.deepEqual(parseRefs("HEAD"), [{ type: "head", name: "HEAD" }]);
@@ -71,11 +72,11 @@ test("sorts refs into branches, remote branches, tags and a detached HEAD", () =
       "HEAD -> refs/heads/feature, refs/heads/main, refs/remotes/origin/main, refs/remotes/origin/old, refs/remotes/fork/main"
     ),
     [
-      { type: "branch", name: "feature", current: true },
       { type: "remote", name: "origin/main" },
       { type: "remote", name: "fork/main" },
       { type: "branch", name: "main" },
       { type: "remote", name: "origin/old" },
+      { type: "branch", name: "feature", current: true },
     ]
   );
   assert.deepEqual(parseRefs(""), []);
