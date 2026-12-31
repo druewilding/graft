@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/druewilding/graft/compare/v1.10.0...v1.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* Show tags first and the current branch last in the history ([#122](https://github.com/druewilding/graft/issues/122)) ([fbe39b1](https://github.com/druewilding/graft/commit/fbe39b1482af59b647dadd33962b421dc8d550acea9b7d695ce083c5d8c048c6))
+
 ## [1.10.0](https://github.com/druewilding/graft/compare/v1.9.0...v1.10.0) (2026-12-29)
 
 
